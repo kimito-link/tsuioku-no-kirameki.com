@@ -254,6 +254,22 @@ export function venueSeatIndexByUid(visibleSeats) {
 }
 
 /**
+ * 見出しの人数に入る席のうち、鏡のどの段にもいない人がいるか。人数ではなく人で比べる(同じ人数で顔ぶれが違うことがある)。
+ * @param {any} snap 鏡
+ * @param {Array<{ participant?: any }>} visibleSeats
+ * @returns {boolean}
+ */
+export function laneMirrorMissesSeats(snap, visibleSeats) {
+  const inMirror = new Set(['link', 'gift', 'ad', 'konta', 'tanu']
+    .flatMap((tier) => (Array.isArray(snap?.[tier]) ? snap[tier] : []))
+    .map((cell) => String(cell?.userId || '').trim()));
+  return visibleSeats.some((seat) => {
+    const uid = String(seat?.participant?.userId || '').trim();
+    return uid !== '' && !inMirror.has(uid);
+  });
+}
+
+/**
  * 横の欄を閉じたあとに来た人を、鏡の段の末尾へ足す。
  *   鏡は横の欄を閉じると止まるので、足さないと、それ以後に来た人が最大15分(HARD 窓)どの段にも出ない。
  *   鏡にいる人の段と順番は動かさない。発言者の3段は、鏡のどれかの段にいれば足さない(同じ人が2つの段に出ない)。
