@@ -489,7 +489,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
+import { mountRecordingConsent } from './recordingConsentUi.js'; import { bindRecordingToggle } from './recordingToggle.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { createUpdateBadge } from './updateBadge.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -20068,19 +20068,12 @@ async function initPopup() {
     }
   });
 
-  toggle?.addEventListener('change', async () => {
-    const next = toggle.checked;
-    try {
-      const ok = await storageSetSafe({ [KEY_RECORDING]: next });
-      if (!ok) {
-        toggle.checked = !next;
-        return;
-      }
+  bindRecordingToggle(toggle, {
+    hasExtensionContext,
+    onSaved: (/** @type {boolean} */ next) => {
       // Phase D1(操作音・§1.2): 記録トグルON/OFF=コイン投入/返却の比喩。保存成功時のみ鳴らす。
       triggerOpSound(next ? 'op_toggle_on' : 'op_toggle_off');
       safeRefresh();
-    } catch {
-      toggle.checked = !next;
     }
   });
   toggle?.addEventListener('click', (e) => {
