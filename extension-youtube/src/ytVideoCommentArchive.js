@@ -20,8 +20,8 @@ import {
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../../src/lib/storageKeys.js';
 import { isVideoRecordingAllowed } from '../../src/extension/recordingConsentGate.js';
 
-/** 控えの鍵からサービス。ニコニコ動画(sm/so/nm)だけニコ生の横の欄のスイッチ、ほかは他サービス版のスイッチ */
-const archivePlatformOfKey = (key) => (/^vc:(?:sm|so|nm)\d/.test(String(key)) ? 'niconico' : '');
+/** 控えの鍵からサービス。ニコニコ動画(sm/so/nm)だけニコ生の横の欄のスイッチ、ほかは他サービス版のスイッチ @param {string} key */
+const archivePlatformOfKey = (key) => (/^vc:(?:sm|so|nm)\d+$/.test(String(key)) ? 'niconico' : '');
 
 /** 書く順番待ち(1 本ずつ。ライブの記録の順番待ちとは別なので、ライブの保存を待たせない) */
 let chain = Promise.resolve();
@@ -83,13 +83,13 @@ export function queueVideoCommentArchive(key, rows, limits = {}) {
   chain = chain.then(async () => {
     if (!(await allowedOnArrival)) return;
     if (!(await isVideoRecordingAllowed(archivePlatformOfKey(key)))) return;
-    await enqueueArchiveWrite(key, rows, limits);
+    await writeFreshArchiveRows(key, rows, limits);
   });
   return chain;
 }
 
-async function enqueueArchiveWrite(key, rows, limits = {}) {
-  if (!isVideoArchiveKey(key) || !Array.isArray(rows) || !rows.length) return chain;
+/** @param {string} key @param {any[]} rows @param {{ cap?: number, target?: number }} limits */
+async function writeFreshArchiveRows(key, rows, limits) {
   let seen = seenByKey.get(key);
   if (!seen) {
     seen = new Map();
@@ -104,23 +104,21 @@ async function enqueueArchiveWrite(key, rows, limits = {}) {
   });
   if (!fresh.length) return;
   for (const r of fresh) s.set(String(r.commentId), !!r.iconUrl);
-  {
-    let lastErr = null;
-    for (let attempt = 0; attempt < ARCHIVE_WRITE_ATTEMPTS; attempt += 1) {
-      try {
-        await writeArchive(key, fresh, limits);
-        videoCommentArchiveDiag.lastError = '';
-        return;
-      } catch (err) {
-        lastErr = err;
-        // 切れたつながりのままだと、書き直しも全部失敗する。つながりはライブの記録の読み出しと共用なので、ほかの失敗では最後の1回の前だけ
-        if (/** @type {any} */ (err)?.name === 'InvalidStateError' || attempt === ARCHIVE_WRITE_ATTEMPTS - 2) resetYtCommentsDb();
-      }
+  let lastErr = null;
+  for (let attempt = 0; attempt < ARCHIVE_WRITE_ATTEMPTS; attempt += 1) {
+    try {
+      await writeArchive(key, fresh, limits);
+      videoCommentArchiveDiag.lastError = '';
+      return;
+    } catch (err) {
+      lastErr = err;
+      // 切れたつながりのままだと、書き直しも全部失敗する。つながりはライブの記録の読み出しと共用なので、ほかの失敗では最後の1回の前だけ
+      if (/** @type {any} */ (err)?.name === 'InvalidStateError' || attempt === ARCHIVE_WRITE_ATTEMPTS - 2) resetYtCommentsDb();
     }
-    // この場で書けなかった分は次の知らせで書き直す。視聴・ライブの記録は止めない
-    for (const r of fresh) s.delete(String(r.commentId));
-    videoCommentArchiveDiag.lastError = String(lastErr && /** @type {any} */ (lastErr).message || lastErr).slice(0, 120);
   }
+  // この場で書けなかった分は次の知らせで書き直す。視聴・ライブの記録は止めない
+  for (const r of fresh) s.delete(String(r.commentId));
+  videoCommentArchiveDiag.lastError = String(lastErr && /** @type {any} */ (lastErr).message || lastErr).slice(0, 120);
 }
 
 /**

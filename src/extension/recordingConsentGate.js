@@ -12,6 +12,7 @@ export async function isRecordingConsentPending(get = (key) => chrome.storage.lo
 }
 
 /** 本体に同梱した他サービス版か(ニコ生の横の欄とは記録のスイッチの置き場が違う) */
+// @ts-ignore -- 他サービス版のビルドだけ esbuild の define で入る(型の上では無い名前)
 const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
 
 /**
@@ -27,11 +28,12 @@ export async function isVideoRecordingAllowed(platform, get = (keys) => chrome.s
   try {
     // 読み出しが返ってこないときも、控えの順番待ちを止めない(storageMirror.js と同じ待ち時間)
     const TIMED_OUT = Symbol('timed-out');
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
-    const bag = await Promise.race([
+    const bag = /** @type {any} */ (await Promise.race([
       Promise.resolve().then(() => get([KEY_RECORDING_CONSENT, switchKey])),
       new Promise((resolve) => { timer = setTimeout(() => resolve(TIMED_OUT), STORAGE_MIRROR_WAIT_MS); }),
-    ]).finally(() => clearTimeout(timer));
+    ]).finally(() => clearTimeout(timer)));
     // 返ってこないときは控えない(OFF かどうか分からないまま書かない)
     if (bag === TIMED_OUT) return false;
     if (bag[KEY_RECORDING_CONSENT] === 'pending') return false;
