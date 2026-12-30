@@ -182,7 +182,7 @@ async function run(o = {}) {
     listBroadcastSessionSummaryForLive: async () => { if (o.target && o.target.name === '配信のまとめ一覧') throw new Error('summary'); return []; },
     latestBroadcastSessionRows: () => [],
     BROADCAST_SUMMARY_MAX_PER_LIVE: 10,
-    heavyMkt: false, CHEERS_COMPARE_PAST_MAX: 1, marketingView: null,
+    hasMediaKit: true, heavyMkt: false, CHEERS_COMPARE_PAST_MAX: 1, marketingView: null,
     reportBroadcasterUid: broadcasterUserIdForRows(snapshot, []), hasBroadcasterKey: () => false,
     PAST_SAME_BROADCASTER_SCAN_LIMIT: 1,
     sortLiveIdsByFirstSeen: async (_db, ids) => ids,
