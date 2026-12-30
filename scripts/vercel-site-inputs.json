@@ -79,6 +79,8 @@
     "src/extension/popup/nlMainScrollGuard.js",
     "src/extension/popup/renderAcquisitionDashboard.js",
     "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/savedControl.js",
+    "src/extension/popup/supportTimelineOpen.js",
     "src/extension/popup/videoBoardScrollAnchor.js",
     "src/extension/popup/viewerSurgeNote.js",
     "src/extension/popup/wireEmotionColorControls.js",

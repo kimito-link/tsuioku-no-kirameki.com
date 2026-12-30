@@ -140,7 +140,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 133</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 135</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -167,6 +167,8 @@
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
 - `src/extension/moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
 - `src/extension/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
+- `src/extension/popup/savedControl.js` — 保存値を読んで設定の部品に出す。読んでいる間に利用者が触った部品には出さない
+- `src/extension/popup/supportTimelineOpen.js` — 応援タイムラインの開閉を、保存してあるとおりに戻し、人が変えたときだけ保存する。
 - `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
 - `src/extension/recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
 - `src/extension/recordingConsentGate.js` — global NL_YT_MERGED
@@ -2189,13 +2191,10 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (1版)
-- `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
-
 ### 📥 コメント取得 (1版)
 - `v0.1.2716` 2026-12-30 — /live/ の直近発言が読めなかったとき「なし」に見せない
 
-### 🏟 会場・席 (13版)
+### 🏟 会場・席 (12版)
 - `v0.1.2725` 2026-12-31 — 動画の会場が更新されなくなることがあるのを直しました
 - `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
 - `v0.1.2723` 2026-12-31 — レポートの章ごとに配信者の扱いがずれないようにしました
@@ -2208,7 +2207,6 @@
 - `v0.1.2709` 2026-12-30 — 前に見たリールも、会場を開くと続きを読みます
 - `v0.1.2708` 2026-12-30 — スマホで見る画面と順位ページを直しました
 - `v0.1.2707` 2026-12-30 — インスタのコメントの続きが止まりにくくなりました
-- `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
 
 ### 🎁 ギフト (3版)
 - `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
@@ -2232,7 +2230,8 @@
 - `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 - `v0.1.2707` 2026-12-30 — インスタのコメントの続きが止まりにくくなりました
 
-### その他 (3版)
+### その他 (4版)
+- `v0.1.2726` 2026-12-31 — コメント一覧の一時停止がタブに戻っても続きます
 - `v0.1.2715` 2026-12-30 — レポートに指定語と場所の質問の人数を追加しました
 - `v0.1.2713` 2026-12-30 — サポーターの契約の説明を直しました
 - `v0.1.2712` 2026-12-30 — 記録を OFF にすると動画・録画のコメントも記録しません
