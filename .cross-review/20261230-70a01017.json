@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "70a01017783f9d6474410051d6bdda2eedb3bfcd",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:11:57.608Z",
+  "fixedBy": "grok",
+  "what": "docs(cws): 次の申請で貼り替える管理画面の欄を明記する",
+  "why": "次の申請で貼り替える管理画面の欄を明確にするため",
+  "focus": "公開中の文と現在の正本の差分",
+  "files": [
+    "docs/releases/cws-next-submission.md"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        "テスト手順の参照先が不足していたため、参照先を追記した。"
+      ]
+    }
+  ]
+}
