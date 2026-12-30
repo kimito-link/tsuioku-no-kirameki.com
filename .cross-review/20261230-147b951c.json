@@ -23,7 +23,7 @@
       "seconds": 0,
       "log": "",
       "fenced": true,
-      "status": "ok",
+      "status": "ran",
       "findings": [
         {
           "severity": "高",
@@ -70,5 +70,5 @@
       ]
     }
   ],
-  "note": "Codex CLI を read-only で 2 回走らせた。各指摘をコードと試験で確かめた"
+  "note": "Codex CLI を read-only で 2 回走らせた。各指摘をコードと試験で確かめた。状態の書き方だけ、決まりの語(ran)へ直した(もとは ok)"
 }
