@@ -104,6 +104,23 @@ async function shootExtension() {
     await page.bringToFront();
     await talk(page, rows.length, 20);
     await page.waitForTimeout(8000);
+    // 公式の見本数も増えた件数にそろえ、保存先へ直接書いた見本データを開き直して読み込む
+    await page.evaluate((comments) => window.postMessage({ type: 'NLS_INTERCEPT_STATISTICS', viewers: 348, comments, adPoints: 600, giftPoints: 0, _token: document.documentElement.getAttribute('data-nls-page-token') }, '*'), rows.length);
+    await page.waitForTimeout(1500);
+    await panel.reload();
+    await page.bringToFront();
+    let inner = panel;
+    for (let i = 0; i < 60; i++) {
+      const f = panel.frames().find((fr) => fr.url().includes('/popup.html'));
+      if (f) { inner = f; break; }
+      await panel.waitForTimeout(250);
+    }
+    await inner.waitForFunction((n) => document.getElementById('liveStatComments')?.textContent?.replace(/,/g, '') === String(n), rows.length, { timeout: 30000 });
+    await inner.waitForFunction((n) => {
+      const el = document.getElementById('liveStatCommentsOfficial');
+      return el?.textContent?.startsWith(`公式 ${n} 件`) && !el.textContent.includes('記録が先行');
+    }, rows.length, { timeout: 15000 });
+    await panel.waitForTimeout(1000);
     await sideBySide(ctx, page, panel, '1-panel');
     await panel.close();
   }
@@ -143,6 +160,8 @@ async function shootVideo() {
   await page.bringToFront();
   await panel.reload();
   await panel.waitForTimeout(8000);
+  // 遅い PC でも、見本のコメントが出るまで待ってから撮る
+  await panel.getByText('いつも楽しみにしてます！').first().waitFor({ state: 'attached', timeout: 30000 });
   await panel.getByRole('button', { name: 'おへんじ待ちだけ見る' }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await panel.waitForTimeout(1000);
   await sideBySide(ctx, page, panel, '4-video');
@@ -165,7 +184,8 @@ async function shootReport() {
   const p = await b.newPage({ viewport: { width: 1280, height: 800 }, timezoneId: 'Asia/Tokyo' });
   await p.route('**/*', (r) => r.abort());
   await p.setContent(html);
-  await p.addStyleTag({ content: '*{content-visibility:visible!important}' });
+  // 撮影する画像では集計の説明を省き、結果を横いっぱいに見せる(レポート自体は変えない)
+  await p.addStyleTag({ content: '*{content-visibility:visible!important} .mkt-header__source,.mkt-header__sub,.mkt-op-why{display:none!important} .mkt-header{padding-block:12px!important} .mkt-main{max-width:none!important;padding-inline:16px!important} .mkt-op-lead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px!important} .mkt-op-lead p{margin:0!important}' });
   await p.waitForTimeout(500);
   await p.screenshot({ path: `${out}/5-report.png` });
   await b.close();
