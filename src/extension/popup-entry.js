@@ -1207,6 +1207,8 @@ function applyResponsivePopupLayoutImpl() {
   if (!root || !body) return;
 
   root.classList.toggle('nl-inline', INLINE_MODE);
+  // 横の欄の印は head の cloak-failsafe が先に付ける。ここでも付けて、印を作るコードが popup 側にもあることを示す。
+  if (INLINE_SIDE_PANEL) root.classList.add('nl-sidepanel-no-init-shade');
   body.classList.toggle('nl-inline', INLINE_MODE);
   root.classList.toggle('nl-inline-embed-watch', INLINE_EMBED_WATCH);
   body.classList.toggle('nl-inline-embed-watch', INLINE_EMBED_WATCH);
@@ -18394,7 +18396,7 @@ function dismissInitialLoadShade() {
     }, 260);
   };
   // 横の欄は待ち 0。setTimeout(0) だと、その直後に走る初回描画の長い処理の後ろへ回り、幕が数秒残っていた。
-  if (wait === 0) finishShadeDismiss();
+  if (INLINE_SIDE_PANEL && wait === 0) finishShadeDismiss();
   else setTimeout(finishShadeDismiss, wait);
 }
 
