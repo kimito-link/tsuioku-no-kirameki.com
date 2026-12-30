@@ -11,14 +11,50 @@ import { videoMetricCount, videoPublishedText } from './videoWatch/videoFacts.js
 
 const MAX_TAGS = 100;
 
+// 日本語のパスや断片も含めて除く。「【」や「。」はURLの外。直結した提供表記は本文に戻す。
+// www. はドメインが続くときだけURLとみなす。笑いの「www...#PR」の後ろのタグを消さない。
+const URL_RE = /(?:https?:\/\/|(?<![A-Za-z0-9_.-])www\.(?=[A-Za-z0-9-]+\.[A-Za-z]))[\p{L}\p{M}\p{N}._~:/?#@!$&'()*+,;=%-]+/giu;
+const AFTER_URL_DISCLOSURE = /商品[のを]?ご?提供|ご提供/g;
+// 英数字との境界は連続したタグの先頭だけで確認する。
+const HASHTAG_RUN_RE = /(?<![A-Za-z0-9])(?:#[\p{L}\p{N}_ー]{1,60})+/gu;
+// メールの「name.@」は除き、「www...@brand」のように記号が続いた後ろのメンションは残す。
+const MENTION_RE = /(?<![A-Za-z0-9_%+-]\.?)@([A-Za-z0-9._]{1,60})/g;
+
+/** @param {unknown} rawText */
+function captionBody(rawText) {
+  return String(rawText || '').normalize('NFKC').replace(URL_RE, (url, offset, text) => {
+    for (const marker of url.matchAll(AFTER_URL_DISCLOSURE)) {
+      if (/[#?=&]/.test(url[marker.index - 1])) continue;
+      // 空白の後ろに「：」が来ることもあるので、後続は元の本文で確認する。
+      const rest = text.slice(offset + marker.index + marker[0].length);
+      if (/^\s*(?::|を受け|いただ)/.test(rest)) return ' ' + url.slice(marker.index);
+    }
+    return ' ';
+  });
+}
+
 /** PR・広告・提供・タイアップ表記とみなすハッシュタグ(小文字正規化後・完全一致) */
 const PR_HASHTAGS = new Set([
   'pr', 'ad', 'ads', 'sponsored', 'sponsor', 'promotion', 'promo', 'gifted', 'collab', 'paidpartnership',
   'タイアップ', '提供', '広告', '案件', 'プロモーション', '協賛', '招待', 'モニター', 'ステマ規制',
 ]);
 
+/** @param {string} label */
+function englishDisclosure(label) {
+  // 否定の範囲は直後の候補だけ。「No paid promotion. Sponsored by ...」の後半は残す。
+  const phrase = label.replaceAll(' ', '\\s+');
+  const re = new RegExp(String.raw`\b(?<!(?:\bno|\bnot|\bwithout|n['’]t)\s+(?:a\s+)?)${phrase}\b`, 'i');
+  return { label, re };
+}
+
+// 「提供：」は「商品提供」か、行頭・空白・記号の直後だけ。「ランチ提供：11:00〜」「お料理の提供：約15分」のような案内は除く。
+const PROVISION_COLON = /(?:商品提供|(?<![^\s\p{P}])ご?提供)\s*:/u;
+// 「情報をご提供」「写真をご提供」と「商品をご提供」を区別し、受け取ったことを示す活用だけを拾う。
+const PROVISION_RECEIVED = /(?:商品[をの]?ご?提供|(?<!情報|資料|[をの])ご提供|(?<![をのご\p{Script=Han}])提供)\s*(?:いただ(?:きました|いた)|を受け(?:た|ました)|(?:いただい|を受け)て(?!は?(?:い?な[いか]|いません|おりません)))/u;
+
 /** PR・タイアップ表記の定型フレーズ(問い合わせ案内「PRのご相談はDMへ」などは含めない) */
 const PR_PHRASE_PATTERNS = Object.freeze([
+  { label: 'PR', re: /^[ \t]*pr[ \t]*(?:$|[:|/](?![ \t]*(?:[^\n]{0,10}?[のは])?(?:ご?(?:依頼|相談)|お問い合わせ|(?:DM|メール)(?:へ|で|まで|に|$))))/im },
   { label: '【PR】', re: /[【[(（]\s*pr\s*[】\])）]/i },
   { label: '【提供】', re: /[【[(（]\s*提供\s*[】\])）]/ },
   { label: '【広告】', re: /[【[(（]\s*広告\s*[】\])）]/ },
@@ -26,11 +62,12 @@ const PR_PHRASE_PATTERNS = Object.freeze([
   { label: '【案件】', re: /[【[(（]\s*案件\s*[】\])）]/ },
   { label: 'タイアップ投稿', re: /タイアップ(?:投稿|企画|動画)/ },
   { label: 'プロモーションを含みます', re: /プロモーションを含みます/ },
-  { label: '提供表記', re: /(?:^|[\s\n])提供\s*[:：]/ },
-  { label: 'Paid partnership', re: /\bpaid\s+partnership\b/i },
-  { label: 'Sponsored by', re: /\bsponsored\s+by\b/i },
-  { label: 'Gifted by', re: /\bgifted\s+by\b/i },
-  { label: 'In collaboration with', re: /\bin\s+collaboration\s+with\b/i },
+  { label: '提供表記', re: new RegExp(`${PROVISION_COLON.source}|${PROVISION_RECEIVED.source}`, 'u') },
+  englishDisclosure('Paid partnership'),
+  englishDisclosure('Paid promotion'),
+  englishDisclosure('Sponsored by'),
+  englishDisclosure('Gifted by'),
+  englishDisclosure('In collaboration with'),
 ]);
 
 /**
@@ -39,27 +76,27 @@ const PR_PHRASE_PATTERNS = Object.freeze([
  * @returns {{ hashtags: string[], mentions: string[] }}
  */
 export function extractHashtagsAndMentions(rawText) {
-  const text = String(rawText || '').normalize('NFKC');
+  const text = captionBody(rawText);
   if (!text.trim()) return { hashtags: [], mentions: [] };
 
   /** @type {string[]} */
   const hashtags = [];
   const seenTag = new Set();
-  const tagRe = /#([\p{L}\p{N}_ー]{1,60})/gu;
-  for (const m of text.matchAll(tagRe)) {
-    const raw = m[1];
-    const key = raw.toLowerCase();
-    if (!key || seenTag.has(key)) continue;
-    seenTag.add(key);
-    hashtags.push(`#${raw}`);
+  for (const [run] of text.matchAll(HASHTAG_RUN_RE)) {
+    for (const tag of run.split(/(?=#)/)) {
+      const key = tag.toLowerCase();
+      if (seenTag.has(key)) continue;
+      seenTag.add(key);
+      hashtags.push(tag);
+      if (hashtags.length >= MAX_TAGS) break;
+    }
     if (hashtags.length >= MAX_TAGS) break;
   }
 
   /** @type {string[]} */
   const mentions = [];
   const seenMention = new Set();
-  const mentionRe = /(?:^|[\s(（「『【、。,!?;:])@([A-Za-z0-9._]{1,60})/g;
-  for (const m of text.matchAll(mentionRe)) {
+  for (const m of text.matchAll(MENTION_RE)) {
     const raw = m[1].replace(/\.+$/, '');
     const key = raw.toLowerCase();
     if (!key || seenMention.has(key)) continue;
@@ -77,7 +114,7 @@ export function extractHashtagsAndMentions(rawText) {
  * @returns {{ hasCandidate: boolean, matches: string[] }}
  */
 export function detectPrDisclosures(rawText) {
-  const text = String(rawText || '').normalize('NFKC');
+  const text = captionBody(rawText);
   if (!text.trim()) return { hasCandidate: false, matches: [] };
 
   /** @type {string[]} */
@@ -103,17 +140,40 @@ export function detectPrDisclosures(rawText) {
   return { hasCandidate: matches.length > 0, matches };
 }
 
+// 短い英語には機能語がないことも多い。別の言語に特徴的な異なる語が重なったときだけ除外する。
+const OTHER_LANGUAGE_HINTS = [
+  ['gracias', 'por', 'visitar', 'nuestra', 'nuestro', 'tienda', 'para', 'esta', 'muy'],
+  ['merci', 'pour', 'votre', 'notre', 'visite', 'avec', 'cette', 'dans', 'vous'],
+];
+// 英語の機能語。店名の Merci などで英語の文を消さないよう、他言語の手掛かりがこれより多いときだけ除外する。
+const ENGLISH_FUNCTION_WORDS = new Set([
+  'the', 'an', 'and', 'of', 'to', 'in', 'at', 'on', 'for', 'with', 'from', 'by', 'our', 'your', 'you',
+  'is', 'are', 'this', 'that', 'it', 'we', 'my',
+]);
+
 /** @param {string} s */
 function scoreLanguages(s) {
   const kana = (s.match(/[\u3040-\u309F\u30A0-\u30FF]/g) || []).length;
   const hangul = (s.match(/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g) || []).length;
   const cjk = (s.match(/[\u4E00-\u9FFF]/g) || []).length;
-  const enWords = (s.match(/[A-Za-z]{2,}/g) || []).length;
+  // 別の文や行に書かれた英語まで、他言語の手掛かりで除外しない。
+  let enScore = 0;
+  for (const sentence of s.toLowerCase().split(/[.!?。\n\r]+/)) {
+    const latinWords = sentence.match(/[a-z]{2,}/g);
+    if (!latinWords) continue;
+    // pour-over / rendez-vous のような複合語は1語として見る。
+    const words = new Set(sentence.match(/[a-z]+(?:-[a-z]+)*/g));
+    const englishHits = [...words].filter((word) => ENGLISH_FUNCTION_WORDS.has(word)).length;
+    const otherLanguage = OTHER_LANGUAGE_HINTS.some((hints) => {
+      const hits = hints.filter((word) => words.has(word)).length;
+      return hits >= 2 && hits > englishHits;
+    });
+    if (!otherLanguage) enScore += latinWords.length * 2;
+  }
 
   const jaScore = kana > 0 ? kana + cjk : 0;
   const koScore = hangul;
   const zhScore = kana === 0 && cjk >= 2 ? cjk : 0;
-  const enScore = enWords * 2;
 
   /** @type {Array<{ code: string, label: string, score: number }>} */
   const list = [];
@@ -130,17 +190,11 @@ function scoreLanguages(s) {
  * @param {unknown} rawText
  */
 export function detectCaptionLanguages(rawText) {
-  const text = String(rawText || '').normalize('NFKC');
-  const prose = text
-    .replace(/https?:\/\/\S+/gi, ' ')
-    .replace(/(?:^|[\s(（「『【])@[A-Za-z0-9._]{1,60}/g, ' ')
-    .replace(/#[\p{L}\p{N}_ー]+/gu, ' ')
-    .trim();
+  const text = captionBody(rawText).replace(MENTION_RE, ' ');
+  const prose = text.replace(HASHTAG_RUN_RE, ' ').trim();
   let scored = scoreLanguages(prose);
-  if (!scored.length) {
-    const fallback = text.replace(/https?:\/\/\S+/gi, ' ').replace(/@[A-Za-z0-9._]{1,60}/g, ' ');
-    scored = scoreLanguages(fallback);
-  }
+  // 本文に文字があるのに判別できないときは、付いているタグだけで言語を決めない。
+  if (!scored.length && !/\p{L}/u.test(prose)) scored = scoreLanguages(text);
   if (!scored.length) {
     const unknown = { code: 'unknown', label: '確認できず' };
     return { primary: unknown, languages: [], summaryText: '確認できず' };
