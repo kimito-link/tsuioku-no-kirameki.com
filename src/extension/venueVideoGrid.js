@@ -69,7 +69,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-venue-lane-stack.nlsb-vgrid .nl-story-userlane {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(188px, calc(50% - 5px)), 1fr));
-    align-items: flex-start;
+    align-items: stretch;
     gap: 8px 10px;
   }
   .nlsb-vgrid .nlsb-vgrid-unit {
@@ -81,6 +81,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-bubble {
     position: relative;
+    flex: 1 0 auto;
     box-sizing: border-box;
     width: 100%;
     padding: 5px 8px 6px;
@@ -219,9 +220,22 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     text-align: left;
   }
   .nlsb-vgrid .nlsb-vgrid-replies-head { font-weight: 700; color: #1d4ed8; margin-bottom: 2px; }
-  .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; }
+  .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion]:not(.nl-emotion-compact) .nlsb-vgrid-replies { margin-left: -16px; }
+  .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; word-break: normal; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 4px;
+    min-height: 28px;
+    padding-left: 32px;
+  }
+  .nlsb-vgrid .nlsb-vgrid-reply :is(.nl-reply-author__face-link, .nl-reply-author > .nl-reply-author__face) { position: absolute; left: 0; top: 0; }
   .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__face { width: 28px; height: 28px; font-size: 13px; }
-  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 32px; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__name { max-width: 100%; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__handle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; }
   .nlsb-vgrid .nlsb-vgrid-replies-more { font-size: 10px; }
 ` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid') + VIDEO_REPLY_AUTHOR_CSS;
 
