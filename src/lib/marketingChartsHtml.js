@@ -3237,7 +3237,7 @@ function buildSectionRevealScriptHtml() {
  *   pageCount?: number,
  *   pageFacts?: object | null,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null, instagrammer?: any } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,

@@ -81,7 +81,7 @@ import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/nicon
 import { isBroadcastId } from '../lib/broadcastUrl.js';
 import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId, videoCardMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { instagrammerProfileFromCard } from '../lib/instagrammerProfile.js';
-import { listSavedVideoCards } from '../lib/instagrammerSavedCards.js';
+import { listSavedVideoCards } from './instagrammerSavedCards.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -1022,6 +1022,7 @@ async function runExport(lid, readPartOnly = false) {
       : null;
     // v0.1.2287: 動画・録画のときだけ、ページの公式の数(高評価・ハイプ・マイリスト・ギフト・シェア・サポーター 等)を
     //   捨てずに動画の章(marketingVideoChapter.js)へ渡す。ライブでは null(ライブのマーケHTML は変えない)。
+    /** @type {any} */
     const videoReportForMkt = facts && typeof facts === 'object' && isVideoReportKind(facts.contentKind)
       ? {
         platformId: platformHint || String(/** @type {{ platform?: string }} */ (facts).platform || '').trim() || 'niconico',
@@ -1034,7 +1035,7 @@ async function runExport(lid, readPartOnly = false) {
       }
       : null;
     if (videoReportForMkt && videoReportForMkt.platformId === 'instagram') {
-      const savedCards = await listSavedVideoCards().catch(() => []);
+      const savedCards = await listSavedVideoCards().catch(() => /** @type {Array<{ videoId: string, at: number, card: any }>} */ ([]));
       const profileWrap = videoCardWrap || savedCards.find((wrap) => videoCardMarketingId(wrap) === String(lid || '').trim().toLowerCase()) || null;
       videoReportForMkt.instagrammer = instagrammerProfileFromCard(profileWrap, { influenceCache: influenceMapFromBag(data) });
     }
