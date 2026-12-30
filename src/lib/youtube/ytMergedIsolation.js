@@ -23,7 +23,7 @@ import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEYS, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_SHARE_CARD_PREFS, YT_MERGED_KEY_PREFIX, KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE, KEY_VENUE_PICKUP_BEHIND, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
+import { KEY_SHARE_CARD_PREFS, YT_MERGED_KEY_PREFIX, KEY_RECORDING, KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE, KEY_VENUE_PICKUP_BEHIND, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
 import { followerSamplesStorageKey } from '../platform/followerSampleStore.js';
 import { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../moodPrefs.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
@@ -258,7 +258,7 @@ function isolateStorageArea(area) {
     configurable: true,
     value: (/** @type {Record<string, any>} */ items) => {
       const out = Object.fromEntries(Object.entries(items || {}).filter(([k]) =>
-        k === KEY_RECORDING_CONSENT || k === 'nls_recording_enabled' || k === 'ytm:nls_recording_enabled'));
+        k === KEY_RECORDING_CONSENT || k === KEY_RECORDING || k === YT_MERGED_KEY_PREFIX + KEY_RECORDING));
       return settle(attempt(() => set(out)), undefined);
     }
   });
