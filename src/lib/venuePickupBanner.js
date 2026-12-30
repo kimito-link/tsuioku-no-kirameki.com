@@ -194,6 +194,7 @@ export const VENUE_PICKUP_CSS = `
   /* 大きくしたときや狭い窓で、名前を「…」で切らずに折り返して全部出す */
   html .nlsb-root .nlsb-pickup .nlsb-pickup__meta {
     white-space: normal !important;
+    word-break: auto-phrase !important;
     overflow-wrap: anywhere;
     max-width: 100% !important;
   }
