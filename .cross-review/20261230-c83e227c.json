@@ -1,0 +1,28 @@
+{
+  "reviewedSha": "c83e227c0864858ef91bdc6099450b32069376f5",
+  "base": "7597b815d0dbd332e9a47d07634cd1f3ad832a76",
+  "at": "2026-12-30T05:34:59Z",
+  "fixedBy": "grok",
+  "what": "/live/ の直近発言 API で1区画も読めないまま失敗したとき、空の 200 を返してキャッシュするのをやめ 502 を返す",
+  "why": "#2393 の残り。1区画も読めなかったとき /live/ のホバーカードが「直近の区画には見当たりませんでした」に見えていたため",
+  "focus": "reached_start で本当に0件のときは 200 のままか。backward_exhausted で0区画のとき 502 になるか。ロックが解放されるか。",
+  "files": [
+    ".pending-changelog/live-recent-comments-read-failure.md",
+    "api/live-recent-comments.js",
+    "src/server/liveRecentCommentsFailure.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "medium",
+          "summary": "backward_exhausted は初回の入口探索が全件失敗した場合にも segmentsFetched=0 で返るため、segmentsFetched > 0 を条件に加えるべき",
+          "handled": "直した: backward_exhausted は segmentsFetched > 0 のときだけ complete にし、segmentsFetched=0 の試験も足した"
+        }
+      ]
+    }
+  ]
+}
