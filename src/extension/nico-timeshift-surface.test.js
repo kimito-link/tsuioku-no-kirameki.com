@@ -222,3 +222,32 @@ describe('会場のタイムシフト詳細は最初は閉じている（12/30 �
     expect(parent.querySelector(':scope > .nls-ts-surface > details').open).toBe(false);
   });
 });
+
+describe('開いた折りたたみは、並びが変わっても同じ人のまま', () => {
+  const lines = (userId, from, n) => Array.from({ length: n }, (_, i) => ({ ...row, userId, nickname: `人${userId}`, commentNo: String(from + i), text: `${userId}の${from + i}行目` }));
+  const openPeople = (parent) => Array.from(parent.querySelectorAll('.nls-ts-person')).filter((p) => p.querySelector('details')?.open).map((p) => p.querySelector('header').textContent.trim());
+  for (const venue of [false, true]) {
+    it(`${venue ? '会場' : '横の欄'}: ほかの人が書いて先頭が入れ替わっても、開いた人だけが開いている`, () => {
+      const f = fixture(); const surface = createNicoTimeshiftSurface({ document: f.doc, parent: f.parent, venue });
+      const rows = [...lines('222222', 1, 4), ...lines('111111', 5, 4)];
+      surface.update({ liveId: 'lv123', snapshot: snap(), rows });
+      const first = f.parent.querySelector('.nls-ts-person');
+      expect(first.textContent).toContain('人111111');
+      first.querySelector('details').open = true;
+      surface.update({ liveId: 'lv123', snapshot: snap(), rows: [...rows, ...lines('222222', 9, 1)] });
+      expect(f.parent.querySelector('.nls-ts-person').textContent).toContain('人222222');
+      expect(openPeople(f.parent)).toEqual([expect.stringContaining('人111111')]);
+    });
+  }
+
+  it('番号参照を開いていても、折りたたみのある人が増えたときに移らない', () => {
+    const f = fixture(); const surface = createNicoTimeshiftSurface({ document: f.doc, parent: f.parent });
+    const rows = [...lines('222222', 1, 3), { ...row, userId: '333333', commentNo: '4', text: '>>1 わかる' }];
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows });
+    const refs = () => Array.from(f.parent.querySelectorAll('details')).find((d) => d.textContent.includes('本文の番号参照'));
+    refs().open = true;
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: [...rows, ...lines('222222', 5, 1)] });
+    expect(refs().open).toBe(true);
+    expect(openPeople(f.parent)).toEqual([]);
+  });
+});
