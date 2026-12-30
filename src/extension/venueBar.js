@@ -733,6 +733,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     pointer-events: none; /* v0.1.1648: 透明な所は素通し(押せる箱は個別に auto) */
     transition-delay: 0s;
   }
+  /* タイムシフト詳細を広い画面で開いた間、右パネル分だけ余白を空けて席・案内・ヘッダーと重ねない */
+  .nlsb-stage.nls-ts-detail-open {
+    padding-right: calc(min(380px, 45vw) + 20px);
+  }
   /*
    * 後方ビネット(ライブ演出会議 確定①・プロの「空席を闇に沈める」術のWeb再現)。
    * ⚠️ユーザー方針「中央の配信映像にスモークをかけない」を厳守: 中央は大きく transparent で
