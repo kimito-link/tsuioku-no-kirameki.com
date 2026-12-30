@@ -7,6 +7,7 @@
  * DOM/chrome API に触れるのでここは src/extension/popup 配下。値の決め方は src/lib/voiceChorus.js。
  */
 import { isVoiceChorusEnabled, KEY_VOICE_CHORUS_ENABLED } from '../../lib/voiceChorus.js';
+import { showSavedValue } from './savedControl.js';
 
 /**
  * @param {Document|null|undefined} root
@@ -25,7 +26,5 @@ export function wireVoiceChorusToggle(root, storage) {
     void Promise.resolve(storage.set({ [KEY_VOICE_CHORUS_ENABLED]: box.checked === true })).catch(() => {});
   });
 
-  void Promise.resolve(storage.get(KEY_VOICE_CHORUS_ENABLED))
-    .then((bag) => { box.checked = isVoiceChorusEnabled(bag?.[KEY_VOICE_CHORUS_ENABLED]); })
-    .catch(() => { box.checked = true; });
+  showSavedValue(box, storage, KEY_VOICE_CHORUS_ENABLED, (value) => { box.checked = isVoiceChorusEnabled(value); });
 }

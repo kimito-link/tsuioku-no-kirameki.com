@@ -297,6 +297,8 @@ async function loadBroadcasterCtxForVoice() {
   }
 }
 let _paused = false;
+/** 一時停止中に頼まれた読み直しがある(再開したら行う) */
+let _refreshAfterPause = false;
 let _timer = null;
 let _lastReconcileAt = 0;
 /** 表示中の件数が記録全体を読めたときのものか。 */
@@ -2737,6 +2739,13 @@ async function performFullRefresh(forceBottom) {
     canonicalReadDone = false;
   }
   if (_liveId !== lv) return;
+  if (_paused && !forceBottom) {
+    // 読んでいる間に一時停止した: 描かずに、再開したら読み直す
+    _tailRows = prevTailRows;
+    _giftRows = prevGiftRows;
+    _refreshAfterPause = true;
+    return;
+  }
   // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
   //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
   const readRows = comments.length;
@@ -2801,6 +2810,11 @@ async function performFullRefresh(forceBottom) {
 }
 
 function requestFullRefresh(forceBottom = false) {
+  // 一時停止中は一覧を動かさない。開いた直後と配信の切り替え(forceBottom)だけは描く
+  if (_paused && !forceBottom) {
+    _refreshAfterPause = true;
+    return Promise.resolve();
+  }
   _fullRefreshRequested = true;
   _fullRefreshForceBottom ||= forceBottom;
   if (_fullRefreshPromise) return _fullRefreshPromise;
@@ -3283,7 +3297,8 @@ function wireButtons() {
       _paused = !_paused;
       btnPause.textContent = _paused ? '再開' : '一時停止';
       if (!_paused) {
-        if (Date.now() - _lastReconcileAt >= RECONCILE_INTERVAL_MS) {
+        if (_refreshAfterPause || Date.now() - _lastReconcileAt >= RECONCILE_INTERVAL_MS) {
+          _refreshAfterPause = false;
           void requestFullRefresh();
         } else {
           void flushDeferredHotSnapshots();

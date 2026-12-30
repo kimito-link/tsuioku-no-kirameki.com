@@ -260,3 +260,31 @@ it('コメビュは過去の行を読んでいるとき、全体の読み直し�
   expect(reading()).toEqual(['21番', -5]);
   rect.mockRestore();
 });
+
+it('コメビュは一時停止中の読み直しで一覧を動かさず、読んでいる途中で止めたときも新着を出さない', async () => {
+  let rows = [row];
+  let afterRead = () => {};
+  const cv = setup(async () => {
+    const bag = { [main]: rows, [tail]: rows };
+    afterRead();
+    return bag;
+  });
+  const shown = () => document.querySelectorAll('#cvList .nl-tl-row').length;
+  await cv.requestFullRefresh(true);
+  expect(shown()).toBe(1);
+
+  rows = [row, { ...row, commentNo: '2', text: '止めている間の発言', capturedAt: row.capturedAt + 1000 }];
+  cv.setPaused(true);
+  await cv.requestFullRefresh();
+  expect(shown()).toBe(1);
+
+  cv.setPaused(false);
+  afterRead = () => cv.setPaused(true); // 読み始めたあとに止める
+  await cv.requestFullRefresh();
+  expect(shown()).toBe(1);
+
+  afterRead = () => {};
+  cv.setPaused(false);
+  await cv.requestFullRefresh();
+  expect(shown()).toBe(2);
+});

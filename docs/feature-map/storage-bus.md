@@ -56,7 +56,7 @@
 - 🔵 **KEY_NORTH_STAR_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js, src/extension/status-entry.js
 - 🔵 **KEY_OP_SOUND_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_PROFILE_RESOLVE_STATE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
-- 🔵 **KEY_RECORDING** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
+- 🔵 **KEY_RECORDING** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js, src/extension/recordingToggle.js
 - 🔵 **KEY_SELF_POSTED_RECENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_STAT_CARDS_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js, src/extension/status-entry.js
 - 🔵 **KEY_STORY_GROWTH_COLLAPSED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
@@ -160,7 +160,7 @@
 | `KEY_POP_USER_SCALE` | extension/popup/wirePopHelpers.js | extension/popup/wirePopHelpers.js |
 | `KEY_PREVIEW_RENDER_ACK` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_PROFILE_RESOLVE_STATE` | — | extension/content-entry.js |
-| `KEY_RECORDING` | — | extension/content-entry.js<br>extension/popup-entry.js |
+| `KEY_RECORDING` | — | extension/content-entry.js<br>extension/popup-entry.js<br>extension/recordingToggle.js |
 | `KEY_RECORDING_WATCHDOG` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_REPORT_PREVIEW` | lib/reportPreviewPublish.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_SCORE_ANNOUNCE_DIAG` | extension/popup-entry.js | — |

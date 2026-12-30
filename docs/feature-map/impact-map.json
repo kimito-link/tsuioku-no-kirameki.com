@@ -9978,6 +9978,16 @@
       ]
     },
     {
+      "file": "src/extension/recordingToggle.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/extension/rowPacer.js",
       "featureCount": 1,
       "features": [
@@ -11999,6 +12009,16 @@
     },
     {
       "file": "src/lib/heldRowsWithTail.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/hiddenGiftAdReload.js",
       "featureCount": 1,
       "features": [
         "popup"

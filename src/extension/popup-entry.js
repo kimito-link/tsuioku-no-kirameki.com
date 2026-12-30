@@ -463,7 +463,7 @@ import {
   storagePatchInlinePanelViewportWidePolicy,
   storagePatchInlinePanelWidthMode } from '../lib/inlinePanelPlacementStorage.js';
 import { isGiftRankingLaneEnabledFromStorage } from '../lib/giftRankingLaneOptIn.js';
-import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; import { createHiddenLanePublishGate } from '../lib/hiddenLanePublishGate.js'; const _hiddenLanePublishGate = createHiddenLanePublishGate(); // ★v1394 隠れていても会場へ供給・2026-12-06 材料が同じなら作り直さない
+import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; import { createHiddenLanePublishGate } from '../lib/hiddenLanePublishGate.js'; const _hiddenLanePublishGate = createHiddenLanePublishGate(); import { createHiddenGiftAdReload } from '../lib/hiddenGiftAdReload.js'; const _hiddenGiftAdReload = createHiddenGiftAdReload(); // ★v1394 隠れていても会場へ供給・2026-12-06 材料が同じなら作り直さない
 import { isVenueOpenCached } from '../lib/venueOpenCache.js';
 import { mainThreadBlocker } from '../lib/mainThreadBlockerBoot.js';
 import '../lib/bandScaleBoot.js'; // ★v1392帯拡大/v1393なふだ/v1394会場購読(本体はlib側)
@@ -489,7 +489,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
+import { mountRecordingConsent } from './recordingConsentUi.js'; import { bindRecordingToggle } from './recordingToggle.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { createUpdateBadge } from './updateBadge.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -20068,19 +20068,12 @@ async function initPopup() {
     }
   });
 
-  toggle?.addEventListener('change', async () => {
-    const next = toggle.checked;
-    try {
-      const ok = await storageSetSafe({ [KEY_RECORDING]: next });
-      if (!ok) {
-        toggle.checked = !next;
-        return;
-      }
+  bindRecordingToggle(toggle, {
+    hasExtensionContext,
+    onSaved: (/** @type {boolean} */ next) => {
       // Phase D1(操作音・§1.2): 記録トグルON/OFF=コイン投入/返却の比喩。保存成功時のみ鳴らす。
       triggerOpSound(next ? 'op_toggle_on' : 'op_toggle_off');
       safeRefresh();
-    } catch {
-      toggle.checked = !next;
     }
   });
   toggle?.addEventListener('click', (e) => {
@@ -21479,6 +21472,7 @@ async function initPopup() {
       try {
         // 2026-12-06 遅い PC: 隠れた tick は材料を読み直さない=材料が同じなら作り直さない(最長10秒で保険の作り直し・hiddenLanePublishGate.js)
         if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish && _hiddenLanePublishGate.shouldRender([STORY_SOURCE_STATE.liveId, STORY_SOURCE_STATE.entries, STORY_SOURCE_STATE.laneAggregates, STORY_SOURCE_STATE.storageRowsForCurrentLive, watchMetaCache.snapshot, _verifiedAvatarUidSet, _verifiedAvatarUidSet.size], Date.now())) renderStoryUserLane();
+        if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish && _hiddenGiftAdReload.take(STORY_SOURCE_STATE.liveId)) void paintStoryUserLaneCoalesced(STORY_SOURCE_STATE.liveId, STORY_SOURCE_STATE.entries, STORY_SOURCE_STATE.storageRowsForCurrentLive);
       } catch { /* 供給に失敗しても tick は落とさない */ }
       return;
     }
@@ -21535,6 +21529,7 @@ async function initPopup() {
     chrome.storage.onChanged.addListener((changes, area) => { updateNicoTimeshiftPanelFromStorage(document, changes, area);
       if (area !== 'local' || !hasExtensionContext()) return;
       const keys = Object.keys(changes);
+      _hiddenGiftAdReload.note(keys, STORY_SOURCE_STATE.liveId);
       // content が北極星の生データ/コメントを書いた=描けるようになった合図。タイマー非依存で起動。
       if (keys.some((k) => /^nls_(koken_api_contrib|nicoad_api_ranking|comments|cdb_summary|csummary|panel_summary)_/.test(k))) {
         /*
