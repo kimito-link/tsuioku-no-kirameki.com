@@ -51,6 +51,11 @@ export function instagrammerDateText(ms) {
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/** 投稿した日時。時刻まで分からないカードは日付だけ。 @param {{ postedAt?: number | null, postedText?: string }} p */
+export function instagrammerPostedText(p) {
+  return p.postedAt ? instagrammerDateText(p.postedAt) : p.postedText || INSTAGRAMMER_MISSING;
+}
+
 /**
  * 反応率 = (いいね + コメント) ÷ フォロワー数。どれかが未取得、またはフォロワー数が 0 なら null。
  * @param {number | null} likes
@@ -78,7 +83,7 @@ export function instagrammerEngagementText(rate) {
  *   followers: number | null, followersAt: number | null, followersSource: 'card' | 'cache' | '',
  *   cachedFollowers: number | null, cachedFollowersAt: number | null,
  *   likes: number | null, comments: number | null, views: number | null,
- *   engagement: number | null, savedAt: number | null, postedAt: number | null, recordingPaused: boolean, followersRounded: boolean
+ *   engagement: number | null, savedAt: number | null, postedAt: number | null, postedText: string, recordingPaused: boolean, followersRounded: boolean
  * }} InstagrammerProfile
  */
 
@@ -87,7 +92,7 @@ export function instagrammerUnavailable(status) {
   return {
     status, username: '', name: '', iconUrl: '', profileUrl: '', postUrl: '', postKey: '',
     followers: null, followersAt: null, followersSource: '', cachedFollowers: null, cachedFollowersAt: null,
-    likes: null, comments: null, views: null, engagement: null, savedAt: null, postedAt: null, recordingPaused: false, followersRounded: false,
+    likes: null, comments: null, views: null, engagement: null, savedAt: null, postedAt: null, postedText: '', recordingPaused: false, followersRounded: false,
   };
 }
 
@@ -150,6 +155,8 @@ export function instagrammerProfileFromCard(wrap, opts = {}) {
     engagement: followersRounded ? null : instagrammerEngagementRate(likes, comments, followers),
     savedAt,
     postedAt: Date.parse(String(facts.publishDate || '')) || null,
+    // 保存したカードには日付の文字(2017/04/12)だけが残る
+    postedText: String(facts.publishedText || '').trim().slice(0, 40),
     recordingPaused: wrap.recordingPaused === true,
     followersRounded,
   };
@@ -242,7 +249,7 @@ export function instagrammerProfileHtml(p, opts = {}) {
     ['名前', masked ? hidden : `${iconHtml}${nameHtml}`],
     ['アカウント', masked ? hidden : escapeHtml(p.username ? `@${p.username}` : INSTAGRAMMER_MISSING)],
     ['反応率', escapeHtml(instagrammerEngagementText(p.engagement))],
-    ['この投稿の日時', escapeHtml(instagrammerDateText(p.postedAt))],
+    ['この投稿の日時', escapeHtml(instagrammerPostedText(p))],
     ['自己紹介・連絡先・投稿の頻度', '確認できず（投稿のページには出ません）'],
   ];
   if (status === 'ok') {

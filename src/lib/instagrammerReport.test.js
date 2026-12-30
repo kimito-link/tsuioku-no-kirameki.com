@@ -121,6 +121,11 @@ describe('インスタグラマーのレポート', () => {
     expect(instagrammerEngagementText(1)).toBe('100%');
   });
 
+  it('保存したカードに日付の文字だけが残っているときも、投稿の日を出す', () => {
+    const p = profilePart(render({}, make({ facts: { publishedText: '2017/04/12' } })));
+    expect(p).toMatch(/この投稿の日時[\s\S]{0,40}2017\/04\/12/);
+  });
+
   it('Instagram の配信元以外のアイコンと、形の違うアカウントのリンクは出さない', () => {
     const bad = instagrammerProfileHtml(make({ ownerId: 'bad/name?x=1', ownerIconUrl: 'https://example.com/a.jpg' }));
     expect(bad).not.toContain('<img');
