@@ -178,11 +178,14 @@ describe('会場の表示と撮影の順序', () => {
     drawVenue();
     hide();
     await expect(waitForVenueDisplay(page, expected(), clock())).rejects.toThrow('記録');
-    for (const [selector, name] of [['.nlsb-title', '会場参加者'], ['.nlsb-seat', '席']]) {
+    for (const [selector, name] of [['.nlsb-title', '会場参加者'], ['.nlsb-seat', '席'], ['.nl-story-userlane-meta__id', '席'], ['.nlsb-pickup__meta', 'PICK UP']]) {
       drawVenue();
       document.querySelector(selector).style.display = 'none';
       await expect(waitForVenueDisplay(page, expected(), clock()), selector).rejects.toThrow(name);
     }
+    drawVenue();
+    document.querySelector('#nlsb-venue-root').style.opacity = '0';
+    await expect(waitForVenueDisplay(page, expected(), clock()), '透明').rejects.toThrow('記録');
     document.body.innerHTML = '<b id="liveStatComments">2</b><i id="liveStatCommentsOfficial">公式 2 件</i><b id="officialStatNicoComments">2</b><b id="officialStatNicoGiftPts">800</b>';
     const panel = () => waitForPanelDisplay(page, { comments: 2, giftPoints: 800 }, clock());
     await expect(panel()).resolves.toBeUndefined();

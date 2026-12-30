@@ -104,7 +104,7 @@ export function inspectVenueDisplay(expected) {
   const root = document.getElementById('nlsb-venue-root');
   const problems = [];
   if (!root) return ['会場がありません'];
-  const visible = (el) => !!el?.checkVisibility({ visibilityProperty: true });
+  const visible = (el) => !!el?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
   const number = (text) => String(text ?? '').replace(/,/g, '').trim();
   const check = (key, value, label) => {
     const el = root.querySelector('[data-stat="' + key + '"] .nlsb-stat__val');
@@ -120,7 +120,7 @@ export function inspectVenueDisplay(expected) {
   if (!visible(titleEl) || number(title) !== '会場参加者 ' + expected.people.length + '人') problems.push('会場参加者: ' + title);
 
   const seats = [...root.querySelectorAll('.nlsb-seat:not(.nlsb-is-empty)')].filter(visible);
-  const ids = seats.map((seat) => number(seat.querySelector('.nl-story-userlane-meta__id')?.textContent));
+  const ids = seats.map((seat) => seat.querySelector('.nl-story-userlane-meta__id')).map((el) => (visible(el) ? number(el.textContent) : ''));
   const want = new Set(expected.people.map((p) => p.userId));
   if (seats.length !== want.size || new Set(ids).size !== want.size || ids.some((id) => !want.has(id))) {
     problems.push('席: ' + seats.length + '（見本: ' + want.size + '）');
@@ -128,7 +128,8 @@ export function inspectVenueDisplay(expected) {
 
   const pickup = root.querySelector('.nlsb-pickup__body') || document.querySelector('.nlsb-pickup__body');
   const banner = pickup?.closest('.nlsb-pickup__main');
-  const meta = banner?.querySelector('.nlsb-pickup__meta')?.textContent || '';
+  const metaEl = banner?.querySelector('.nlsb-pickup__meta');
+  const meta = visible(metaEl) ? metaEl.textContent : '';
   if (!visible(pickup) || !meta) {
     problems.push('PICK UP がありません');
   } else {
@@ -165,7 +166,7 @@ export async function waitForVenueDisplay(page, expected, options, preparePickup
 export function waitForPanelDisplay(frame, { comments, giftPoints }, options) {
   return pollCheck(async () => {
     const shown = await frame.evaluate(() => {
-      const visible = (el) => !!el?.checkVisibility({ visibilityProperty: true });
+      const visible = (el) => !!el?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const text = (id) => {
         const el = document.getElementById(id);
         return visible(el) ? el.textContent.replace(/,/g, '').trim() : '見えない';
@@ -186,7 +187,7 @@ export function waitForSpeechDisplay(page, { name, rows }, options) {
   return pollCheck(async () => {
     const shown = await page.evaluate(() => {
       const panel = document.querySelector('.nlsb-speech-panel');
-      const visible = (el) => !!el?.checkVisibility({ visibilityProperty: true });
+      const visible = (el) => !!el?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       if (!visible(panel)) return null;
       const title = panel.querySelector('.nlsb-roster-title');
       return { title: visible(title) ? title.textContent : '', rows: [...panel.querySelectorAll('.nlsb-roster-row .nlsb-roster-who')].filter(visible).map((el) => el.textContent.trim()) };
