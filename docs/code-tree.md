@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1921 件
+## ⚠️ 役割コメントが無いソース 24 / 1923 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (538)
+- 📁 **.cross-review/** (542)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -599,10 +599,14 @@
   - `20261230-muse2424-r2.json`
   - `20261230-muse2424-r3.json`
   - `20261230-muse2424.json`
+  - `20261231-04b901956.json`
   - `20261231-08b81b9e4.json`
+  - `20261231-126f427d5.json`
   - `20261231-822c34a03.json`
+  - `20261231-a410235f7.json`
   - `20261231-bb2dd2800.json`
   - `20261231-bd0c35115.json`
+  - `20261231-c17621dee.json`
   - `20261231-ca69d6abc.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1653,13 +1657,13 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (243)
+- 📁 **scripts/** (244)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
     - `runtime-venue-audit.mjs` — 会場モード(src/extension/venueBar.js)の【実ブラウザ・ランタイム監査】。
     - `static-dead-selectors.mjs` — 「CSSはあるのに対応するクラス/ID/属性を作るコードが無い(デッドな規則)」と
-  - 📁 **lib/** (28)
+  - 📁 **lib/** (29)
     - `absolute-path-policy.mjs` — ⚠️ 役割コメント無し
     - `ai-slop-rules.mjs` — AI っぽいコードの機械で見つけられる部分。正本は docs/policies/NO-AI-SLOP.md。
     - `bot-generated-files.mjs` — 版上げ bot が master に入った【あと】で作り直す生成物の正本(2026-12-05)。
@@ -1683,6 +1687,7 @@
     - `single-source-rules.mjs` — 1か所だけに置く決まりの一覧。同じ決まりが別の場所にも書かれると single-source-rules.test.js が赤になる。
     - `single-source-rules.test.js`
     - `storage-notice-meter.mjs` — 重さの計器(measure-*-load.mjs)で共用: storage の変化の知らせが、画面1つに何文字届いたかを鍵の種類ごとに数える。
+    - `store-shots-check.mjs` — ストア画像を撮る前の確認。保存内容と表示内容が見本と一致したときだけ撮る。
     - `today-jst.mjs` — 運用日（JST）を返す唯一の正本。
     - `unbuilt-edits.mjs` — 「どの束にも入らないファイルだけを直した PR」を見つける純関数(I/O なし)。
     - `unbuilt-edits.test.js`
@@ -1926,7 +1931,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4131)
+- 📁 **src/** (4132)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1963,7 +1968,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (387)
+  - 📁 **extension/** (388)
     - 📁 **popup/** (58)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2266,6 +2271,7 @@
     - `venueInfluenceMark.test.js`
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
     - `venueLaneEmptyKeep.wiring.test.js`
+    - `venueLiveSwitch.wiring.test.js`
     - `venueLoadingSign.js` — 会場の「読み込み中」。見た目は lib の loadingMark.js、ここは出す・消すの決まりと置き場所だけ。
     - `venueLoadingSign.test.js`
     - `venueMaximize.js` — 会場の「最大化」をボタンで切り替え、選んだ状態をこの PC に残す。
@@ -6150,8 +6156,8 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (296)
-  - 📁 **contract/** (12)
+- 📁 **tests/** (299)
+  - 📁 **contract/** (13)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
     - `appPwa.test.js`
@@ -6159,12 +6165,13 @@
     - `layer-dependency.test.js`
     - `popupEntryFunctionBudget.test.js`
     - `releaseWorkflow.test.js`
+    - `savedRows.test.js`
     - `scanSourceFs.test.js`
     - `storyDiagMirrorPublish.test.js`
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (273)
+  - 📁 **e2e/** (275)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6236,6 +6243,7 @@
     - `inline-panel-realtime-refresh.spec.js`
     - `inline-panel-visibility-recover.spec.js`
     - `instagram-post.spec.js`
+    - `instagram-venue-move.spec.js`
     - `kick-recording.spec.js`
     - `kick-vod-emotes.spec.js`
     - `known-flakes.json`
@@ -6345,6 +6353,7 @@
     - `report-pseudo-lv-url.spec.js`
     - `same-face-venue-and-panel.spec.js`
     - `save-ctx-invalidated-recovery.spec.js`
+    - `savedRows.js` — 保存の中身から、ある配信の記録の行を取り出す。
     - `screen-readability.spec.js`
     - `self-posted-any-route.spec.js`
     - `self-posted-burst-mark.spec.js`

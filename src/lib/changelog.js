@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2729',
+    date: '2026-12-31',
+    summary: '別の投稿へ移ると、会場の話題も替わります',
+    items: Object.freeze([
+      '会場を開いたまま別の投稿や動画、配信へ移ったとき、前に見ていたページの話題と場の空気が残ることがあったのを直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2728',
     date: '2026-12-31',
     summary: '合言葉つきのツイキャス録画で理由を表示',
@@ -230,15 +238,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       'ミクチャの動画で、名前が空白だけの人のところに「mx:」で始まる番号が出ていたのを直しました',
       '動画の会場で、押せない読み上げボタンが「ON」のままになっていたのを「読み上げはライブで」と出すようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2709',
-    date: '2026-12-30',
-    summary: '前に見たリールも、会場を開くと続きを読みます',
-    platforms: Object.freeze(['instagram']),
-    items: Object.freeze([
-      '前に見た Instagram のリールをもう一度開いたとき、会場を開くだけでコメントの続きを読み始めるようにしました',
     ]),
   })
 ]);

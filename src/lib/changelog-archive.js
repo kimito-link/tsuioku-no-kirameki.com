@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2709',
+    date: '2026-12-30',
+    summary: '前に見たリールも、会場を開くと続きを読みます',
+    platforms: Object.freeze(['instagram']),
+    items: Object.freeze([
+      '前に見た Instagram のリールをもう一度開いたとき、会場を開くだけでコメントの続きを読み始めるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2708',
     date: '2026-12-30',
     summary: 'スマホで見る画面と順位ページを直しました',
