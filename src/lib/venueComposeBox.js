@@ -81,6 +81,7 @@ export function createVenueComposeBox(post, opts = {}) {
     clearTimer = 0;
   };
   let busy = false;
+  let editedDuringSend = false;
   const sync = () => {
     btn.disabled = busy || !input.value.trim();
     paintCommentCharacterCounter(input, counter, maxLength);
@@ -98,6 +99,7 @@ export function createVenueComposeBox(post, opts = {}) {
     const text = input.value.replace(/\s+/g, ' ').trim();
     if (!text || busy) return;
     busy = true;
+    editedDuringSend = false;
     sync();
     /** @type {VenuePostResult | null} */
     let res = null;
@@ -112,11 +114,12 @@ export function createVenueComposeBox(post, opts = {}) {
     busy = false;
     const r = venueComposeResultText(res, opts.reasonText);
     // 送っている間に書き始めた次の文は残す
-    if (r.ok && input.value.replace(/\s+/g, ' ').trim() === text) input.value = '';
+    if (r.ok && !editedDuringSend && input.value.replace(/\s+/g, ' ').trim() === text) input.value = '';
     show(r);
     sync();
   };
   input.addEventListener('input', () => {
+    if (busy) editedDuringSend = true;
     refreshLimit();
     hide();
     sync();

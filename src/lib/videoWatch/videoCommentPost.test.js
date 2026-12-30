@@ -4,6 +4,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canPostVideoComment, postVideoComment, VIDEO_COMMENT_SERVICES } from './videoCommentPost.js';
 
+import { readFileSync } from 'node:fs';
+import { ytCommentSendReasonText } from '../youtube/ytCommentSendReason.js';
+import { videoIdentityFromUrl } from './videoIdentity.js';
+import { postMessageNeverArrived } from '../commentPostRetriable.js';
+
 const sleep = () => Promise.resolve();
 
 afterEach(() => {
@@ -316,7 +321,7 @@ describe('postVideoComment Instagram 送信の途中の変化', () => {
     const { ta, btn, clicked } = mount();
     btn.setAttribute('aria-disabled', 'true');
     const s = async () => { ta.value = '利用者が書き直した文'; btn.removeAttribute('aria-disabled'); };
-    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'value-not-set' });
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'video-existing-draft' });
     expect(clicked).toEqual([]);
     expect(ta.value).toBe('利用者が書き直した文');
   });
@@ -338,5 +343,213 @@ describe('postVideoComment Instagram 送信の途中の変化', () => {
       document.body.innerHTML = '<article><a href="/p/OTHER456/">別</a><form><textarea aria-label="コメントを追加…"></textarea></form></article>';
     });
     expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+  });
+});
+
+
+describe('postVideoComment Instagram Muse レビューの確認', () => {
+  function mount(url = '/p/OPEN123/', code = 'OPEN123') {
+    window.history.replaceState({}, '', url);
+    document.body.innerHTML = '<main><article>' + (code ? '<a href="/p/' + code + '/">投稿</a>' : '')
+      + '<form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></article></main>';
+    const article = /** @type {HTMLElement} */ (document.querySelector('article'));
+    const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    /** @type {string[]} */
+    const clicked = [];
+    const state = { onClick: /** @type {(() => void) | null} */ (null) };
+    btn.addEventListener('click', () => {
+      clicked.push(ta.value);
+      if (state.onClick) state.onClick(); else ta.value = '';
+    });
+    return { article, ta, btn, clicked, state };
+  }
+  afterEach(() => { window.history.replaceState({}, '', '/'); });
+
+  it('住所に投稿の番号がなくても、同じ欄が別の投稿へ使い回されたら押さない', async () => {
+    const { article, ta, btn, clicked } = mount('/reels/', 'OPEN123');
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => {
+      /** @type {HTMLElement} */ (article.querySelector('a')).setAttribute('href', '/reel/OTHER456/');
+      btn.removeAttribute('aria-disabled');
+    };
+    expect(await postVideoComment(document, 'instagram', '元の投稿へ', { sleep: s })).toEqual({ ok: false, reason: 'video-page-changed' });
+    expect(clicked).toEqual([]);
+    expect(ta.value).toBe('');
+  });
+
+  it('投稿の番号がない住所でクエリだけ変わったときは止めない', async () => {
+    const { btn, clicked } = mount('/reels/', '');
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => {
+      window.history.replaceState({}, '', '/reels/?x=1#y');
+      btn.removeAttribute('aria-disabled');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: true });
+    expect(clicked).toEqual(['こんにちは']);
+  });
+
+  it('押したあとに現れた、どの投稿か分からない別の空欄では「送った」としない', async () => {
+    const { article, state } = mount();
+    state.onClick = () => {
+      article.remove();
+      document.querySelector('main')?.insertAdjacentHTML('beforeend', '<article><form><textarea aria-label="コメントを追加…"></textarea></form></article>');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+  });
+
+  it('押したあとに同じ投稿の中で欄が作り直され、空になっていれば送れたとする', async () => {
+    const { state } = mount();
+    state.onClick = () => {
+      /** @type {HTMLElement} */ (document.querySelector('form')).innerHTML = '<textarea aria-label="コメントを追加…"></textarea>';
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: true });
+  });
+
+  it('押す前に公式欄が空になったら、送られている可能性があると知らせ、重ねて押さない', async () => {
+    const { ta, btn, clicked } = mount();
+    btn.setAttribute('aria-disabled', 'true');
+    const s = async () => { ta.value = ''; btn.removeAttribute('aria-disabled'); };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+    expect(clicked).toEqual([]);
+  });
+
+  it('押したあとに送信を確かめられなければ、投稿済みのコメントを見るよう案内する', async () => {
+    const { ta, state, clicked } = mount();
+    state.onClick = () => {};
+    const r = await postVideoComment(document, 'instagram', 'こんにちは', { sleep });
+    expect(r).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+    expect(clicked).toEqual(['こんにちは']);
+    expect(ta.value).toBe('こんにちは');
+    expect(ytCommentSendReasonText(String(r.reason), '', 'instagram')).toContain('Instagram の投稿済みのコメント');
+  });
+
+  it('途中までしか入らず失敗した文は残さず、別の文を送れる', async () => {
+    const { ta, clicked } = mount();
+    const truncate = () => {
+      if (ta.value === 'こんにちは今日は') ta.value = 'こんにちは';
+    };
+    ta.addEventListener('input', truncate);
+    expect(await postVideoComment(document, 'instagram', 'こんにちは今日は', { sleep })).toEqual({ ok: false, reason: 'value-not-set' });
+    ta.removeEventListener('input', truncate);
+    expect(ta.value).toBe('');
+    expect(await postVideoComment(document, 'instagram', '別のコメント', { sleep })).toEqual({ ok: true });
+    expect(clicked).toEqual(['別のコメント']);
+  });
+
+  it('待っている間に例外が出ても、書いた未送信の文を取り除く', async () => {
+    const { ta, btn, clicked } = mount();
+    btn.setAttribute('aria-disabled', 'true');
+    await expect(postVideoComment(document, 'instagram', 'こんにちは', { sleep: async () => { throw new Error('stop'); } })).rejects.toThrow('stop');
+    expect(ta.value).toBe('');
+    expect(clicked).toEqual([]);
+    btn.setAttribute('aria-disabled', 'false');
+    expect(await postVideoComment(document, 'instagram', '次', { sleep })).toEqual({ ok: true });
+  });
+
+  it('contenteditable の欄でも、押す前に止めたら自分の文を消す', async () => {
+    window.history.replaceState({}, '', '/p/OPEN123/');
+    document.body.innerHTML = '<article><a href="/p/OPEN123/">投稿</a><form><div contenteditable="true" role="textbox" aria-label="コメントを追加…"></div><div role="button" aria-disabled="true">投稿する</div></form></article>';
+    const ed = /** @type {HTMLElement} */ (document.querySelector('[contenteditable]'));
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    document.execCommand = vi.fn((cmd, _ui, value) => {
+      if (cmd === 'insertText') ed.textContent = String(value);
+      if (cmd === 'delete') ed.textContent = '';
+      return true;
+    });
+    const s = async () => {
+      /** @type {HTMLElement} */ (document.querySelector('article')).style.display = 'none';
+      btn.removeAttribute('aria-disabled');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep: s })).toEqual({ ok: false, reason: 'input-hidden' });
+    expect(ed.textContent).toBe('');
+  });
+
+  it('Instagram 側に最初から同じ文の下書きがあり、押す前に止めたら、その下書きを戻す', async () => {
+    const { ta, btn } = mount();
+    ta.value = 'こんにちは';
+    btn.setAttribute('aria-disabled', 'true');
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'send-disabled' });
+    expect(ta.value).toBe('こんにちは');
+  });
+
+  it('同時送信の2件目は会場の表示を触らない', async () => {
+    const { ta, state } = mount();
+    /** @type {any} */ let second = null;
+    let touched = null;
+    const root = document.createElement('div');
+    root.id = 'nlsb-venue-root';
+    document.body.append(root);
+    document.documentElement.classList.add('nlsb-venue-open');
+    try {
+      state.onClick = () => {};
+      let firstCheck = true;
+      let n = 0;
+      const s = async () => {
+        if (firstCheck) {
+          firstCheck = false;
+          root.className = '';
+          second = postVideoComment(document, 'instagram', '二つ目', { sleep });
+          touched = root.className;
+          await second;
+        }
+        n += 1;
+        if (n >= 2) ta.value = '';
+      };
+      expect(await postVideoComment(document, 'instagram', '一つ目', { sleep: s })).toEqual({ ok: true });
+      expect(second).not.toBeNull();
+      expect(await second).toEqual({ ok: false, reason: 'video-send-busy' });
+      expect(touched).toBe('');
+    } finally {
+      document.documentElement.classList.remove('nlsb-venue-open');
+    }
+  });
+
+  it('会場と横の欄はどちらも同じページの入口から送り、同じ送信中の記録を使う', () => {
+    const src = readFileSync('extension-youtube/src/venue-inline-entry.js', 'utf8');
+    expect(src).toContain('if (id) return postVideoComment(document, id.service, text);');
+    expect(src).toContain("postVideoComment(document, id.service, String(msg.text || ''))");
+  });
+});
+
+
+describe('横の欄から Instagram へ送るときの別タブへの再送', () => {
+  /**
+   * @param {string} firstError
+   */
+  async function run(firstError) {
+    const src = readFileSync('extension-youtube/src/background-entry.js', 'utf8').replace(/\r\n/g, '\n');
+    const a = src.indexOf('async function relayToVideoCommentTab(');
+    const b = src.indexOf('\n}\n', a) + 3;
+    const ts = await import('typescript');
+    const js = ts.default.transpileModule(src.slice(a, b), { compilerOptions: { target: ts.default.ScriptTarget.ES2020 } }).outputText;
+    /** @type {number[]} */
+    const sent = [];
+    const url = 'https://www.instagram.com/p/OPEN123/';
+    const chrome = { tabs: {
+      query: async () => [{ id: 1, url, active: true }, { id: 2, url, active: false }],
+      /** @param {number} id */
+      sendMessage: async (id) => {
+        sent.push(id);
+        if (id === 1) throw new Error(firstError);
+        return { ok: true };
+      },
+    } };
+    const fn = new Function('chrome', 'videoIdentityFromUrl', 'isTtFeedUrl', 'postMessageNeverArrived', js + '; return relayToVideoCommentTab;')(
+      chrome, videoIdentityFromUrl, () => false, postMessageNeverArrived);
+    const res = await fn(videoIdentityFromUrl(url)?.key, 'こんにちは');
+    return { res, sent };
+  }
+
+  it('届いたかもしれないのに返事が途切れたら、別のタブへ送り直さない', async () => {
+    const r = await run('The message port closed before a response was received.');
+    expect(r.sent).toEqual([1]);
+    expect(r.res).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+  });
+
+  it('最初のタブへ届いていなければ、次のタブへ送る', async () => {
+    const r = await run('Could not establish connection. Receiving end does not exist.');
+    expect(r.sent).toEqual([1, 2]);
+    expect(r.res).toEqual({ ok: true });
   });
 });

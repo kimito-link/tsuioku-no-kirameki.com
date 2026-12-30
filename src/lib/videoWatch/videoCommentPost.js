@@ -16,7 +16,7 @@
  *     これらの動画ページでは会場に入力欄を出さない。
  */
 
-import { chatInputIsUsable, insertTextIntoChatEditableAsync } from '../chat/slateEditableInsert.js';
+import { chatInputIsUsable, clearChatEditableAsync, insertTextIntoChatEditableAsync } from '../chat/slateEditableInsert.js';
 import { isIgReelsUrl } from '../instagram/igParse.js';
 import { igReelCommentButton } from '../instagram/igReelComments.js';
 import { withRevealedVenueOfficialComposer } from '../venueRevealOfficialComposer.js';
@@ -285,20 +285,47 @@ function igReadText(box) {
   return String(clone.textContent || '');
 }
 
+/** textarea の値を React にも伝わる形で変える。
+ * @param {HTMLTextAreaElement} box
+ * @param {string} value
+ */
+function igSetTextarea(box, value) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+  if (setter) setter.call(box, value);
+  else box.value = value;
+  const view = box.ownerDocument.defaultView;
+  if (view) box.dispatchEvent(new view.Event('input', { bubbles: true }));
+}
+
 /** 押す前にやめたとき、自分が書いた文だけを取り除く。利用者が書き直した文には触らない。
  * @param {HTMLElement} box
  * @param {string} text
+ * @param {Sleep} sleep
+ * @param {{ partial?: boolean, original?: string }} [opts]
  */
-function igDropUnsent(box, text) {
-  if (igNorm(igReadText(box)) !== igNorm(text)) return;
-  if (box instanceof HTMLTextAreaElement && box.isConnected) {
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-    if (setter) setter.call(box, '');
-    else box.value = '';
-    const view = box.ownerDocument.defaultView;
-    if (view) box.dispatchEvent(new view.Event('input', { bubbles: true }));
+async function igDropUnsent(box, text, sleep, opts = {}) {
+  const now = igNorm(igReadText(box));
+  const want = igNorm(text);
+  if (!now) {
+    // 最初から利用者が同じ文を書いていた場合でも、利用者が消した文は戻さない
+    return;
   }
-  if (igNorm(igReadText(box)) === igNorm(text)) IG_UNSENT.set(box, text);
+  const partial = !!opts.partial && (want.startsWith(now) || now === want + want);
+  if (now !== want && !partial) return;
+  if (box instanceof HTMLTextAreaElement && box.isConnected) {
+    igSetTextarea(box, opts.original || '');
+    if (opts.original) {
+      IG_UNSENT.delete(box);
+      return;
+    }
+  } else if (box.isConnected) {
+    await clearChatEditableAsync(box, sleep);
+    if (opts.original && box.isConnected && !igNorm(igReadText(box))) {
+      await insertTextIntoChatEditableAsync(box, opts.original, { sleep, allowHidden: true });
+    }
+  }
+  const left = igNorm(igReadText(box));
+  if (left && left === now) IG_UNSENT.set(box, left);
   else IG_UNSENT.delete(box);
 }
 
@@ -314,9 +341,17 @@ function igDropUnsent(box, text) {
 async function postInstagram(doc, text, sleep) {
   const pageKey = () => {
     const href = String(doc.defaultView?.location?.href || doc.location?.href || '');
-    return igShortcodeOf(href) || href;
+    const code = igShortcodeOf(href);
+    if (code) return code;
+    try {
+      const u = new URL(href);
+      return u.origin + u.pathname;
+    } catch {
+      return href;
+    }
   };
   const startKey = pageKey();
+  const startCode = igShortcodeOf(String(doc.defaultView?.location?.href || doc.location?.href || ''));
   const moved = () => pageKey() !== startKey;
   /** @type {{ box: HTMLElement | null, ambiguous: boolean, hiddenOnly: boolean }} */
   let found = { box: null, ambiguous: false, hiddenOnly: false };
@@ -336,61 +371,100 @@ async function postInstagram(doc, text, sleep) {
   const form = box.closest('form');
   if (!form) return { ok: false, reason: 'send-disabled' };
   const readText = () => igReadText(box);
-  const before = igNorm(readText());
+  const beforeRaw = readText();
+  const before = igNorm(beforeRaw);
   const ownUnsent = IG_UNSENT.has(box) && before === igNorm(IG_UNSENT.get(box) || '');
   if (before && before !== igNorm(text) && !ownUnsent) return { ok: false, reason: 'video-existing-draft' };
+  // 利用者が最初から同じ文を書いていたなら、押す前にやめたときにその下書きを戻す
+  const original = before && !ownUnsent ? beforeRaw : '';
+
+  // 住所が変わらなくても、Instagram が同じ欄を別の投稿へ使い回すことがある
+  const container = igPostContainer(box);
+  const initialCodes = igContainerCodes(container);
+  /** @param {Element} el */
+  const containerChanged = (el) => {
+    const c = igPostContainer(el);
+    const codes = igContainerCodes(c);
+    if (startCode) {
+      if (codes.size && !codes.has(startCode)) return true;
+      if (initialCodes.has(startCode) && !codes.has(startCode)) return true;
+    } else if (initialCodes.size) {
+      if (codes.size !== initialCodes.size || [...initialCodes].some((code) => !codes.has(code))) return true;
+    } else if (codes.size) {
+      return true;
+    }
+    if (c !== container) {
+      const identified = startCode ? codes.has(startCode) : initialCodes.size > 0;
+      if (!identified) return true;
+    }
+    return false;
+  };
 
   /** 押す直前まで、同じ投稿の同じ欄が見えていて、送る文が入っているかを確かめる */
   const targetProblem = () => {
     if (moved()) return 'video-page-changed';
     if (!box.isConnected || !igShown(box)) return 'input-hidden';
+    if (containerChanged(box)) return 'video-page-changed';
     if (box.closest('form') !== form || findInstagramBox(doc).box !== box) return 'no-input';
     return '';
   };
 
-  const inserted = await insertTextIntoChatEditableAsync(box, text, { sleep });
-  if (!inserted.ok) {
-    const problem = targetProblem();
-    if (igNorm(readText()) === igNorm(text)) igDropUnsent(box, text);
-    return { ok: false, reason: problem || ('reason' in inserted && inserted.reason) || 'value-not-set' };
-  }
-  IG_UNSENT.delete(box);
-  const btn = await waitFor(() => {
-    if (moved()) return doc.documentElement;
-    const cands = [...form.querySelectorAll('button, [role="button"]')];
-    const b = cands.find((c) => /^(投稿(する)?|Post)$/i.test(String(c.textContent || '').trim()))
-      || cands.find((c) => c.getAttribute('type') === 'submit');
-    return b && !isDisabled(b) ? b : null;
-  }, sleep, 1500);
-  const problem = targetProblem();
-  if (problem) {
-    igDropUnsent(box, text);
-    return { ok: false, reason: problem };
-  }
-  if (igNorm(readText()) !== igNorm(text)) return { ok: false, reason: 'value-not-set' };
-  if (!btn || !form.contains(btn)) {
-    igDropUnsent(box, text);
-    return { ok: false, reason: 'send-disabled' };
-  }
-  if (!igShown(btn)) {
-    igDropUnsent(box, text);
-    return { ok: false, reason: 'input-hidden' };
-  }
-  /** @type {HTMLElement} */ (btn).click();
-
-  // 押したあとは押し直さない。同じ投稿の欄が空になったときだけ、送れたとする
-  for (let t = 0; t <= 4000; t += 200) {
-    await sleep(200);
-    if (moved()) return { ok: false, reason: 'video-send-unconfirmed' };
-    if (box.isConnected) {
-      if (!igNorm(readText())) return { ok: true };
-    } else {
-      // Instagram が送信後に同じ投稿の欄を作り直すことがある
-      const next = findInstagramBox(doc).box;
-      if (next && !igNorm(igReadText(next))) return { ok: true };
+  let clicked = false;
+  let insertionFailed = true;
+  try {
+    const inserted = await insertTextIntoChatEditableAsync(box, text, { sleep });
+    if (!inserted.ok) {
+      const problem = targetProblem();
+      return { ok: false, reason: problem || ('reason' in inserted && inserted.reason) || 'value-not-set' };
     }
+    insertionFailed = false;
+    IG_UNSENT.delete(box);
+    const btn = await waitFor(() => {
+      if (moved()) return doc.documentElement;
+      const cands = [...form.querySelectorAll('button, [role="button"]')];
+      const b = cands.find((c) => /^(投稿(する)?|Post)$/i.test(String(c.textContent || '').trim()))
+        || cands.find((c) => c.getAttribute('type') === 'submit');
+      return b && !isDisabled(b) ? b : null;
+    }, sleep, 1500);
+    const problem = targetProblem();
+    if (problem) return { ok: false, reason: problem };
+    const now = igNorm(readText());
+    // こちらが押す前に欄が空になった。利用者が Instagram 側で送った可能性がある
+    if (!now) return { ok: false, reason: 'video-send-unconfirmed' };
+    if (now !== igNorm(text)) return { ok: false, reason: 'video-existing-draft' };
+    if (!btn || !form.contains(btn)) return { ok: false, reason: 'send-disabled' };
+    if (!igShown(btn)) return { ok: false, reason: 'input-hidden' };
+
+    clicked = true;
+    try {
+      /** @type {HTMLElement} */ (btn).click();
+    } catch {
+      return { ok: false, reason: 'video-send-unconfirmed' };
+    }
+
+    // 押したあとは押し直さない。同じ投稿の欄が空になったときだけ、送れたとする
+    for (let t = 0; t <= 4000; t += 200) {
+      await sleep(200);
+      if (moved()) return { ok: false, reason: 'video-send-unconfirmed' };
+      if (box.isConnected) {
+        if (containerChanged(box)) return { ok: false, reason: 'video-send-unconfirmed' };
+        if (!igNorm(readText())) return { ok: true };
+      } else {
+        // Instagram が送信後に同じ投稿の欄を作り直すことがある。
+        // 同じ投稿だと分かる欄（元のまとまりの中、または同じ投稿のリンクがある欄）だけを見る
+        const next = findInstagramBox(doc).box;
+        if (next) {
+          const codes = igContainerCodes(igPostContainer(next));
+          const sameContainer = container.isConnected && container.contains(next) && !containerChanged(next);
+          const explicit = !!startCode && codes.has(startCode);
+          if ((sameContainer || explicit) && !igNorm(igReadText(next))) return { ok: true };
+        }
+      }
+    }
+    return { ok: false, reason: 'video-send-unconfirmed' };
+  } finally {
+    if (!clicked) await igDropUnsent(box, text, sleep, { partial: insertionFailed, original });
   }
-  return { ok: false, reason: box.isConnected ? 'still-in-box' : 'video-send-unconfirmed' };
 }
 
 /**
@@ -406,18 +480,20 @@ export async function postVideoComment(doc, service, text, opts = {}) {
   if (!t) return { ok: false, reason: 'empty' };
   if (!canPostVideoComment(service)) return { ok: false, reason: 'video-no-comment-box' };
   const sleep = opts.sleep || defaultSleep;
+  // Instagram の会場と横の欄は、どちらも yt-venue-inline.js の同じ入口から送る。
+  // 送信中なら、送信中の会場の表示に触らず断る。
+  if (service === 'instagram') {
+    if (IG_SENDING.has(doc)) return { ok: false, reason: 'video-send-busy' };
+    IG_SENDING.add(doc);
+    try {
+      return await withRevealedVenueOfficialComposer(doc, () => postInstagram(doc, t, sleep));
+    } finally {
+      IG_SENDING.delete(doc);
+    }
+  }
   return withRevealedVenueOfficialComposer(doc, async () => {
     if (service === 'youtube') return postYoutube(doc, t, sleep);
     if (service === 'niconico') return postNiconico(doc, t, sleep);
-    if (service === 'instagram') {
-      if (IG_SENDING.has(doc)) return { ok: false, reason: 'video-send-busy' };
-      IG_SENDING.add(doc);
-      try {
-        return await postInstagram(doc, t, sleep);
-      } finally {
-        IG_SENDING.delete(doc);
-      }
-    }
     return postTiktok(doc, t, sleep);
   });
 }

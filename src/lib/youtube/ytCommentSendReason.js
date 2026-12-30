@@ -24,7 +24,7 @@ export const YT_COMMENT_SEND_REASON_JA = Object.freeze({
   'video-send-busy': '前のコメントを送信中です。終わってから送ってください。',
   'video-existing-draft': 'YouTube 側のコメント欄に書きかけの文があります。その文を消すか送ってから、もう一度送ってください。',
   'video-page-changed': '別のページへ移ったため、送りませんでした。送る投稿を確認してください。',
-  'video-send-unconfirmed': '送信できたか確認できませんでした。もう一度送る前に、YouTube 側のコメント欄を確認してください。',
+  'video-send-unconfirmed': '送信できたか確認できませんでした。もう一度送る前に、YouTube の投稿済みのコメントを確認してください。',
 });
 
 /**

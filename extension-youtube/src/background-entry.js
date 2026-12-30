@@ -1,4 +1,5 @@
 import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
+import { postMessageNeverArrived } from '../../src/lib/commentPostRetriable.js';
 import { moderationCommandOf } from '../../src/lib/moderationActions.js';
 import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -1025,8 +1026,13 @@ async function relayToVideoCommentTab(videoKey, text) {
     try {
       const res = await chrome.tabs.sendMessage(/** @type {number} */ (t.id), { type: 'NL_POST_VIDEO_COMMENT', videoKey, text }, { frameId: 0 });
       if (res && res.reason !== 'not-video') return res;
-    } catch {
-      // そのタブに会場の入口がまだ無い(読み込み中)
+      // 返事が無いのは、届いて送ったあとかもしれない。Instagram では別のタブへ送り直さない
+      if (!res && videoKey.startsWith('igpost:')) return { ok: false, reason: 'video-send-unconfirmed' };
+    } catch (err) {
+      // そのタブに会場の入口がまだ無い(読み込み中)ときだけ、次のタブを試す
+      if (videoKey.startsWith('igpost:') && !postMessageNeverArrived(err instanceof Error ? err.message : String(err))) {
+        return { ok: false, reason: 'video-send-unconfirmed' };
+      }
     }
   }
   return null;

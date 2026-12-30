@@ -207,3 +207,23 @@ describe('会場：送信中に書き始めた次の下書き', () => {
     form.remove();
   });
 });
+
+
+it('送信中に同じ文を入力し直したら、その次の下書きも消さない', async () => {
+  /** @type {(r: {ok: boolean}) => void} */
+  let finish = () => {};
+  const form = createVenueComposeBox(() => new Promise((r) => { finish = r; }));
+  document.body.append(form);
+  const input = /** @type {HTMLInputElement} */ (form.querySelector('input'));
+  input.value = 'ありがとう';
+  input.dispatchEvent(new Event('input'));
+  form.dispatchEvent(new Event('submit', { cancelable: true }));
+  input.value = '';
+  input.dispatchEvent(new Event('input'));
+  input.value = 'ありがとう';
+  input.dispatchEvent(new Event('input'));
+  finish({ ok: true });
+  await tick();
+  expect(input.value).toBe('ありがとう');
+  form.remove();
+});
