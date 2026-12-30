@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows,
-  assertEmptyStart, waitForVenueDisplay, waitForSpeechDisplay, useAndClose, captureVerified, pollCheck
+  assertEmptyStart, waitForVenueDisplay, waitForSpeechDisplay, waitForPanelDisplay, useAndClose, captureVerified, pollCheck
 } from './lib/store-shots-check.mjs';
 
 const source = fs.readFileSync(fileURLToPath(import.meta.url).replace(/store-shots\.test\.js$/, 'store-shots.mjs'), 'utf8');
@@ -135,6 +135,20 @@ describe('会場の表示と撮影の順序', () => {
     c.sleep = async (ms) => { await sleep(ms); drawVenue({ pickup: '' }); };
     await waitForVenueDisplay(page, expected(), c, true);
     expect(document.querySelector('.nlsb-pickup__body').textContent).toBe('すごい上手');
+  });
+
+  it('横の欄は、記録・公式コメント・ギフトptの全部が見本と合うまで待つ', async () => {
+    const draw = ({ records = '1,180', note = '公式 1180 件 · 最新まで取り込み済み', official = '1,180', gift = '1,150' } = {}) => {
+      document.body.innerHTML = '<b id="liveStatComments">' + records + '</b><i id="liveStatCommentsOfficial">' + note + '</i>' +
+        '<b id="officialStatNicoComments">' + official + '</b><b id="officialStatNicoGiftPts">' + gift + '</b>';
+    };
+    const wait = () => waitForPanelDisplay(page, { comments: 1180, giftPoints: 1150 }, clock());
+    draw();
+    await expect(wait()).resolves.toBeUndefined();
+    for (const [name, change] of Object.entries({ 記録: { records: '1,160' }, 公式との差: { note: '記録が先行' }, 公式コメント: { official: '—' }, ギフトpt: { gift: '0' } })) {
+      draw(change);
+      await expect(wait(), name).rejects.toThrow(name);
+    }
   });
 
   it('発言一覧は、本人の見本と同じ件数と文がそろうまで待つ', async () => {

@@ -10,7 +10,7 @@ import { buildMarketingDashboardHtml } from '../src/lib/marketingChartsHtml.js';
 import { KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../src/lib/moodPrefs.js';
 import { readAllCommentsForLive } from '../src/lib/readAllCommentsForLive.js';
 import { browserWindow } from './lib/browser-window.mjs';
-import { launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows, assertEmptyStart, waitForVenueDisplay, waitForSpeechDisplay, useAndClose, captureVerified } from './lib/store-shots-check.mjs';
+import { launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows, assertEmptyStart, waitForVenueDisplay, waitForSpeechDisplay, waitForPanelDisplay, useAndClose, captureVerified } from './lib/store-shots-check.mjs';
 import { giftEventsKeysWithArchive, readFullStoredGiftEventsFromBag } from '../src/lib/giftEventsArchive.js';
 import { COMMENT_DB_NAME, COMMENT_DB_STORE, COMMENT_DB_INDEX_BY_LIVE } from '../src/lib/commentDb.js';
 
@@ -183,13 +183,7 @@ async function shootExtension(ctx) {
     await panel.waitForTimeout(1000);
     await captureVerified({
       verifySaved,
-      verifyDisplay: async () => {
-        await inner.waitForFunction((n) => document.getElementById('liveStatComments')?.textContent?.replace(/,/g, '') === String(n), rows.length, { timeout: 30000 });
-        await inner.waitForFunction((n) => {
-          const el = document.getElementById('liveStatCommentsOfficial');
-          return el?.textContent?.startsWith('公式 ' + n + ' 件') && !el.textContent.includes('記録が先行');
-        }, rows.length, { timeout: 15000 });
-      },
+      verifyDisplay: () => waitForPanelDisplay(inner, { comments: rows.length, giftPoints }),
       capture: () => sideBySide(ctx, page, panel, '1-panel')
     });
     await panel.close();

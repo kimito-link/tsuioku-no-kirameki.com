@@ -164,6 +164,22 @@ export async function waitForVenueDisplay(page, expected, options, preparePickup
   }, options);
 }
 
+/** 横の欄の記録・公式コメント・ギフトpt が見本と合うまで待つ。 */
+export function waitForPanelDisplay(frame, { comments, giftPoints }, options) {
+  return pollCheck(async () => {
+    const shown = await frame.evaluate(() => {
+      const text = (id) => (document.getElementById(id)?.textContent || '').replace(/,/g, '').trim();
+      return { records: text('liveStatComments'), note: text('liveStatCommentsOfficial'), official: text('officialStatNicoComments'), gift: text('officialStatNicoGiftPts') };
+    });
+    const problems = [];
+    if (shown.records !== String(comments)) problems.push('記録: ' + shown.records);
+    if (!shown.note.startsWith('公式 ' + comments + ' 件') || shown.note.includes('記録が先行')) problems.push('公式との差: ' + shown.note);
+    if (shown.official !== String(comments)) problems.push('公式コメント: ' + shown.official);
+    if (shown.gift !== String(giftPoints)) problems.push('ギフトpt: ' + shown.gift);
+    return { ok: problems.length === 0, fatal: false, message: '横の欄の表示が見本と合いません: ' + problems.join(' / ') };
+  }, options);
+}
+
 /** その人の発言一覧が、見本の件数と文のとおりに出るまで待つ。並び順は問わない。 */
 export function waitForSpeechDisplay(page, { name, rows }, options) {
   return pollCheck(async () => {
