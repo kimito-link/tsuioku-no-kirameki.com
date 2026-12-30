@@ -90,7 +90,7 @@ export function instagrammerProfileHtml(p) {
     ['この投稿のいいね', escapeHtml(num(p.likes))],
     ['この投稿のコメント', escapeHtml(num(p.comments))],
     ['この投稿の再生', escapeHtml(num(p.views))],
-    ['反応率（いいね＋コメント）÷フォロワー', escapeHtml(instagrammerEngagementText(p.engagement))],
+    ['反応率', escapeHtml(instagrammerEngagementText(p.engagement))],
   ];
   return `<h3>インスタグラマーのプロフィール</h3>
 <p class="mkt-note">この端末に保存した投稿の記録にある値です。読めていない項目は「未取得」と書いています。反応率は、いいねとコメントの合計をフォロワー数で割った値です。</p>
