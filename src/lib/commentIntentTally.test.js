@@ -51,6 +51,10 @@ describe('isLocationQuestionText と matchesKeywordGroup の区別', () => {
       expect(isLocationQuestionText(text)).toBe(true);
     }
     expect(isLocationQuestionText('美味しそう！どこまでも食べられそう')).toBe(false);
+    expect(isLocationQuestionText('アクセスが良いし場所は京都です')).toBe(false);
+    expect(matchesKeywordGroup('東京都の店', expandKeywordGroup('Kyoto'))).toBe(false);
+    expect(matchesKeywordGroup('さようなら', expandKeywordGroup('Nara'))).toBe(false);
+    expect(matchesKeywordGroup('行きますし', expandKeywordGroup('Sushi'))).toBe(false);
   });
 });
 

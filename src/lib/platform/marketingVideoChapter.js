@@ -260,7 +260,7 @@ export function sectionVideoPageChapterHtml(input) {
 
   const intent = tallyCommentIntents(src.comments || [], {
     caption: head?.description || '',
-    officialComments: src.facts?.commentCount ?? src.facts?.commentTotal,
+    officialComments: rows.find((r) => r.key === 'comments' && r.state === 'ok')?.value ?? src.facts?.commentCount ?? src.facts?.commentTotal,
   });
   const intentRows = [];
   for (const k of intent.keywordTallies) {

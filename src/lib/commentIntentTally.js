@@ -17,12 +17,12 @@ export const KEYWORD_SYNONYM_GROUPS = Object.freeze([
   Object.freeze({ key: 'kyoto', label: 'Kyoto / 京都', aliases: Object.freeze(['kyoto', '京都', 'きょうと']) }),
   Object.freeze({ key: 'osaka', label: 'Osaka / 大阪', aliases: Object.freeze(['osaka', '大阪', 'おおさか']) }),
   Object.freeze({ key: 'tokyo', label: 'Tokyo / 東京', aliases: Object.freeze(['tokyo', '東京', 'とうきょう']) }),
-  Object.freeze({ key: 'nara', label: 'Nara / 奈良', aliases: Object.freeze(['nara', '奈良', 'なら']) }),
+  Object.freeze({ key: 'nara', label: 'Nara / 奈良', aliases: Object.freeze(['nara', '奈良']) }),
   Object.freeze({ key: 'fukuoka', label: 'Fukuoka / 福岡', aliases: Object.freeze(['fukuoka', '福岡', 'ふくおか']) }),
   Object.freeze({ key: 'hokkaido', label: 'Hokkaido / 北海道', aliases: Object.freeze(['hokkaido', '北海道', 'ほっかいどう']) }),
   Object.freeze({ key: 'sapporo', label: 'Sapporo / 札幌', aliases: Object.freeze(['sapporo', '札幌', 'さっぽろ']) }),
   Object.freeze({ key: 'okinawa', label: 'Okinawa / 沖縄', aliases: Object.freeze(['okinawa', '沖縄', 'おきなわ']) }),
-  Object.freeze({ key: 'sushi', label: 'Sushi / 寿司', aliases: Object.freeze(['sushi', '寿司', 'すし', '鮨']) }),
+  Object.freeze({ key: 'sushi', label: 'Sushi / 寿司', aliases: Object.freeze(['sushi', '寿司', '鮨']) }),
   Object.freeze({ key: 'ramen', label: 'Ramen / ラーメン', aliases: Object.freeze(['ramen', 'ラーメン', 'らーめん']) }),
   Object.freeze({ key: 'matcha', label: 'Matcha / 抹茶', aliases: Object.freeze(['matcha', '抹茶', 'まっちゃ']) }),
   Object.freeze({ key: 'sukiyaki', label: 'Sukiyaki / すき焼き', aliases: Object.freeze(['sukiyaki', 'すき焼き', 'すきやき']) }),
@@ -151,7 +151,7 @@ export function matchesKeywordGroup(text, group) {
     if (/^[a-z0-9_-]+$/.test(a)) {
       const re = new RegExp(`(?:^|[^a-z0-9_])${escapeRegExp(a)}(?:$|[^a-z0-9_])`, 'i');
       if (re.test(norm)) return true;
-    } else if (norm.includes(a)) {
+    } else if (a === '京都' ? norm.replace(/東京都/g, '').includes(a) : norm.includes(a)) {
       return true;
     }
   }
@@ -182,7 +182,7 @@ export function isLocationQuestionText(rawText) {
   if (/(?:どこ(?:にある|ですか|でしょうか|かな|だろう|だ[？?]|の(?:お店|店|駅|エリア)|[？?]|$))/.test(text) && !/どこ(?:でも|までも|からでも)/.test(text)) {
     return true;
   }
-  if (/(?:場所|住所|店名|お店の名前|店の名前|アクセス|最寄り駅)\s*(?:は|を|が|どこ|教えて|知りたい|[？?])/.test(text)) return true;
+  if (/(?:場所|住所|店名|お店の名前|店の名前|アクセス|最寄り駅)(?:[はをがも]?\s*(?:どこ|教えて|知りたい|何|なに|[？?])|.{0,12}(?:どこ|教えて|知りたい|[？?]))/.test(text)) return true;
   if (/(?:何という|なんていう|なんて)\s*(?:お店|店)/.test(text)) return true;
 
   // 韓国語: 어디예요 / 위치 / 주소 / 가게 이름
@@ -205,7 +205,7 @@ function commentTextOf(row) {
  * @returns {string}
  */
 function authorKeyOf(row, index) {
-  const uid = String(row?.userId || row?.channelId || row?.login || '').trim().toLowerCase();
+  const uid = String(row?.userId || row?.channelId || row?.login || '').trim();
   if (uid) return `u:${uid}`;
   const nick = String(row?.nickname || row?.name || '').trim().toLowerCase();
   if (nick && nick !== '名無しさん' && nick !== '匿名') return `n:${nick}`;
@@ -297,7 +297,7 @@ export function tallyCommentIntents(comments, opts = {}) {
     aliases: ks.group.aliases,
     count: ks.count,
     people: ks.people.size,
-    onlyKeywordPeople: ks.onlyKeywordPeople.size,
+    onlyKeywordPeople: [...ks.people].filter((p) => !locPeople.has(p)).length,
     sample: ks.sample ? clipSample(ks.sample) : '',
   }));
 
