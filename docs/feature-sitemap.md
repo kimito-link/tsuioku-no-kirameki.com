@@ -140,7 +140,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 135</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 136</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -276,6 +276,7 @@
 - `tests/e2e/nicoWatchMock.js` — ニコ生の視聴ページの代わり。記録の画面と保存を、本物のサイトへ出ずに確かめる試験で使う。
 - `tests/e2e/readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
 - `tests/e2e/recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
+- `tests/e2e/savedRows.js` — 保存の中身から、ある配信の記録の行を取り出す。
 - `tests/setup/recordingLocks.js` — navigator.locks の代わり。名前ごとに届いた順で1つずつ実行する。
 
 </details>
@@ -451,7 +452,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 464</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 465</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -481,6 +482,7 @@
 - `scripts/council-claude-credit.mjs` — 会議の統括・統合の席に Claude を、Ultra の「毎月 $200 の API クレジット」で座らせる（2026-12-29）。
 - `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/lib/store-shots-check.mjs` — ストア画像を撮る前の確認。保存内容と表示内容が見本と一致したときだけ撮る。
 - `scripts/lib/venue-pop-compare.mjs` — 会場と POP(横の欄)の見え方をくらべる計器の部品(venue-check.mjs が使う)。
 - `scripts/lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
 - `scripts/lp-shots-venue.mjs` — LP「できること」の実物画面(会場: 声の選択・影響力の数字・PICK UP 最大)を、デモの名前で撮る。
@@ -2195,6 +2197,7 @@
 - `v0.1.2716` 2026-12-30 — /live/ の直近発言が読めなかったとき「なし」に見せない
 
 ### 🏟 会場・席 (10版)
+- `v0.1.2729` 2026-12-31 — 別の投稿へ移ると、会場の話題も替わります
 - `v0.1.2725` 2026-12-31 — 動画の会場が更新されなくなることがあるのを直しました
 - `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
 - `v0.1.2723` 2026-12-31 — レポートの章ごとに配信者の扱いがずれないようにしました
@@ -2204,7 +2207,6 @@
 - `v0.1.2718` 2026-12-30 — 記録を OFF にしたあとにコメントが保存されないようにしました
 - `v0.1.2717` 2026-12-30 — 会場の上の「場の空気」が読みやすくなりました
 - `v0.1.2710` 2026-12-30 — ミクチャの動画で、名前の代わりに番号が出るのを直しました
-- `v0.1.2709` 2026-12-30 — 前に見たリールも、会場を開くと続きを読みます
 
 ### 🎁 ギフト (3版)
 - `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
