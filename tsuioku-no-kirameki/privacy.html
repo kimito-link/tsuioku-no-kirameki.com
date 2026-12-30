@@ -360,7 +360,7 @@
       .privacy-flows table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
       .privacy-flows th,.privacy-flows td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
       .privacy-flows thead th{background:rgb(0 0 0 / 5%)}
-      @media (max-width:640px){
+      @media (width <= 640px){
         .privacy-flows thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
         .privacy-flows table,.privacy-flows tbody,.privacy-flows tr,.privacy-flows th,.privacy-flows td{display:block;width:auto}
         .privacy-flows tr{border:1px solid var(--line);margin-bottom:12px}
@@ -432,7 +432,7 @@
             </div>
             <div class="guide__body">
               <span class="guide__role">りんく（配信者視点）</span>
-              このページは <b>追憶のきらめき</b> がどんなデータを扱ってるかを、なるべく正直にまとめたページだよ。記録は <b>基本的にあなたのパソコンの中</b> にたまるけど、自動で送るものと、機能を使ったときに送るものがあるよ。全部の一覧は第4章にあるんだ。クラウド連携は今は無くて、将来追加するときも同意してくれた人向けにする予定だよ。
+              このページは <b>追憶のきらめき</b> がどんなデータを扱っているかをなるべく正直にまとめたページだよ。記録は <b>基本的にあなたのパソコンの中</b> にたまるけど、自動で送るものと、機能を使ったときに送るものがあるよ。全部の一覧は第4章にあるんだ。クラウド連携は今は無くて、将来追加するときも同意してくれた人向けにする予定だよ。
             </div>
           </div>
           <div class="guide guide--konta">
@@ -466,7 +466,7 @@
                 <li><b>支払い・問い合わせのとき</b>：支払いは Stripe が扱い、当プロジェクトは契約の情報を保存します。紹介経由の支払いと返金は、紹介料を計算する台帳へ送ります。問い合わせた内容は LINE を通して届きます。</li>
               </ul>
             </li>
-            <li><b>広告のための行動追跡はしません</b>（第三者の計測 SDK も組み込まれていません）。紹介料の計算には紹介コードを、契約の確認には PCごとの識別子を、使いすぎの防止には IP アドレスを変えた値を使います。スマホの画面のエラーは、不具合の調査のために Sentry へ直接送ります。</li>
+            <li><b>広告のための行動追跡はしません</b>（第三者の計測 SDK も組み込まれていません）。紹介料の計算には紹介コード、契約の確認にはPCごとの識別子、使いすぎの防止にはIPアドレスを変えた値を使います。スマホの画面のエラーは、不具合の調査のために Sentry へ直接送ります。</li>
             <li><b>記録を第三者へ販売することはありません</b>。機能を動かすために各配信サービス、Google、Ably、Stripe、Sentry、X、紹介料の台帳、LINE などと通信します（<a href="#privacy-data-flows">送信の一覧（4章）</a>）。</li>
             <li>各配信サービスのページを利用者が開くと、コメントや番組の情報を読みます。コメントした人のフォロワー数・登録者数なども、その人がコメントした各サービスの公開プロフィールから読みます（ニコニコでは <code>nvapi.nicovideo.jp</code>、Instagram では利用者が会場で「影響力」を押したときなど。詳しくは 4-1k・4-1m）。</li>
             <li>YouTube Live の記録は端末の中だけに保存し、共有機能（スマホで見る等）でも送信しません。</li>
