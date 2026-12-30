@@ -5097,33 +5097,31 @@ let popupUserCommentProfileMap = /** @type {null|Record<string, { nickname?: str
 /**
  * 永続 userId プロファイルキャッシュを arr と同期（学習・欠損補完・prune）
  * @param {PopupCommentEntry[]} arr
- * @returns {{ arr: PopupCommentEntry[], commentsPatched: boolean, cacheTouched: boolean }}
+ * @returns {{ arr: PopupCommentEntry[], cacheTouched: boolean }}
  */
 const _appliedEntriesMemo = createAppliedEntriesMemo();
 try { /** @type {any} */ (globalThis).__appliedEntriesMemoDiag = _appliedEntriesMemo.diag; } catch { /* 計器だけ */ }
 function popupMergeUserCommentProfileCache(arr) {
   if (!popupUserCommentProfileMap) {
-    return { arr, commentsPatched: false, cacheTouched: false };
+    return { arr, cacheTouched: false };
   }
   // v0.1.1984: 学ぶ・補う・刈るは lib の1関数(人数が上限を超える配信で描き直しが止まらなくなるのを防ぐ・userCommentProfileMerge.js)
   //   ★v0.1.2023: 大きな記録で同じ行・同じ控えなら結果を使い回す(毎回新しい配列を返して下流の記憶を外さない・appliedEntriesMemo.js)
   const r = _appliedEntriesMemo.merge(popupUserCommentProfileMap, arr);
   popupUserCommentProfileMap = r.map;
-  return { arr: r.arr, commentsPatched: r.commentsPatched, cacheTouched: r.cacheTouched };
+  return { arr: r.arr, cacheTouched: r.cacheTouched };
 }
 
 /**
  * @param {{
  *   refreshGen: number,
- *   commentsKey: string,
- *   mainWriteAllowed: boolean,
  *   getArr: () => PopupCommentEntry[],
  *   setArr: (next: PopupCommentEntry[]) => void,
  *   paint: () => void
  * }} ctx
  */
 async function runDeferredUserCommentProfileHydrate(ctx) {
-  const { refreshGen, commentsKey, getArr, setArr, paint, mainWriteAllowed } = ctx;
+  const { refreshGen, getArr, setArr, paint } = ctx;
   try {
     if (!hasExtensionContext()) return;
     if (refreshGen !== watchPopupRefreshGeneration) return;
@@ -5144,15 +5142,9 @@ async function runDeferredUserCommentProfileHydrate(ctx) {
     if (!hydrated) return;
     const prof = popupMergeUserCommentProfileCache(getArr());
     setArr(prof.arr);
-    const save = {};
-    if (prof.commentsPatched && mainWriteAllowed) save[commentsKey] = prof.arr;
     if ((prof.cacheTouched || hydrated) && _profileCacheWritePacer.offer(Object.keys(popupUserCommentProfileMap || {}).length)) {
       void sendProfileCacheChanges();
     }
-    if (Object.keys(save).length) {
-      await storageSetSafe(save);
-    }
-    if (refreshGen !== watchPopupRefreshGeneration) return;
     paint();
   } catch (e) {
     if (isExtensionContextInvalidatedError(e)) return;
@@ -15998,32 +15990,7 @@ async function refresh() {
     if (shouldYieldForBigRecord(applied.length)) await yieldToMainThread();
     const profAfterNormalize = popupMergeUserCommentProfileCache(applied);
     applied = profAfterNormalize.arr;
-    if (
-      allowWrite &&
-      (normalizedStored.changed ||
-        profAfterNormalize.commentsPatched ||
-        profAfterNormalize.cacheTouched)
-    ) {
-      const save = {};
-      // v0.1.509: チャンク移行済みでは main キーへ書き戻さない（バックアップ温存。正規化 patch は
-      //   表示時 profile 再適用で担保）。profile cache は従来どおり更新する。
-      if (
-        !commentsChunked &&
-        (normalizedStored.changed || profAfterNormalize.commentsPatched)
-      ) {
-        save[key] = applied;
-      }
-      if (profAfterNormalize.cacheTouched) offerProfileCacheChanges();
-      if (Object.keys(save).length) {
-        // v0.1.437: storage.set 多タブ stall で永久 pending → 全カード「—」固定再発の根治。
-        await refreshTaskGuarded(
-          storageSetSafe(save),
-          1500,
-          'refresh_story_avatar_storage_set_timeout',
-          false
-        );
-      }
-    }
+    if (allowWrite && profAfterNormalize.cacheTouched) offerProfileCacheChanges();
     return applied;
   };
   // まだ本体に畳み込まれていない新着を足す(書き戻しは本体だけなので二重に残らない)。
@@ -16086,13 +16053,8 @@ async function refresh() {
     arr = strippedViewerAvatar.next;
     const profAfterStrip = popupMergeUserCommentProfileCache(arr);
     arr = profAfterStrip.arr;
-    // v0.1.509: チャンク移行済みでは main キーへ書き戻さない（バックアップ温存）。profile cache のみ更新。
-    const saveStrip = commentsChunked ? {} : { [key]: arr };
     if (profAfterStrip.cacheTouched) {
       void sendProfileCacheChanges();
-    }
-    if (Object.keys(saveStrip).length) {
-      await storageSetSafe(saveStrip);
     }
   }
   STORY_AVATAR_DIAG_STATE.stripped = strippedViewerAvatar.patched;
@@ -16625,14 +16587,6 @@ async function refresh() {
     );
     if (strippedAfterSnap.patched > 0) {
       arr = strippedAfterSnap.next;
-      // v0.1.437: storage.set ハングで「—」固まり再発を防ぐ。
-      await refreshTaskGuarded(
-        commentsChunked ? Promise.resolve(true) : storageSetSafe({ [key]: arr }),
-        1500,
-        'refresh_story_avatar_post_snap_storage_set_timeout',
-        false
-      );
-      if (!isFreshRefresh()) return;
     }
     STORY_AVATAR_DIAG_STATE.stripped += strippedAfterSnap.patched;
   }
@@ -16683,8 +16637,6 @@ async function refresh() {
 
   scheduleDeferredUserCommentProfileHydrate({
     refreshGen,
-    commentsKey: key,
-    mainWriteAllowed: !commentsChunked,
     getArr: () => arr,
     setArr: (next) => {
       arr = next;
@@ -16765,35 +16717,10 @@ async function refresh() {
         const profAfterIntercept = popupMergeUserCommentProfileCache(arr);
         arr = profAfterIntercept.arr;
         if (
-          merged.patched > 0 ||
-          profAfterIntercept.commentsPatched ||
           profAfterIntercept.cacheTouched ||
           interceptCacheTouched
         ) {
-          const saveIc = {};
-          if (!commentsChunked && (merged.patched > 0 || profAfterIntercept.commentsPatched)) {
-            saveIc[key] = arr;
-          }
-          if (
-            profAfterIntercept.cacheTouched ||
-            interceptCacheTouched
-          ) {
-            void sendProfileCacheChanges();
-          }
-          if (Object.keys(saveIc).length) {
-            // 0.1.28 (AC): storage write 直前にも世代チェック。
-            // 旧 refresh がここまで来た時点で新 refresh が start していたら、
-            // stale な arr で storage を上書きして「新しい refresh の arr」を
-            // 巻き戻すリスクがある。書く前に世代を確認して skip する。
-            if (refreshGen !== watchPopupRefreshGeneration) return;
-            // v0.1.437: storage.set ハング根治。
-            await refreshTaskGuarded(
-              storageSetSafe(saveIc),
-              1500,
-              'refresh_intercept_merge_storage_set_timeout',
-              false
-            );
-          }
+          void sendProfileCacheChanges();
         }
       } else {
         STORY_AVATAR_DIAG_STATE.interceptItems = 0;
