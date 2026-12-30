@@ -49,9 +49,34 @@ describe('動画・録画で数字だけのログイン名・ユーザー名で�
     const data = { comment: [{ cid: 'c1', text: 'hi', user: { uid: '999', uniqueId: '12345', nickname: 'n' } }] };
     const doc = docOf('<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">' + JSON.stringify(data) + '</script>');
     const read = readVodWatchDom(doc, { platform: 'tiktok' });
-    const person = read.authors.find((a) => a.id === 'tt:12345');
+    const person = read.authors.find((a) => a.id === 'tt:@12345');
     expect(person?.login).toBe('12345');
     expect(person?.userId).toBe('999');
     expect(influenceKeysForPerson(person)).toEqual(['tt:@12345']);
+  });
+
+  it('数字だけのユーザー名の人と、uniqueId が無く uid がその数字の別人は、1人にまとめない', () => {
+    const data = { comment: [
+      { cid: 'c1', text: 'a', user: { uid: '999', uniqueId: '12345', nickname: 'A' } },
+      { cid: 'c2', text: 'b', user: { uid: '12345', nickname: 'B' } },
+    ] };
+    const doc = docOf('<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">' + JSON.stringify(data) + '</script>');
+    const read = readVodWatchDom(doc, { platform: 'tiktok' });
+    expect(read.authors).toHaveLength(2);
+    const a = read.authors.find((p) => p.login === '12345');
+    const b = read.authors.find((p) => p.userId === '12345' && !p.login);
+    expect(a?.id).toBe('tt:@12345');
+    expect(a?.userId).toBe('999');
+    expect(b?.id).toBe('tt:12345');
+    expect(influenceKeysForPerson(a)).toEqual(['tt:@12345']);
+    expect(influenceKeysForPerson(b)).toContain('tt:12345');
+  });
+
+  it('一覧の口の行でも、数字だけのユーザー名の人と uid がその数字の別人は別の人のまま', () => {
+    const read = readVodWatchDom(docOf('<html></html>'), { platform: 'tiktok' }, { ttSeedRows: [
+      { uniqueId: '12345', uid: '999', nickname: 'A', commentId: 'c1', text: 'a' },
+      { uid: '12345', nickname: 'B', commentId: 'c2', text: 'b' },
+    ] });
+    expect(read.authors).toHaveLength(2);
   });
 });

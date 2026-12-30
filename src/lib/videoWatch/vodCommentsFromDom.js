@@ -1016,11 +1016,13 @@ function readTiktokUnverified(doc, seedRows) {
     const nick = user && (user.nickname || user.nickName || user.uniqueId);
     if (uid && (typeof textVal === 'string' || node.cid || node.commentId) && nick) {
       const unique = String(user.uniqueId || uid);
+      // 2026-12-30: 数字だけのユーザー名の人は tt:@<ユーザー名> にする。tt:<数字> のままだと、uniqueId が無く uid がその数字の別人（id は tt:<uid>）と同じ id になり、mergeAuthors で1人にまとまる
+      const ttNumericLogin = /^\d+$/.test(String(user.uniqueId || '').trim());
       // 2026-12-30: 一覧の口の行と同じく login と userId を付ける。付けないと、数字だけのユーザー名の行が uid の鍵 tt:<数字> で引かれ、同じ数字の uid の別人の人数が出る
       const ttUid = String(user.uid || user.id || '').trim();
       const ttUnique = String(user.uniqueId || '').trim();
       rows.push({
-        id: `tt:${unique}`,
+        id: ttNumericLogin ? `tt:@${unique}` : `tt:${unique}`,
         name: String(nick),
         ...(ttUid ? { userId: ttUid } : {}),
         ...(ttUnique ? { login: ttUnique } : {}),
@@ -1044,8 +1046,10 @@ function readTiktokUnverified(doc, seedRows) {
     for (const r of seedRows) {
       const unique = String(r?.uniqueId || r?.uid || '').trim();
       if (!unique) continue;
+      // 数字だけのユーザー名は tt:@<ユーザー名>。uid がその数字の別人（uniqueId 無し）とまとめない
+      const seedNumericLogin = Boolean(r?.uniqueId) && /^\d+$/.test(String(r.uniqueId).trim());
       rows.push({
-        id: `tt:${unique}`,
+        id: seedNumericLogin ? `tt:@${unique}` : `tt:${unique}`,
         name: String(r.nickname || unique),
         avatarUrl: String(r.avatarUrl || ''),
         postedAtMs: Number(r.postedAtMs) > 0 ? Math.floor(Number(r.postedAtMs)) : 0,
