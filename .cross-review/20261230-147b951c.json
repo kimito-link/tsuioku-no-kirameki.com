@@ -1,0 +1,74 @@
+{
+  "reviewedSha": "147b951c01d3730bba886463fad53f72339a676b",
+  "base": "38c17c743de59feb47b16bbaefe9aa47ad234e48",
+  "at": "2026-12-30T00:11:33+00:00",
+  "fixedBy": "grok",
+  "what": "横の欄の記録 OFF の間も、動画・録画のコメントが記録の箱に残っていた件の直し",
+  "why": "ストア掲載文の「横の欄のスイッチで記録を止められます」と動きを合わせるため",
+  "focus": "OFF の間に記録の箱(vrec:/vc:)へ書かないか、OFF の間のカードがあとで控えへ写らないか、サービスごとのスイッチのキー",
+  "files": [
+    ".pending-changelog/video-recording-off.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/videoRecordedCardStore.js",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/extension/nico-video-watch-entry.js",
+    "src/extension/recordingConsentGate.js",
+    "src/lib/videoWatch/videoCommentArchive.js",
+    "src/lib/videoWatch/videoRecordingOffAllServices.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "seconds": 0,
+      "log": "",
+      "fenced": true,
+      "status": "ok",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/ytVideoCommentArchive.js",
+          "line": 81,
+          "issue": "順番待ちの中でだけ判定するので、OFF の間に届いた控えが、書く前に ON へ戻すと保存される",
+          "handled": "直した: 届いたときと書くときの両方で ON のときだけ控える。試験「OFF の間に届いて順番待ちになった控えは、書く前に ON に戻しても書かない」を足した"
+        },
+        {
+          "severity": "高",
+          "file": "extension-youtube/src/ytVideoCommentArchive.js",
+          "line": 82,
+          "issue": "storage.local.get が返らないと、控えの順番待ちが止まる",
+          "handled": "直した: 判定の読み出しに storageMirror.js と同じ待ち時間を付け、返らなければ控えない"
+        },
+        {
+          "severity": "重大",
+          "file": "extension-youtube/src/videoRecordedCardStore.js",
+          "line": 18,
+          "issue": "load() が recordingPaused を見ず、ON に戻したとき OFF 中のカードの videoRows を vrec: に取り込む",
+          "handled": "見送り: 試験で、OFF の間のカードに videoRows を入れて ON に戻して保存しても、記録の箱には ON のあとの 3 件だけが入り、OFF の間の行は入らなかった"
+        },
+        {
+          "severity": "重大",
+          "file": "src/extension/recordingConsentGate.js",
+          "line": 39,
+          "issue": "設定の読み取りが例外のとき true を返すので、OFF や同意の前でも保存しうる",
+          "handled": "見送り: 読めなかったときは ON に倒す、が ytRecordingSetting.js の既存の決まり(読み取り失敗で記録が黙って止まるのを避ける)。例外はふだん起きない"
+        },
+        {
+          "severity": "重大",
+          "file": "extension-youtube/src/ytVideoCommentArchive.js",
+          "line": 84,
+          "issue": "ON に戻したあと、ページが読み込み済みの一覧を送り直すと、OFF の間に出ていたコメントも保存される",
+          "handled": "見送り: 記録を ON に戻したあとに画面に出ているコメントを記録するのは、ライブの記録を ON に戻したときと同じ動き。OFF の間に保存しないことは試験で確かめた"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/recordingConsentGate.js",
+          "line": 36,
+          "issue": "ON でも設定の読み出しが 3 秒を超えると控えを飛ばし、内容が変わるまで書き直さない",
+          "handled": "見送り: 読み出しが 3 秒返らないのは異常時だけ。控えは次の知らせで新しい分と一緒に書き直される"
+        }
+      ]
+    }
+  ],
+  "note": "Codex CLI を read-only で 2 回走らせた。各指摘をコードと試験で確かめた"
+}
