@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "2db3b4601af0cab06f6eb0e0b472d5a30f565c61",
+  "base": "fc256a34fa482a95a705635ec856ce57278e67b4",
+  "at": "2026-12-30T14:48:42Z",
+  "fixedBy": "claude",
+  "what": "コメント一覧の窓で、前の配信の保留・遅れて届いた読み取り・前に開いた人の発言を混ぜない",
+  "why": "配信の切り替えで保留が残り、読み取りを待つ間に配信やパネルが替わったかを見ていなかった",
+  "files": [
+    "src/extension/comeview-entry.js",
+    "src/extension/commentReadDisplay.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

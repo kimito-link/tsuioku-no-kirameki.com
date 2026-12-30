@@ -23,7 +23,7 @@ import { SELF_POSTED_RECENTS_OPS_MSG } from '../selfPostedRecentsOwner.js';
 import { SUPPORTER_SHARED_KEY_PREFIX } from '../supporterAccess.js';
 import { INFLUENCE_CACHE_KEYS, INFLUENCE_ANNOUNCE_KEY } from '../influentialViewer.js';
 import { SPEECH_STORAGE_PREFIX } from '../platform/speechTranscript.js';
-import { KEY_SHARE_CARD_PREFS, YT_MERGED_KEY_PREFIX, KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE, KEY_VENUE_PICKUP_BEHIND, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
+import { KEY_SHARE_CARD_PREFS, YT_MERGED_KEY_PREFIX, KEY_RECORDING, KEY_RECORDING_CONSENT, KEY_CONSENT_HINT_CLOSED, KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_CHANNEL_COMMENTERS, KEY_SELF_POSTED_RECENTS, KEY_VENUE_PICKUP_SCALE, KEY_VENUE_PICKUP_WIDE, KEY_VENUE_PICKUP_BEHIND, KEY_SOUND_MUTED, KEY_MIC_LISTENING_UNTIL, KEY_VOICE_INPUT_OK, broadcasterProfileStorageKey } from '../storageKeys.js';
 import { followerSamplesStorageKey } from '../platform/followerSampleStore.js';
 import { KEY_MOOD_LIGHT_NEGATIVE, KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../moodPrefs.js';
 import { KEY_POP_KEEP_ALL, KEY_POP_USER_SCALE } from '../popHelpers.js';
@@ -46,6 +46,8 @@ export const YT_MERGED_PAGES = Object.freeze({
 
 /** 別の拡張だったときに YouTube 版の裏方が答えていた頼み(ニコ生版と同じ受け口の写し) */
 const PASS_MESSAGE_TYPES = new Set([
+  // 配信ページの同意ボタン・記録スイッチ。鍵を共有する裏方だけが書く
+  'NLS_RECORDING_CONSENT_WRITE',
   'YT_STORE_VIDEO_WATCH_CARD',
   'YT_READ_VIDEO_RECORDED_CARD',
   'NLS_VOICE_ENGINE_ACTIVITY',
@@ -249,6 +251,17 @@ function isolateStorageArea(area) {
     for (const [k, v] of Object.entries(items || {})) out[ytMergedStorageKey(k)] = v;
     return settle(attempt(() => set(out)), cb);
   };
+  // 「同意して始める」ボタン専用。ニコ生側も始めるため、同意済みと両方のスイッチを本来のキーへ1回で書く。
+  // あとから set が包み直されても残るよう、保存場所そのものに付ける
+  // lib/recordingConsent.js が鍵の中から呼ぶ
+  Object.defineProperty(area, Symbol.for('nls.agreeRecordingBoth'), {
+    configurable: true,
+    value: (/** @type {Record<string, any>} */ items) => {
+      const out = Object.fromEntries(Object.entries(items || {}).filter(([k]) =>
+        k === KEY_RECORDING_CONSENT || k === KEY_RECORDING || k === YT_MERGED_KEY_PREFIX + KEY_RECORDING));
+      return settle(attempt(() => set(out)), undefined);
+    }
+  });
   if (remove) {
     area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(attempt(() => remove(mapGetKeys(keys))), cb);
   }

@@ -48,7 +48,7 @@ describe('会場の鏡受け入れは関所を通る', () => {
 
 describe('横の欄を閉じている間の会場', () => {
   it('書かれなくなった鏡の段には、会場の記録から後から来た人を足す', () => {
-    expect(venueSrc).toMatch(/lanePaintSnap && !isLaneMirrorStopped\(lanePaintSnap, Date\.now\(\)\) \? null : bucketVenueLaneSeats\(/);
+    expect(venueSrc).toMatch(/lanePaintSnap && !mirrorMissesSeats && !isLaneMirrorStopped\(lanePaintSnap, Date\.now\(\)\) \? null : bucketVenueLaneSeats\(/);
     expect(venueSrc).toMatch(/ownLaneBuckets \? appendLateLaneItems\(mirrorLaneBuckets, ownLaneBuckets\) : mirrorLaneBuckets/);
   });
 });

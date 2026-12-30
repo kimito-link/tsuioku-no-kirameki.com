@@ -46,7 +46,7 @@ import { platformOfStreamKey, platformOfPersonKey, platformChannelOfUrl, platfor
 import { videoIdentityFromUrl } from '../../src/lib/videoWatch/videoIdentity.js';
 import { videoCardKey } from '../../src/lib/videoWatch/videoCardMarketingSource.js';
 import { explicitVideoKeyFromComeviewSearch } from '../../src/lib/videoWatch/videoComeviewRoute.js';
-import { vodPageHrefFromPageKey, vodIdentityFromPageKey } from '../../src/lib/videoWatch/vodWatchUrl.js';
+import { vodPageHrefFromPageKey, vodIdentityFromPageKey, venueVideoSummarySeed } from '../../src/lib/videoWatch/vodWatchUrl.js';
 import { platformOfRecordKey } from '../../src/lib/platform/recordKeyPlatform.js';
 import { shouldAcceptYtLiveRows } from '../../src/lib/youtube/ytLiveRowsAccept.js';
 import { splitTextByEmotes, isEmoteName, isSafeEmoteUrl, ytEmoteUrl } from '../../src/lib/platform/streamEmotes.js';
@@ -2816,6 +2816,18 @@ function screenPlatformBase() {
 /** @type {ReturnType<typeof createEventStandingController> | null} */
 let eventStanding = null;
 
+/**
+ * 横の欄に出す数の材料。動画の鍵は、まとめが来る前でも動画として扱う(同時の人数を待たない)。
+ * @param {string} vid
+ * @param {Record<string, any> | null | undefined} all 記録のまとめ
+ * @param {any} [support] このPCで数えた応援
+ * @returns {any}
+ */
+export function panelMetricFacts(vid, all, support) {
+  const sum = vid ? venueVideoSummarySeed(vid, all, null) : null;
+  return sum ? ytSummaryToNicoSnapshot(sum, vid, '', all).platformFacts : { viewers: null, support: support || null };
+}
+
 /** 横の欄の数字を、今の配信のサービスに合わせる。視聴ページの中(会場)にはニコ生のチップが無いので何もしない。 */
 function installPlatformMetricChromeOnce() {
   if (YT_SHIM_IN_PAGE || typeof document === 'undefined') return;
@@ -2834,9 +2846,7 @@ function installPlatformMetricChromeOnce() {
       // イベントの今の順位(ふわっち・SHOWROOM・ミクチャ)/ イベント順位の無いサービスの一言(ytEventStanding.js)。同じ配信なら何もしない
       if (!eventStanding) eventStanding = createEventStandingController();
       eventStanding.setTarget(vid ? id : '', vid);
-      const facts = sum
-        ? ytSummaryToNicoSnapshot(sum, vid, '', knownSummaries).platformFacts
-        : { viewers: null, support: vid ? supportTallyByVid.get(vid) || null : null };
+      const facts = panelMetricFacts(vid, knownSummaries, supportTallyByVid.get(vid));
       // v0.1.2317: 記録の無いチャンネル(仮のキー=配信していない部屋)は、待っても視聴者数が来ない。「読み込み中」のまま止めない印
       if (vid && !sum && isPlaceholderStreamKey(vid)) facts.offline = true;
       // 配信も動画も開いていない一覧のページでも、待っても数は来ない

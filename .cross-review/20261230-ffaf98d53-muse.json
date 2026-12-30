@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "ffaf98d53b0dff74bc926633b140283f08a9b324",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T11:30:00Z",
+  "fixedBy": "grok",
+  "what": "fix(consent): 同意を読めないとき・知らない同意の値のときは、同意待ちとして控えを書かない",
+  "why": "追憶の申請前点検(TNKC-155) Muse の試験2本の再レビュー",
+  "files": [
+    "src/extension/recordingConsentGate.js",
+    "src/extension/recordingConsentGateReadFail.test.js",
+    "src/extension/recordingConsentGateUnknown.test.js",
+    "src/lib/videoWatch/videoCommentArchiveIdb.test.js",
+    "src/lib/youtube/ytArchiveMarkAndSharedDb.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/lib/videoWatch/videoCommentArchiveIdb.test.js",
+          "line": 163,
+          "reason": "あとでよい改善: 同意待ち試験の鍵が文字列の直書き。KEY_RECORDING_CONSENT を取り込むほうが壊れにくい",
+          "handled": "見送り: 鍵の名前が変われば試験が落ちる安全側で、動きは変わらないため"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytArchiveMarkAndSharedDb.test.js",
+          "line": 63,
+          "reason": "あとでよい改善: 同意待ちは全サービスで止まるため、サービスごとのスイッチの鍵を取り違える配線はこの試験では捕まらない。スイッチ OFF の配線確認と、読み出しが返ってこない場合の試験はまだない",
+          "handled": "見送り: 止める問題ではなく、今回の試験の直しの範囲外のため。門そのものの時間切れは既存の動き"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/videoWatch/videoCommentArchiveIdb.test.js",
+          "line": 169,
+          "reason": "あとでよい改善: vi.unstubAllGlobals() は setup が stubGlobal で置いたものも一緒に戻す。ファイル分離を切った設定では次のファイルに影響しうる(推測)",
+          "handled": "見送り: この2ファイルの中では beforeEach が毎回置き直すため影響しない、とレビュー自身が書いているため"
+        }
+      ]
+    }
+  ],
+  "note": "Muse のレビュー(2026-12-30 20:30 JST 台、承認、止める問題0)の結果をそのまま記録した。前回の指摘2件は直ったと判定されている。あとでよい改善は見送りとして理由を書いた"
+}

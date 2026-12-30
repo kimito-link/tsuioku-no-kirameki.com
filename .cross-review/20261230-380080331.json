@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "380080331",
+  "base": "e34fad3cf",
+  "at": "2026-12-30T09:36:13+00:00",
+  "fixedBy": "grok",
+  "what": "POP を開いたときの窓の掃除で、PICK UP とニコ生以外の別窓の会場・コメビュを閉じない",
+  "why": "独立ウィンドウの一覧に pickup.html・yt-venue.html・yt-comeview.html が無く、POP を開くと閉じることがあったため",
+  "files": [
+    "extension/background.js",
+    "src/extension/popupOpenKeepsStandaloneWindows.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "extension/background.js",
+          "line": 3685,
+          "reason": "確認事項: yt-venue.html / yt-comeview.html を開く側のページ名が一覧と合っているか（指摘なし・承認）",
+          "handled": "見送り: コードで確かめた。extension/dist/yt-background.js は chrome.runtime.getURL(YT_MERGED2 ? 'yt-venue.html' : 'venue.html') と 'yt-comeview.html' で窓を開き、extension/background.js が dist/yt-background.js を importScripts で読む。extension/ に yt-venue.html と yt-comeview.html があり、src/lib/youtube/ytMergedIsolation.js の YT_MERGED_PAGES も同じ名前。一覧の名前と合っている"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は承認・指摘なし。確認事項のページ名は一致した。"
+}

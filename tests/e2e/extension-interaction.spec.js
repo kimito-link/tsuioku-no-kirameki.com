@@ -46,14 +46,8 @@ test.describe('extension interaction', () => {
     await toggle.click();
     await expect(toggle).toBeChecked();
 
-    const stored = await sw.evaluate((key) => {
-      return new Promise((resolve) => {
-        chrome.storage.local.get(key, (r) => {
-          resolve(Boolean(r[key]));
-        });
-      });
-    }, KEY_RECORDING);
-    expect(stored).toBe(true);
+    // スイッチの表示は押した瞬間に変わり、保存は鍵の順番を取った後に終わる
+    await expect.poll(() => sw.evaluate(async (key) => (await chrome.storage.local.get(key))[key], KEY_RECORDING)).toBe(true);
   });
 
   test('モック watch の埋め込み iframe 内で記録チェックがトグルできる', async ({
@@ -118,14 +112,8 @@ test.describe('extension interaction', () => {
     await toggle.click();
     await expect(toggle).toBeChecked();
 
-    const stored = await sw.evaluate((key) => {
-      return new Promise((resolve) => {
-        chrome.storage.local.get(key, (r) => {
-          resolve(Boolean(r[key]));
-        });
-      });
-    }, KEY_RECORDING);
-    expect(stored).toBe(true);
+    // スイッチの表示は押した瞬間に変わり、保存は鍵の順番を取った後に終わる
+    await expect.poll(() => sw.evaluate(async (key) => (await chrome.storage.local.get(key))[key], KEY_RECORDING)).toBe(true);
   });
 
   /*

@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "8326058691be52ef3853c5c8c566ad549b3a51cf",
+  "base": "fb4081f3d0531ba05df72498d88f32c00abaffc3",
+  "at": "2026-12-30T10:32:20.455865+00:00",
+  "fixedBy": "grok",
+  "what": "共有用に伏せる試験でも、フォロー一覧の同意がある控えを使う",
+  "why": "同意がないと控えが空になり、試験が伏せる処理を確かめられないため",
+  "files": [
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "tests/e2e/marketing-report-truth.spec.js",
+          "reason": "あとでよい改善として、「同意なし＋伏せる」の組み合わせを別ケースで画面テストに足すと、#2432 の直し自体も画面経由で固定できる",
+          "handled": "見送り: Muse が後でよい改善としたもので、今回の1行は承認された。この1行の記録だけを追加するため、今回は試験を追加しない"
+        }
+      ],
+      "url": "https://muse.ai/thread/d19f7e76-ddcc-49b2-91db-35666a511712"
+    }
+  ],
+  "note": "Muse は 832605869 の tests/e2e/marketing-report-truth.spec.js:463 に試験データの同意 '1' を足した1行だけを承認した。判定（アサーション）は変わっておらず、試験は弱くなっていない。Muse 自身が、この承認は #2432 全体の前回の指摘が解消したことの確認ではないと記した。前回の2件への対応は .cross-review/20261230-3df10b27e.json にあり、マージ前に現在のコードと単体テストで対応を確認した。Muse は添付がこの差分のみで、KEY_COMMENTER_FOLLOWING_LIST_CONSENT の定義・import は確認していないとも記した。"
+}

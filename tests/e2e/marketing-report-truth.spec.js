@@ -126,6 +126,16 @@ async function seedForeignLive(helper, [svc, key, currency, person]) {
   return { page: 'yt-marketing-export.html', id: lv };
 }
 
+/** 公式のギフト履歴が読めたとき。保存済みの GIFTS と同じ3件を返す(読めないと「一部を読み込めなかった」の知らせと「もう一度作る」が出る) */
+async function routeGiftHistory(context) {
+  const histories = GIFTS.map(([p, point], g) => ({
+    id: `k${g}`, itemName: `花${g}`, supporterName: `応援${p}`, supporterId: `9100${p}`, point, contributionPoint: point * 10, publishedAt: Math.floor(Date.now() / 1000) - 60 * (g + 1),
+  }));
+  await context.route(/api\.koken\.nicovideo\.jp\/.*\/histories/, (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ meta: { status: 200 }, data: { histories } }),
+  }));
+}
+
 async function seedNicoLive(helper) {
   const lv = 'lv350000001';
   const now = Date.now();
@@ -460,7 +470,7 @@ test('共有用に伏せる: 埋め込み JSON にフォロー情報の控えの
   follow[OTHER] = { followerCount: 7, fetchedAt: now };
   const following = Object.fromEntries(COUNTS.map((_, i) => [`9100${i + 1}`, { userIds: [FOLLOWEE], totalCount: 1, fetchedAt: now, status: 'ok', truncated: false, pageCount: 1 }]));
   await helper.evaluate((bag) => chrome.storage.local.set(bag), {
-    [KEY_COMMENTER_FOLLOW_CACHE]: follow, [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: following, [KEY_MARKETING_EXPORT_MASK_LABELS]: true,
+    [KEY_COMMENTER_FOLLOW_CACHE]: follow, [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: following, [KEY_COMMENTER_FOLLOWING_LIST_CONSENT]: '1', [KEY_MARKETING_EXPORT_MASK_LABELS]: true,
   });
   const report = await exportReport(context, base, target, testInfo);
   const data = JSON.parse(await report.locator('#nl-marketing-export-v1').textContent() || '{}');
@@ -752,6 +762,7 @@ test('録画のコメントの読み取りが直ったら、「もう一度実�
 test('作り終えたタブを再読み込みしても作り直さず、「もう一度作る」で作り直せる', async ({ context }, testInfo) => {
   const { base, helper } = await openHelper(context);
   const target = await seedNicoLive(helper);
+  await routeGiftHistory(context);
   const page = await context.newPage();
   let downloads = 0;
   page.on('download', () => { downloads += 1; });
@@ -768,6 +779,16 @@ test('作り終えたタブを再読み込みしても作り直さず、「も�
   await page.screenshot({ path: testInfo.outputPath('reopened.png') });
   await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.locator('#mktRebuildBtn').click()]);
   await expect(page.locator('#mktDoneTitle')).toHaveText('ダウンロードを開始しました');
+});
+
+test('公式のギフト履歴を読めなかったレポートは、読めなかった部分を知らせて「もう一度作る」を出す', async ({ context }) => {
+  const { base, helper } = await openHelper(context);
+  const target = await seedNicoLive(helper);
+  const page = await context.newPage();
+  await page.goto(`${base}/${target.page}?lv=${target.id}`);
+  await expect(page.locator('#mktDoneStage')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('#mktDoneText')).toContainText('一部（ギフト履歴）を読み込めなかった');
+  await expect(page.locator('#mktRebuildBtn')).toBeVisible();
 });
 
 test.describe('無料とサポーターの出し分け(ストアの版と同じ関所)', () => {

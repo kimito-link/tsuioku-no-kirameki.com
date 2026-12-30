@@ -1,0 +1,26 @@
+{
+  "reviewedSha": "e1be19434bceed0d2c394a069131a9f82bdf1ed4",
+  "base": "88b9febc1346111dba35967df586a6a6264deb0b",
+  "at": "2026-12-30T13:45:26Z",
+  "fixedBy": "claude",
+  "what": "保存の件数だけを数え、増えていたら名簿を読み直す",
+  "why": "カードが変わらないと記録の箱を1回しか読み直さず、会場の人数が止まるため",
+  "files": [
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/venue-inline-entry.js",
+    "extension-youtube/src/ytVenueStandaloneSources.js",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/lib/videoWatch/scrollOnlyVenue2329.test.js",
+    "src/lib/videoWatch/videoBoardArchiveHydrate.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

@@ -56,7 +56,7 @@
 - 🔵 **KEY_NORTH_STAR_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js, src/extension/status-entry.js
 - 🔵 **KEY_OP_SOUND_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
 - 🔵 **KEY_PROFILE_RESOLVE_STATE** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js
-- 🔵 **KEY_RECORDING** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
+- 🔵 **KEY_RECORDING** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js, src/extension/recordingToggle.js
 - 🔵 **KEY_SELF_POSTED_RECENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/content-entry.js, src/extension/popup-entry.js
 - 🔵 **KEY_STAT_CARDS_MIRROR** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js, src/extension/status-entry.js
 - 🔵 **KEY_STORY_GROWTH_COLLAPSED** — 読む人だけ（書く経路が無い疑い）: src/extension/popup-entry.js
@@ -69,6 +69,7 @@
 - 🔵 **KEY_VOICE_ASSIGNMENTS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_NARROW_MODE** — 読む人だけ（書く経路が無い疑い）: src/extension/comeview-entry.js, src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_NATIVE_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/native-voice-sw-entry.js
+- 🔵 **KEY_VOICE_PERSON_MODES** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_QUALITY** — 読む人だけ（書く経路が無い疑い）: src/extension/voiceQualitySetting.js
 - 🔵 **KEY_VOICE_READ_NAME_ENABLED** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
 - 🔵 **KEY_VOICE_SKIP_SYMBOLS** — 読む人だけ（書く経路が無い疑い）: src/extension/phoneVoicePublisher.js
@@ -159,7 +160,7 @@
 | `KEY_POP_USER_SCALE` | extension/popup/wirePopHelpers.js | extension/popup/wirePopHelpers.js |
 | `KEY_PREVIEW_RENDER_ACK` | extension/popup-entry.js | extension/popup-entry.js |
 | `KEY_PROFILE_RESOLVE_STATE` | — | extension/content-entry.js |
-| `KEY_RECORDING` | — | extension/content-entry.js<br>extension/popup-entry.js |
+| `KEY_RECORDING` | — | extension/content-entry.js<br>extension/popup-entry.js<br>extension/recordingToggle.js |
 | `KEY_RECORDING_WATCHDOG` | extension/content-entry.js | extension/content-entry.js<br>extension/popup-entry.js |
 | `KEY_REPORT_PREVIEW` | lib/reportPreviewPublish.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `KEY_SCORE_ANNOUNCE_DIAG` | extension/popup-entry.js | — |
@@ -201,7 +202,7 @@
 | `KEY_VOICE_INPUT_OK` | extension/voiceInputButton.js | extension/voiceInputButton.js |
 | `KEY_VOICE_NARROW_MODE` | — | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
 | `KEY_VOICE_NATIVE_ENABLED` | — | extension/native-voice-sw-entry.js |
-| `KEY_VOICE_PERSON_MODES` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
+| `KEY_VOICE_PERSON_MODES` | — | extension/phoneVoicePublisher.js |
 | `KEY_VOICE_QUALITY` | — | extension/voiceQualitySetting.js |
 | `KEY_VOICE_READING_ENABLED` | extension/popup/wirePanelVoiceReadingButton.js | extension/popup/wirePanelVoiceReadingButton.js |
 | `KEY_VOICE_READ_NAME_ENABLED` | — | extension/phoneVoicePublisher.js |
@@ -209,7 +210,7 @@
 | `KEY_VOICE_WEAK_PC` | extension/comeview-entry.js | extension/comeview-entry.js<br>extension/phoneVoicePublisher.js |
 | `KEY_WEB_PUBLISH_OPT_IN` | extension/status-entry.js | extension/status-entry.js<br>extension/statusDeviceCred.js |
 | `KEY_YT_VIDEO_WATCH_CARD` | — | extension/marketing-export-entry.js |
-| `fn:adObservationStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/marketing-export-entry.js<br>extension/venueBar.js |
+| `fn:adObservationStorageKey` | extension/content-entry.js | extension/content-entry.js<br>extension/venueBar.js |
 | `fn:backfillHeartbeatKey` | extension/content-entry.js | — |
 | `fn:broadcasterProfileStorageKey` | extension/popup-entry.js | extension/marketing-export-entry.js<br>extension/popup-entry.js |
 | `fn:chunkIndexKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/popup-entry.js |
@@ -232,7 +233,7 @@
 | `fn:officialGiftPointsAggregateStorageKey` | extension/content-entry.js | extension/venueBar.js |
 | `fn:panelSummaryStorageKey` | extension/content-entry.js | extension/popup-entry.js<br>extension/status-entry.js |
 | `fn:perfDiagStorageKey` | extension/popup-entry.js | — |
-| `fn:speechStorageKey` | extension/speech-capture-entry.js | extension/marketing-export-entry.js<br>extension/speech-capture-entry.js |
+| `fn:speechStorageKey` | extension/speech-capture-entry.js | extension/speech-capture-entry.js |
 | `fn:summaryStorageKey` | extension/content-entry.js | extension/popup-entry.js |
 | `fn:tailStorageKey` | extension/content-entry.js | extension/comeview-entry.js<br>extension/popup-entry.js<br>extension/venueBar.js |
 | `fn:watchSnapshotStorageKey` | — | extension/comeview-entry.js<br>extension/marketing-export-entry.js<br>extension/popup/report/htmlReportDocument.js<br>extension/popup-entry.js<br>extension/venueBar.js |

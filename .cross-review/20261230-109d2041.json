@@ -1,0 +1,62 @@
+{
+  "reviewedSha": "109d20419ab6aa0afdf72c839985cba654141d61",
+  "base": "7cc84bbd4489eb50bfc62d76c6459039b6b96628",
+  "at": "2026-12-30T07:09:12.743Z",
+  "fixedBy": "codex, antigravity",
+  "what": "指定語・場所の質問・PR表記・ハッシュタグ・メンション・言語の判定の見直し",
+  "why": "外部レビューの指摘10件を最新masterで確かめ、実際に起きる9件を直すため",
+  "focus": "回帰、新しい誤検出、既存の指定語やPR表記が失われないか",
+  "files": [
+    "src/lib/commentIntentTally.js",
+    "src/lib/captionMarketingSignals.js",
+    "src/lib/commentIntentTally.test.js",
+    "src/lib/captionMarketingSignals.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "reason": "連続ハッシュタグ #Kyoto#PR の脱落、日本語を含むURL、PR問い合わせや否定文の誤検出、英語と他言語の併記",
+          "handled": "直した: 連続タグを抽出し、URL全体を除外し、問い合わせと否定文、文ごとの言語判定を区別した"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/commentIntentTally.js",
+          "reason": "「欲しい方は京都」の見落とし、同じ文に複数のwhereがある場合、地域の説明文、中国語のメールアドレス",
+          "handled": "直した: それぞれの境界と疑問の条件を見直し、テストを追加した"
+        }
+      ]
+    },
+    {
+      "name": "gemini",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "reason": "飲食店の提供時間、笑いのwww、言語判定のフォールバック",
+          "handled": "直した: 提供表記の境界、wwwのURL条件、文ごとの言語判定とフォールバックを見直した"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/commentIntentTally.js",
+          "reason": "大文字の告知文やお礼の文から指定語を抽出する",
+          "handled": "直した: 大文字の告知文と依頼ではないコメント文を除外した"
+        }
+      ]
+    },
+    {
+      "name": "gemini-final",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": []
+    }
+  ],
+  "note": "最初のCodexとGemini Neonのレビューは実装とテストの差分を対象にした。最終のGemini Neonは最終実装を確認して承認。最終のテストは66件すべて成功。"
+}

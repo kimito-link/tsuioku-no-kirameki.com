@@ -11,6 +11,7 @@ import {
   KEY_VOICE_QUALITY,
   normalizeVoiceQuality
 } from '../../lib/voiceQuality.js';
+import { showSavedValue } from './savedControl.js';
 
 /**
  * @param {Document|null|undefined} root
@@ -31,7 +32,5 @@ export function wireVoiceQualitySelect(root, storage) {
     void Promise.resolve(storage.set({ [KEY_VOICE_QUALITY]: quality })).catch(() => {});
   });
 
-  void Promise.resolve(storage.get(KEY_VOICE_QUALITY))
-    .then((bag) => { select.value = normalizeVoiceQuality(bag?.[KEY_VOICE_QUALITY]); })
-    .catch(() => { select.value = 'standard'; });
+  showSavedValue(select, storage, KEY_VOICE_QUALITY, (value) => { select.value = normalizeVoiceQuality(value); });
 }

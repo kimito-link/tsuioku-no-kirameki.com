@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "0c9d0fb6f",
+  "base": "8d5a41ef8",
+  "at": "2026-12-30T09:15:02+00:00",
+  "fixedBy": "grok",
+  "what": "同意がないときは、前に読んだフォロー一覧の控えをレポートに入れない",
+  "why": "同意がないと fetchFollowingList が false になり、控えを消す処理を通らず、残っていた控えがレポートに入っていたため",
+  "files": [
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/followListConsentCache.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/popup/report/htmlReportDocument.js",
+          "line": 491,
+          "reason": "付ける直前の同意の確認に !opts?.fetchFollowingList が付いていて、読みに行く経路では、読んだあと保存を待つ間に同意が取り消されると控えが入る",
+          "handled": "直した: 条件から !opts?.fetchFollowingList を外し、経路によらず付ける直前に同意を確かめるようにした (3df10b27e)"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/popup/report/followListConsentCache.test.js",
+          "line": 10,
+          "reason": "試験が report.commonFolloweeProfiles = {} を見ていないので、名前・アイコンを消す行が消えても通る",
+          "handled": "直した: 判定に report.commonFolloweeProfiles = {} まで入れ、その行を消すと落ちること、経路の条件を戻すと落ちることを確かめた (3df10b27e)"
+        }
+      ]
+    }
+  ],
+  "note": "Muse のレビュー結果 をコードで確かめた。2件とも本物だった。"
+}

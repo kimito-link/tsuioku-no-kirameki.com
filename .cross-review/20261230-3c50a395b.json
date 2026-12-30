@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "3c50a395bd3b9083ce699fb96e01c866fb190c17",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T09:50:00+00:00",
+  "fixedBy": "grok",
+  "what": "レポートの一部が欠けたときに完了の画面で知らせる",
+  "why": "公式イベントの知らせが対象外でも出て、失敗の印が共通変数だった",
+  "focus": "公式イベントの対象、失敗の印の持ち方、配信者プロフィールの取得失敗",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingMissingPartsNotice.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 1231,
+          "reason": "公式イベントは対象外のサービスでも失敗を知らせる。",
+          "handled": "直した: ニコ生の番組（lv と ch、isBroadcastId）のときだけ「公式イベント」を足す。コメント記録の章も isBroadcastId のときだけ公式イベントを読む。"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 241,
+          "reason": "公式イベントの失敗印が共通変数で、後段の読み込みと競合し、後段の失敗を取りこぼす。",
+          "handled": "直した: 共通変数をやめ、読み込みごとに結果と一緒に失敗を返す。コメント記録の章の読み込みが終わったあとにも判定する。"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 348,
+          "reason": "配信者プロフィールの読み込み・取得失敗は知らせない。",
+          "handled": "直した: 数値 ID があって公式プロフィールの取得を試み、失敗・時間切れのときだけ「配信者プロフィール」を足す。ID が無いとき、取得しない動画、取得成功では足さない。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse 再レビュー 2026-12-30 18:50 JST 台。対象 head 3c50a395b。前回直った伏せる設定・ギフト履歴・作り直しボタンはそのまま。"
+}
