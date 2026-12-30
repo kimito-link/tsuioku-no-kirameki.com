@@ -1139,6 +1139,7 @@ async function runExport(lid, readPartOnly = false) {
         title: String(/** @type {any} */ (snapshot)?.title || ''),
         head: /** @type {any} */ (snapshot)?.videoHead || null,
         related: /** @type {any} */ (snapshot)?.relatedVideos || null,
+        ownerName: String(snapshot?.broadcasterName || ''),
       }
       : null;
     if (videoReportForMkt && videoReportForMkt.platformId === 'instagram') {

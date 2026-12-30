@@ -1,0 +1,82 @@
+{
+  "reviewedSha": "86d500b788bf2fd42f2c69fe7b9ef3622023e69d",
+  "base": "ea28c186edf02e20b21b3def05e629b832821d88",
+  "at": "2026-12-30T23:24:14Z",
+  "fixedBy": "claude",
+  "what": "投稿のレポートから配信の章と言葉を外し、画面試験を合わせた",
+  "why": "インスタの投稿のレポートに、来場・枠・ギフトなど配信のための章が並んでいた",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingBroadcasterSameInChapters.test.js",
+    "src/extension/marketingMissingPartsNotice.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/htmlReportPostWords.test.js",
+    "src/lib/atmosphereBalanceRender.js",
+    "src/lib/broadcasterProfileCard.js",
+    "src/lib/kiramekiAwardsSectionHtml.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingComparisonCounts.test.js",
+    "src/lib/marketingEmotionColors.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/platform/marketingPageKind.test.js",
+    "src/lib/platform/marketingPlatformPlan.js",
+    "src/lib/reportCommentsTableSection.js",
+    "src/lib/reportCommentsTableSection.test.js",
+    "tests/e2e/marketing-report-contrast.spec.js",
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "note": "空の顔の文字が単一引用符のままで式がそのまま出る",
+          "file": "src/lib/broadcasterProfileCard.js",
+          "severity": "high",
+          "handled": "直した。表示を見る試験を足した"
+        },
+        {
+          "note": "見逃し配信でも「以前の記録」になる",
+          "file": "src/lib/marketingOperatorReport.js",
+          "severity": "medium",
+          "handled": "直した。配信と録画は「配信」のまま"
+        },
+        {
+          "note": "ミクチャの投稿動画の鍵を渡していない",
+          "file": "src/lib/marketingOperatorReport.js",
+          "severity": "medium",
+          "handled": "直した"
+        },
+        {
+          "note": "プロフィールの「配信者」が投稿に残る",
+          "file": "src/lib/broadcasterProfileCard.js",
+          "severity": "medium",
+          "handled": "直した"
+        },
+        {
+          "note": "初コメントの注記などに「配信」「配信者」が残る",
+          "file": "src/lib/marketingOperatorReportHtml.js",
+          "severity": "medium",
+          "handled": "直した"
+        },
+        {
+          "note": "2回目: コメント記録の章の件数の説明に「配信者本人」「ギフトや配信者の発言」が投稿でも出る",
+          "file": "src/lib/reportCommentsTableSection.js",
+          "severity": "medium",
+          "handled": "直した。先に失敗する試験を足し、投稿では呼び方を渡すようにした"
+        },
+        {
+          "note": "3回目: 読める文字の種類の下限を、投稿だけでなく Instagram の配信でも下げていた",
+          "file": "tests/e2e/marketing-report-contrast.spec.js",
+          "severity": "medium",
+          "handled": "直した。下げるのは投稿だけにし、配信は60のまま"
+        }
+      ]
+    }
+  ],
+  "note": "Grok に3回見せ、出た指摘は全部直した。2つの画面試験は手元で全部合格"
+}
