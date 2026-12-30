@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (461)
+- 📁 **.cross-review/** (470)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -503,30 +503,39 @@
   - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
   - `20261230-02a1588c.json`
+  - `20261230-109d2041.json`
   - `20261230-1279fda.json`
   - `20261230-147b951c.json`
+  - `20261230-1e8990dd.json`
   - `20261230-31456f46.json`
   - `20261230-32357c21.json`
   - `20261230-33b72127.json`
+  - `20261230-380080331.json`
   - `20261230-3aa786d.json`
   - `20261230-42da1b5b.json`
   - `20261230-462ffd10.json`
   - `20261230-49d451ce.json`
+  - `20261230-4d38e500.json`
   - `20261230-58f8d1ea.json`
+  - `20261230-5fcf50e2.json`
   - `20261230-619634bc.json`
   - `20261230-70a01017.json`
   - `20261230-839afd7a.json`
   - `20261230-89815a480.json`
+  - `20261230-922698aa.json`
   - `20261230-9d41bf51.json`
   - `20261230-9f99d7d4.json`
   - `20261230-add8a635.json`
   - `20261230-b07dc6f09.json`
   - `20261230-b86b250c.json`
   - `20261230-bbd8e657.json`
+  - `20261230-bcde91bd0.json`
   - `20261230-c42fb466.json`
   - `20261230-c83e227c.json`
   - `20261230-ce294046a.json`
   - `20261230-d9fdda60.json`
+  - `20261230-e2b16f5e.json`
+  - `20261230-fe3fdf79.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1849,7 +1858,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4087)
+- 📁 **src/** (4093)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1886,8 +1895,8 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (363)
-    - 📁 **popup/** (50)
+  - 📁 **extension/** (367)
+    - 📁 **popup/** (53)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
@@ -1911,6 +1920,8 @@
       - `nicoEstimatedSpendChip.js` — ニコ生横欄（.nl-official-nico-stats__row）へ「推定（視聴者の購入額）」チップを同期する。
       - `nicoEstimatedSpendChip.test.js`
       - `nlMainScrollGuard.js` — ⚠️ 役割コメント無し
+      - `nlMainViewportScroll.test.js`
+      - `popFloatingButtonsSpace.test.js`
       - `renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
       - `renderAcquisitionDashboard.test.js`
       - `videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
@@ -1930,6 +1941,7 @@
       - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
       - `wirePopKeyboardScroll.test.js`
       - `wireShareCard.js` — 横の欄の「シェア」ボタンと、その窓。画面に出ている題・数字・応援者をカード画像にして、見てから配れるようにする。
+      - `wireShareCardReopen.test.js`
       - `wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
@@ -2099,6 +2111,7 @@
     - `popupAvatarRetry.wiring.test.js`
     - `popupBackfillCompleteState.wiring.test.js`
     - `popupEscIme.wiring.test.js`
+    - `popupOpenKeepsStandaloneWindows.test.js`
     - `popupUserLaneAvatarObservedFlow.test.js`
     - `profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
     - `recordedCountTruth.wiring.test.js`
@@ -2435,7 +2448,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3513)
+  - 📁 **lib/** (3515)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3530,6 +3543,7 @@
     - `commentHarvest.test.js`
     - `commentIngestLog.js` — コメント取り込みの監査ログ（しおりのようにストレージへイベントが積まれる）。
     - `commentIngestLog.test.js`
+    - `commentInputInnerScrollbar.test.js`
     - `commentIntentTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `commentIntentTally.test.js`
     - `commentKindnessDisplayModel.js` — やさしさナッジ（コメント送信前の言い換え促し）の「表示モデル」を導出する純関数。
@@ -5901,6 +5915,7 @@
     - `voiceStyleLevelTable.js` — VOICEVOX の声(styleId)ごとの素の大きさの表(v0.1.1788)。
     - `voiceStyleLevelTable.test.js`
     - `voiceSustainedBoost.integration.test.js`
+    - `voiceSwitch2377.test.js`
     - `voiceSynthFailure.js` — 読み上げの合成失敗を分類する純関数(v0.1.1213)。
     - `voiceSynthFailure.test.js`
     - `voiceSynthFailure.wiring.test.js`
@@ -6029,7 +6044,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (290)
+- 📁 **tests/** (291)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6043,7 +6058,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (268)
+  - 📁 **e2e/** (269)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6186,6 +6201,7 @@
     - `phone-demo-pwa.spec.js`
     - `phone-wide-layout.spec.js`
     - `placement-narrow-hint.spec.js`
+    - `pop-floating-buttons-space.spec.js`
     - `pop-lane-pulse-pushed-rows.spec.js`
     - `pop-lane-pulse-truth.spec.js`
     - `pop-top-button.spec.js`

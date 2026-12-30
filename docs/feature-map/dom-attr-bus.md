@@ -38,10 +38,8 @@
 - 🔵 **data-nl-gift-image** — 読む人だけ: lib/youtube/ytChatParse.js
 - 🔵 **data-nl-page-count-only** — 読む人だけ: extension/popup-entry.js
 - 🔵 **data-nl-src** — 読む人だけ: extension/popScrollKeyForwarders.js, extension/sidepanel-iframe-boot-entry.js
-- 🔵 **data-nl-timeshift** — 読む人だけ: lib/replayCompose.js
 - 🔵 **data-nl-trio-slot** — 読む人だけ: extension/popup-entry.js, lib/platform/platformMetricChrome.js
 - 🔵 **data-nl-video-top-stats** — 読む人だけ: extension/popup/wireShareCard.js, extension/viewerBehaviorBoardPaint.js, lib/platform/platformMetricChrome.js
-- 🔵 **data-nls-busy** — 読む人だけ: lib/venueBusyCalm.js
 
 ## 全属性
 
@@ -113,7 +111,7 @@
 | `data-nl-tag-sig` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-ticker-key` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-timeline-docked` | extension/popup-entry.js | extension/popup-entry.js |
-| `data-nl-timeshift` | — | lib/replayCompose.js |
+| `data-nl-timeshift` | lib/replayCompose.js | extension/popup/wirePopHelpers.js<br>lib/replayCompose.js |
 | `data-nl-toolbar-only` | extension/popup-entry.js | — |
 | `data-nl-trio-overall` | extension/popup-entry.js | extension/popup-entry.js |
 | `data-nl-trio-slot` | — | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
@@ -121,13 +119,14 @@
 | `data-nl-uname` | lib/supportTimelineHtml.js | extension/comeview-entry.js<br>extension/popup-entry.js |
 | `data-nl-usage-terms-ack` | extension/popup-entry.js<br>lib/cloakNotForSidePanel.js | — |
 | `data-nl-user-detail-wired` | extension/popup-entry.js | extension/popup-entry.js |
+| `data-nl-video-compose` | lib/videoWatch/videoPanelCompose.js | extension/popup/wirePopHelpers.js |
 | `data-nl-video-hidden` | extension/vod-video-watch-entry.js | extension/vod-video-watch-entry.js |
 | `data-nl-video-metric` | lib/videoWatch/videoTopStats.js | lib/marketingExportGate.js |
 | `data-nl-video-page` | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js | extension/popup-entry.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-source` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js |
 | `data-nl-video-top-stats` | — | extension/popup/wireShareCard.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js |
 | `data-nl-video-voice-disabled` | extension/viewerBehaviorBoardPaint.js | extension/viewerBehaviorBoardPaint.js<br>lib/platform/platformMetricChrome.js<br>lib/voiceButtonLabel.js |
-| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/popup/wireShareCard.js<br>extension/popup-entry.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js<br>lib/panelPresence.js |
+| `data-nl-video-watch` | extension/viewerBehaviorBoardPaint.js | extension/popup/wirePanelVoiceReadingButton.js<br>extension/popup/wirePopHelpers.js<br>extension/popup/wireShareCard.js<br>extension/popup-entry.js<br>extension/viewerBehaviorBoardPaint.js<br>lib/marketingExportGate.js<br>lib/panelPresence.js |
 | `data-nl-vod-feed` | lib/videoWatch/vodVenueCommentFeed.js | lib/videoWatch/vodVenueCommentFeed.js |
 | `data-nl-voice-label` | extension/popup/wirePanelVoiceReadingButton.js | lib/voiceButtonLabel.js |
 | `data-nl-whats-new-wired` | extension/whatsNewNoticeUi.js | extension/whatsNewNoticeUi.js |
@@ -159,7 +158,7 @@
 | `data-nls-auto-open` | extension/content-entry.js | extension/content-entry.js |
 | `data-nls-backfill` | extension/content-entry.js | — |
 | `data-nls-backfill-diag` | extension/content-entry.js | — |
-| `data-nls-busy` | — | lib/venueBusyCalm.js |
+| `data-nls-busy` | lib/venueBusyCalm.js | lib/venueBusyCalm.js |
 | `data-nls-comment-av-bound` | extension/content-entry.js | extension/content-entry.js |
 | `data-nls-fetch-log` | extension/page-intercept-entry.js | extension/content-entry.js |
 | `data-nls-fetch-other` | extension/page-intercept-entry.js | extension/content-entry.js |
