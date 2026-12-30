@@ -1,0 +1,85 @@
+{
+  "reviewedSha": "cc13b9a56",
+  "base": "e34fad3cf",
+  "at": "2026-12-30T11:05:49.694Z",
+  "fixedBy": "grok",
+  "what": "プライバシーポリシーの送信と削除の説明をそろえる",
+  "why": "要約・本文・キャラクターの説明で送信の範囲が食い違っていたため",
+  "files": [
+    "tsuioku-no-kirameki/privacy.html",
+    "scripts/privacy-share-hosts.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 450,
+          "reason": "本文とキャラクターの文に「端末の中だけ」「使ったときだけ」が残り、第6章が音声認識と食い違う",
+          "handled": "直した: 全体を洗い出し、各章とキャラクターの文を同じ範囲にそろえた。第6章は場の空気バランスとGoogleの音声認識を分けた。"
+        },
+        {
+          "severity": "高",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 450,
+          "reason": "要約の「主に」が自動送信とIPを変えた値を隠している",
+          "handled": "直した: 要約を自分でONにしたとき・自動・支払いと問い合わせに分けた。全体は4章冒頭の1つの表にした。"
+        },
+        {
+          "severity": "高",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 464,
+          "reason": "アンインストール後に残る情報の保存期間、書き出したファイル、削除の窓口が不明",
+          "handled": "直した: 実装で確認できた契約情報の無期限保存と紹介特典の照合値を書き、要約に書き出したファイルと公式LINEを足した。Sentryと紹介料台帳の保存期間は確認できないため数値を作らず、確認先を書いた。残りの定めはりんくさんの判断待ち。"
+        },
+        {
+          "severity": "高",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 840,
+          "reason": "第8章の外部提供の範囲と目的が実態より狭い",
+          "handled": "直した: 第8章にすべての送り先を挙げて送信の一覧へつないだ。端末内を直接見られないことと、届いた写しを分けた。限定的使用の目的の文は契約・法律にかかわるため変えず、変更案として別に返す。"
+        },
+        {
+          "severity": "高",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 498,
+          "reason": "目的の文の日付・同じ画面・情報集約と、プロフィール読み取りの説明が不正確",
+          "handled": "直した: Instagramを別の文にし、Instagramライブが対象外であること、端末内で集計する範囲、各サービスの公開プロフィールを読むことを書いた。"
+        },
+        {
+          "severity": "高",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 451,
+          "reason": "行動追跡なしの説明が紹介コードや識別子と合わない",
+          "handled": "直した: 広告のための行動追跡をしないことと、紹介・契約・回数制限で使う情報を要約と第7章で分けた。SentryはSDKを使わず直接送る実装であることも確認した。"
+        },
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 889,
+          "reason": "問い合わせ先がそろっておらず、どの公式かも曖昧",
+          "handled": "直した: 問い合わせ・開示・削除の請求を当プロジェクトの公式LINEにそろえた。特定商取引法の開示の文自体は変えていない。"
+        },
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 25,
+          "reason": "og:descriptionが自己言及で、要約の章番号だけでは内容が分からない",
+          "handled": "直した: og:descriptionと説明用メタ情報を書き直し、要約に送り先の名前を書いた。"
+        },
+        {
+          "severity": "低",
+          "file": "scripts/privacy-share-hosts.test.js",
+          "line": 22,
+          "reason": "試験が全文中心で、describe外の試験があり、変更履歴が不足",
+          "handled": "直した: 要約・目的・各章に範囲を分けた試験にしてdescribe内にまとめた。変更履歴に残りの変更を足した。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は cc13b9a56 に要修正（止める6件）。修正後の差分は Muse の再レビュー前。限定的使用の目的文と、外部サービスの保存期間の定めは、りんくさんの判断待ち。"
+}
