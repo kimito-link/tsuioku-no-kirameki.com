@@ -802,6 +802,26 @@ export function resolveUserIdOnElement(el) {
   return userId;
 }
 
+/** 追憶がページに置いた会場。html に付く nlsb-venue-open は会場ではない。 */
+function isInsideOwnVenue(el) {
+  return Boolean(el?.closest?.('#nlsb-venue-root'));
+}
+
+function containsOwnVenue(el) {
+  const doc = el.ownerDocument || document;
+  const first = doc.getElementById?.('nlsb-venue-root');
+  if (first && first !== el && el.contains?.(first)) return true;
+  // 文書から外れた要素と、開き直しなどで会場が重なった場合も、含む会場を読む前に除く。
+  if (el.isConnected === false) return Boolean(el.querySelector?.('#nlsb-venue-root'));
+  if (first) {
+    const venues = doc.querySelectorAll('#nlsb-venue-root');
+    for (let i = 1; i < venues.length; i++) {
+      if (venues[i] !== el && el.contains?.(venues[i])) return true;
+    }
+  }
+  return false;
+}
+
 /**
  * 1 つの table-row が「収穫可能な本物のコメント行か」を判定する純関数（受理門の正本）。
  *
@@ -829,6 +849,7 @@ export function resolveUserIdOnElement(el) {
  */
 export function isHarvestableNicoCommentRow(row, opts = {}) {
   if (!row || row.nodeType !== 1) return false;
+  if (isInsideOwnVenue(row)) return false;
   const requireNumber = opts.requireNumber !== false;
   const guardSections = Boolean(opts.guardRecommendedSections);
   if (guardSections) {
@@ -880,6 +901,9 @@ export function parseNicoLiveTableRow(el) {
   if (isInsideRecommendedLiveSection(row)) return null;
   if (isInsideRecommendedUserSection(row)) return null;
 
+  // 受理門は isHarvestableNicoCommentRow に正本化。来場通知もここで会場を除く。
+  if (!isHarvestableNicoCommentRow(row, { requireNumber: true })) return null;
+
   // 来場の公式通知は番号セルが無いことがある。本文が来場の文のときだけ、番号なしでも残す。
   const arrivalType = String(row.getAttribute?.('data-comment-type') || '');
   if (arrivalType === 'generalSystemMessage') {
@@ -899,8 +923,6 @@ export function parseNicoLiveTableRow(el) {
     }
   }
 
-  // 受理門（構造）は isHarvestableNicoCommentRow に正本化（第 1 コミット＝従来と同値）。
-  if (!isHarvestableNicoCommentRow(row, { requireNumber: true })) return null;
 
   const numEl = row.querySelector('.comment-number');
   const textEl = row.querySelector('.comment-text');
@@ -951,16 +973,6 @@ function isNumberFromCommentBody(el, parsed) {
   const norm = (/** @type {Element} */ e) => String(e.textContent || '').replace(/\s+/g, ' ').trim();
   const body = norm(bodies[0]);
   return body.startsWith(`${parsed.commentNo} `) && norm(el).startsWith(body);
-}
-
-/** 追憶がページに置いた会場。html に付く nlsb-venue-open は会場ではない。 */
-function isInsideOwnVenue(el) {
-  return Boolean(el?.closest?.('#nlsb-venue-root'));
-}
-
-function containsOwnVenue(el) {
-  const venue = (el.ownerDocument || document).getElementById?.('nlsb-venue-root');
-  return Boolean(venue && venue !== el && el.contains?.(venue));
 }
 
 /**
@@ -1026,7 +1038,6 @@ export function closestHarvestableNicoCommentRow(el) {
   // 受理門は isHarvestableNicoCommentRow に正本化（第 1 コミット＝従来と同値・section ガードは
   // 従来どおりここでは掛けない＝呼び出し側の MutationObserver 経路で別途除外している）。
   if (!isHarvestableNicoCommentRow(row, { requireNumber: true })) return null;
-  if (isInsideOwnVenue(row)) return null;
   return row;
 }
 
@@ -1053,7 +1064,6 @@ function collectNicoLiveTableRows(el) {
     // v0.1.200: おすすめ生放送セクション内の DOM は除外（真因 fix）
     if (isInsideRecommendedLiveSection(r)) return;
     if (isInsideRecommendedUserSection(r)) return;
-    if (isInsideOwnVenue(r)) return;
     set.add(r);
   };
   try {
@@ -1073,7 +1083,6 @@ function collectNicoLiveTableRows(el) {
 export function extractCommentsFromNode(root) {
   if (!root || root.nodeType !== 1) return [];
   const el = /** @type {Element} */ (root);
-  if (isInsideOwnVenue(el)) return [];
   // v0.1.200: ルート自身が「おすすめ生放送」セクションの子孫なら全部スキップ（真因 fix）
   if (isInsideRecommendedLiveSection(el)) return [];
   if (isInsideRecommendedUserSection(el)) return [];
@@ -1114,7 +1123,6 @@ export function extractCommentsFromNode(root) {
       el.querySelectorAll(genericQuery).forEach((node) => {
         if (node.closest?.('.program-recommend-panel')) return;
         if (node.closest?.('article.program-card')) return;
-        if (isInsideOwnVenue(node)) return;
         // v0.1.200: CSS Modules ハッシュ命名の「おすすめ生放送」も除外（真因 fix）
         if (isInsideRecommendedLiveSection(node)) return;
         if (isInsideRecommendedUserSection(node)) return;
@@ -1125,7 +1133,6 @@ export function extractCommentsFromNode(root) {
       el.querySelectorAll('li').forEach((node) => {
         if (node.closest?.('.program-recommend-panel')) return;
         if (node.closest?.('article.program-card')) return;
-        if (isInsideOwnVenue(node)) return;
         // v0.1.200: CSS Modules ハッシュ命名の「おすすめ生放送」も除外（真因 fix）
         if (isInsideRecommendedLiveSection(node)) return;
         if (isInsideRecommendedUserSection(node)) return;
