@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "c42fb466661a748fb7b1172310d4fee2f09b62df",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:20:24.101Z",
+  "fixedBy": "grok",
+  "what": "fix(venue): 人物の発言パネルを不透明にし、一度に多く読めるようにする",
+  "why": "ストア画像の試し撮りで気づいた表示の問題を直すため",
+  "focus": "共通部品と全サービスでの表示",
+  "files": [
+    "src/extension/venueSpeechGiftsCss.js",
+    "tests/e2e/venue-person-panel-readable.spec.js",
+    ".pending-changelog/venue-person-panel-1230.md"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "low",
+          "file": "src/extension/venueSpeechGiftsCss.js",
+          "line": 10,
+          "reason": "高さを広げると、狭い画面や会場を移動した場合に操作欄を覆う範囲が広がる。",
+          "handled": "見送り: 一度に多くの発言を読むための最小限の拡大で、閉じるボタンのある重ね表示。通常画面の撮影では下部の数字と発言欄が残っていることを確認した。"
+        },
+        {
+          "severity": "low",
+          "file": "tests/e2e/venue-person-panel-readable.spec.js",
+          "line": 42,
+          "reason": "E2Eテストはダミー要素で高さと背景を確認しており、実際の発言や操作欄との重なりは確認しない。",
+          "handled": "見送り: 追加テストは共通CSSの背景と高さの退行を全サービスで検知する用途。実際の12件の発言は撮影で確認した。"
+        }
+      ]
+    },
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}
