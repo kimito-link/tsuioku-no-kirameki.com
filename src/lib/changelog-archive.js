@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2699',
+    date: '2026-12-29',
+    summary: 'コメントがオフのとき、ほかの案内を並べないように',
+    platforms: Object.freeze(['instagram', 'youtube']),
+    items: Object.freeze([
+      'コメントがオフの投稿や動画の会場で、「まだコメントがありません」や「読み込んでいます」が一緒に出ることがあったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2698',
     date: '2026-12-29',
     summary: '本文・属性の傾向の見出しを分かる言葉にしました',
