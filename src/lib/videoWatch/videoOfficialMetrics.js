@@ -46,7 +46,7 @@ export const OFFICIAL_METRIC_KEYS = Object.freeze(
 
 /** extras に入る、ページの公式の数(読めたときだけ出す。項目のあるサービスは下の VIDEO_OFFICIAL_EXTRA_CONCEPTS)。 */
 export const OFFICIAL_METRIC_EXTRA_KEYS = Object.freeze(
-  /** @type {const} */ (['shares', 'supporters', 'items', 'teaBombs', 'mp', 'followers']),
+  /** @type {const} */ (['shares', 'reposts', 'supporters', 'items', 'teaBombs', 'mp', 'followers']),
 );
 
 /**
@@ -69,6 +69,7 @@ export const OFFICIAL_METRIC_LABELS = Object.freeze({
   ads: '広告',
   // extras(OFFICIAL_METRIC_EXTRA_KEYS)。横の欄の1行(videoFactsLineHtml)と同じ呼び方
   shares: 'シェア',
+  reposts: '再投稿',
   supporters: 'サポーター',
   items: 'アイテム',
   teaBombs: 'お茶爆',
@@ -90,6 +91,7 @@ export const OFFICIAL_METRIC_UNITS = Object.freeze({
   gifts: '',
   ads: '',
   shares: '回',
+  reposts: '回',
   supporters: '',
   items: '',
   teaBombs: '',
@@ -180,6 +182,8 @@ function extrasFromFacts(f) {
   const extras = src.extras && typeof src.extras === 'object' ? { ...src.extras } : {};
   const shares = videoMetricCount(src.shares ?? src.shareCount ?? extras.shares);
   if (shares != null) extras.shares = shares;
+  const reposts = videoMetricCount(src.reposts ?? src.repostCount ?? extras.reposts);
+  if (reposts != null) extras.reposts = reposts;
   const items = videoMetricCount(src.itemCount ?? src.items ?? extras.items);
   if (items != null) extras.items = items;
   const teaBombs = videoMetricCount(src.teaBombs ?? extras.teaBombs ?? extras.ochabaku);

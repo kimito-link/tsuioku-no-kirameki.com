@@ -186,6 +186,8 @@ export function videoCardExportSnapshot(wrap) {
       bookmarkCount: videoMetricCount(f.bookmarks),
       giftCount: videoMetricCount(f.gifts),
       shares: videoMetricCount(f.shares),
+      ...(videoMetricCount(f.reposts) != null ? { reposts: videoMetricCount(f.reposts) } : {}),
+      ...(f.publishedText ? { publishedText: String(f.publishedText) } : {}),
       supporters: videoMetricCount(f.supporters),
       adCount: videoMetricCount(f.ads),
       itemCount: videoMetricCount(f.items),
@@ -273,6 +275,8 @@ export function alignVideoReportWithCard(snapshot, wrap) {
     platformFacts: {
       ...(snap.platformFacts && typeof snap.platformFacts === 'object' ? snap.platformFacts : {}),
       ...(followerCount != null ? { followerCount } : {}),
+      ...(videoMetricCount(facts.reposts) != null && snap.platformFacts?.reposts == null ? { reposts: videoMetricCount(facts.reposts) } : {}),
+      ...(facts.publishedText && !snap.platformFacts?.publishedText ? { publishedText: String(facts.publishedText) } : {}),
     },
   };
   return {
