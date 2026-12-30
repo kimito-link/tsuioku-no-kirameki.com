@@ -10,7 +10,7 @@ import { COMMENT_COMPOSE_LAYOUT_CSS } from './commentComposeLayout.js';
 describe('コメント入力欄の内側に縦バーを出さない', () => {
   const css = COMMENT_COMPOSE_LAYOUT_CSS;
   const start = css.indexOf('.nl-comment-compose__field #commentInput');
-  const body = css.slice(start, css.indexOf('}', start));
+  const body = css.slice(start, css.indexOf('}', start)).replace(/\/\*[\s\S]*?\*\//g, ' ');
 
   it('入力欄の規則がある', () => {
     expect(start).toBeGreaterThan(-1);
