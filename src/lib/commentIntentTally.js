@@ -44,7 +44,10 @@ for (const g of KEYWORD_SYNONYM_GROUPS) {
   for (const a of g.aliases) ALIAS_TO_GROUP.set(a.toLowerCase(), g);
 }
 
-// 装飾を外すのは辞書を引くときだけ。独自の指定語では # や絵文字自体にも意味がある。
+/**
+ * 装飾を外すのは辞書を引くときだけ。独自の指定語では # や絵文字自体にも意味がある。
+ * @param {string} norm
+ */
 function lookupKeywordGroup(norm) {
   const bare = norm.replace(/^#/, '').replace(/[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\uFE0F\u200D]+$/u, '').trimEnd();
   return ALIAS_TO_GROUP.get(bare);
