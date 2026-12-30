@@ -56,8 +56,11 @@ export function createRecordingConsentOwner(storage) {
       if (consent?.oldValue === 'pending' && consent.newValue === 'agreed') return storage.set(setRecording(true));
       // 説明を見たまま、横の欄のスイッチを ON にした場合も同意と同じに扱う
       if (RECORDING_KEYS.some((k) => changes[k]?.newValue === true)) {
-        const bag = await storage.get([KEY_RECORDING_CONSENT]);
-        if (bag[KEY_RECORDING_CONSENT] === 'pending') return storage.set({ [KEY_RECORDING_CONSENT]: 'agreed' });
+        // 読んでいる間に OFF へ戻していたら同意にしない(自分で止めた記録が、同意済みになって再開しないように)
+        const bag = await storage.get([KEY_RECORDING_CONSENT, ...RECORDING_KEYS]);
+        if (bag[KEY_RECORDING_CONSENT] === 'pending' && RECORDING_KEYS.some((k) => bag[k] === true)) {
+          return storage.set({ [KEY_RECORDING_CONSENT]: 'agreed' });
+        }
       }
     }
   };
