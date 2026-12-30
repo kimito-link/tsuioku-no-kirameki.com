@@ -195,6 +195,8 @@ export function videoArchiveFromCardWrap(wrap, opts = {}) {
 export function archiveJobForStoredVideoCard(wrap, opts = {}) {
   if (!wrap || typeof wrap !== 'object') return null;
   if (wrap.card && typeof wrap.card === 'object' && wrap.card.recordKey) return null;
+  // 記録を OFF にしていた間に出したカードからは書き直さない(OFF の間のコメントを、戻したあとに記録しない)
+  if (wrap.recordingPaused === true) return null;
   return videoArchiveFromCardWrap(wrap, opts);
 }
 
