@@ -52,70 +52,95 @@ export function createRecordingConsentOwner(storage) {
     return undefined;
   };
 
-  // 決まりは1つ: 利用者の最後の操作を優先する。
-  //   同意の処理が記録のスイッチを書くときは、書く直前に最新のスイッチを読み直し、
-  //   その間に利用者が OFF へ戻していたら ON にしない(スイッチで同意したときは、同意のために書いた分も OFF に戻す)。
-  //   知らせは届いた順に1つずつ処理する。
-  /** @type {{ changes: Record<string, { oldValue?: unknown, newValue?: unknown }>, done: () => void }[]} */
+  // 決まり: 同意の処理は、最後のスイッチ操作のあとの実際のスイッチの状態だけで決める。
+  //   最後の操作が ON(またはスイッチ操作なし=「同意して始める」)なら、両方始める。
+  //   最後の操作が OFF なら、利用者が OFF にしたスイッチだけ止め、もう片方は残す(始める)。
+  //     ただしスイッチで同意したあと、どれも ON でなくなっていれば、止めたままにする。
+  //   読めないときは記録しない側(両方 OFF)に倒す。
+  //   スイッチ操作には届いた順の番号を付ける。自分の書き込みの知らせは操作に数えない。
+  /** @type {Record<string, { oldValue?: unknown, newValue?: unknown }>[]} */
   const queue = [];
   let running = false;
-  let writing = false;
-  /** 利用者が自分でスイッチを OFF にした回数 */
-  let offCount = 0;
-  /** 同意待ちのときに利用者がスイッチを ON にして同意になった(まだその同意の知らせを処理していない) */
-  let agreedBySwitch = false;
+  /** 自分が書いたスイッチの値(知らせが届いたら1つずつ消す) */
+  const ownWrites = [];
+  let seq = 0;
+  /** @type {{ seq: number, kind: 'on' | 'off' } | null} 最後のスイッチ操作 */
+  let lastOp = null;
+  /** 利用者がスイッチを ON にしたことがある(スイッチで同意した) */
+  let userTurnedOn = false;
+  /** 最後に ON の操作があったあと、利用者が OFF にしたスイッチ */
+  const userOff = new Set();
+  /** 一度でも ON になったスイッチ(知らせで見たもの) */
+  const seenOn = new Set();
 
-  const isOff = (/** @type {Record<string, { newValue?: unknown }>} */ changes) =>
-    RECORDING_KEYS.some((k) => changes[k] && changes[k].newValue === false);
-  const isOn = (/** @type {Record<string, { newValue?: unknown }>} */ changes) =>
-    RECORDING_KEYS.some((k) => changes[k]?.newValue === true);
+  const switchKeys = (/** @type {Record<string, unknown>} */ changes) => RECORDING_KEYS.filter((k) => k in changes);
 
-  /** 自分の書き込み。書き込みの中から同期で返ってくる知らせ(試験の代わりの保存)は、その場で続けて処理する */
-  const write = async (/** @type {Record<string, unknown>} */ items) => {
-    writing = true;
-    try {
-      await storage.set(items);
-    } finally {
-      writing = false;
+  /** 届いた時点で、スイッチ操作に番号を付ける */
+  const noteArrival = (/** @type {Record<string, { newValue?: unknown }>} */ changes) => {
+    const keys = switchKeys(changes);
+    for (const k of keys) if (changes[k].newValue === true) seenOn.add(k);
+    if (!keys.length) return;
+    const i = ownWrites.findIndex((w) => keys.every((k) => k in w && w[k] === changes[k].newValue));
+    if (i >= 0) {
+      ownWrites.splice(i, 1);
+      return;
+    }
+    seq++;
+    if (keys.some((k) => changes[k].newValue === true)) {
+      lastOp = { seq, kind: 'on' };
+      userTurnedOn = true;
+      userOff.clear();
+    } else if (keys.some((k) => changes[k].newValue === false)) {
+      lastOp = { seq, kind: 'off' };
+      for (const k of keys) if (changes[k].newValue === false) userOff.add(k);
     }
   };
+
+  const write = async (/** @type {Record<string, unknown>} */ items) => {
+    if (switchKeys(items).length) ownWrites.push({ ...items });
+    await storage.set(items);
+  };
+
+  const same = (latest, next) => RECORDING_KEYS.every((k) => (latest[k] === true) === next[k]);
 
   /** @param {Record<string, { oldValue?: unknown, newValue?: unknown }>} changes */
   const handle = async (changes) => {
     const consent = changes[KEY_RECORDING_CONSENT];
     if (consent?.oldValue === 'pending' && consent.newValue === 'agreed') {
-      const bySwitch = agreedBySwitch;
-      agreedBySwitch = false;
-      const offBefore = offCount;
-      const latest = await readWithRetry([...RECORDING_KEYS]);
-      // この知らせより後に届いた OFF(まだ処理していない)も、利用者の最後の操作として見る
-      const offQueued = queue.some((q) => isOff(q.changes) && !isOn(q.changes));
-      const offNow = latest ? RECORDING_KEYS.some((k) => latest[k] === false) && !RECORDING_KEYS.some((k) => latest[k] === true) : false;
-      const userTurnedOff = offCount !== offBefore || offQueued || offNow;
-      if (bySwitch) {
-        // スイッチで同意した: どれかのスイッチがまだ ON なら両方始める。全部 OFF なら始めない
-        if (userTurnedOff || (latest && !RECORDING_KEYS.some((k) => latest[k] === true))) {
-          if (latest && RECORDING_KEYS.some((k) => latest[k] === true)) return write(setRecording(false));
-          if (!latest && (offCount !== offBefore || offQueued)) return write(setRecording(false));
-          return undefined;
-        }
-        // 読めなかったときは、スイッチで同意した時点で ON にしてあるので触らない
-        if (!latest) return undefined;
-        if (RECORDING_KEYS.every((k) => latest[k] === true)) return undefined;
-        return write(setRecording(true));
+      let latest;
+      let op;
+      let offKeys;
+      let turnedOn;
+      // 読んでいる間にスイッチ操作が届いたら、最後の操作のあとの状態になるよう読み直す
+      for (let i = 0; i < 5; i++) {
+        const before = seq;
+        latest = await readWithRetry([...RECORDING_KEYS]);
+        op = lastOp;
+        offKeys = new Set(userOff);
+        turnedOn = userTurnedOn;
+        if (seq === before) break;
       }
-      // 「同意して始める」: 今までどおり両方始める。ただしその間に利用者が OFF にしたら ON にしない
-      if (offCount !== offBefore || offQueued) return undefined;
-      return write(setRecording(true));
+      if (!latest) return write(setRecording(false));
+      let next;
+      if (!op || op.kind === 'on') {
+        // スイッチで ON にしたあと、その知らせより先に OFF へ戻していたら(知らせはまだ届いていなくても保存は済んでいる)、始めない
+        if (op && !RECORDING_KEYS.some((k) => latest[k] === true)) return undefined;
+        // 最後に届いた操作が ON でも、そのあと OFF にされたスイッチ(一度 ON になっていて、今は OFF)は戻さない
+        next = Object.fromEntries(RECORDING_KEYS.map((k) => [k, !(latest[k] !== true && seenOn.has(k))]));
+      } else if (turnedOn && !RECORDING_KEYS.some((k) => latest[k] === true)) {
+        return undefined;
+      } else {
+        next = Object.fromEntries(RECORDING_KEYS.map((k) => [k, !offKeys.has(k)]));
+      }
+      if (same(latest, next)) return undefined;
+      return write(next);
     }
     // 説明を見たまま、横の欄のスイッチを ON にした場合も同意と同じに扱う
-    if (isOn(changes)) {
-      // 読んでいる間に OFF へ戻していたら同意にしない(自分で止めた記録が、同意済みになって再開しないように)
-      // 読めなかったときは同意済みにしない(同意待ちのまま。次にスイッチを入れ直したときにまた見る)
+    if (switchKeys(changes).some((k) => changes[k].newValue === true)) {
       const bag = await readWithRetry([KEY_RECORDING_CONSENT, ...RECORDING_KEYS]);
+      // 読めなかったとき・読んでいる間に OFF へ戻していたときは同意済みにしない
       if (bag && bag[KEY_RECORDING_CONSENT] === 'pending' && RECORDING_KEYS.some((k) => bag[k] === true)) {
-        agreedBySwitch = true;
-        return write({ [KEY_RECORDING_CONSENT]: 'agreed' });
+        return storage.set({ [KEY_RECORDING_CONSENT]: 'agreed' });
       }
     }
     return undefined;
@@ -126,11 +151,12 @@ export function createRecordingConsentOwner(storage) {
     running = true;
     try {
       while (queue.length) {
-        const item = /** @type {{ changes: Record<string, { oldValue?: unknown, newValue?: unknown }>, done: () => void }} */ (queue.shift());
+        const changes = queue.shift();
+        // 1件の失敗で列を止めない
         try {
-          await handle(item.changes);
-        } finally {
-          item.done();
+          await handle(changes);
+        } catch {
+          /* 次の知らせへ進む */
         }
       }
     } finally {
@@ -140,7 +166,7 @@ export function createRecordingConsentOwner(storage) {
 
   return {
     /** 新しく入れたとき: 同意まで記録を止める */
-    begin: () => storage.set({ [KEY_RECORDING_CONSENT]: 'pending', ...setRecording(false) }),
+    begin: () => write({ [KEY_RECORDING_CONSENT]: 'pending', ...setRecording(false) }),
     /** 更新したとき: まだ何も知らせていない人に一度だけ知らせる */
     async noticeOnUpdate() {
       const bag = await storage.get([KEY_RECORDING_CONSENT]);
@@ -151,17 +177,9 @@ export function createRecordingConsentOwner(storage) {
      * @param {Record<string, { oldValue?: unknown, newValue?: unknown }>} changes
      */
     async onChanged(changes) {
-      // 利用者の OFF は、届いた時点で数える(順番待ちの間に同意の処理が書いても、最後の操作として残る)
-      if (isOff(changes) && !isOn(changes) && !changes[KEY_RECORDING_CONSENT]) offCount++;
-      if (writing) {
-        // 自分の書き込みの知らせ。呼び出し元の書き込みが終わる前に処理する
-        await handle(changes);
-        return;
-      }
-      await new Promise((resolve) => {
-        queue.push({ changes, done: () => resolve(undefined) });
-        void drain();
-      });
+      noteArrival(changes);
+      queue.push(changes);
+      await drain();
     }
   };
 }

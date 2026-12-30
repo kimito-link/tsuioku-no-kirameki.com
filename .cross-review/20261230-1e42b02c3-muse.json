@@ -1,0 +1,54 @@
+{
+  "reviewedSha": "1e42b02c3",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T10:30:00Z",
+  "fixedBy": "grok",
+  "what": "fix(consent): 同意の処理は、最後のスイッチ操作のあとの実際のスイッチの状態だけで決める",
+  "why": "追憶の申請前点検(TNKC-155) Muse 再レビュー",
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/lib/recordingConsent.js",
+          "line": 92,
+          "reason": "OFF に戻したあと ON にし直しても、両方止まったままになる",
+          "handled": "直した: OFF の回数を数える作りをやめ、スイッチ操作に届いた順の番号を付け、同意の処理は最後の操作と、そのあとの実際のスイッチの状態だけで決める。OFF→ON で両方始まることを試験で確認"
+        },
+        {
+          "severity": "高",
+          "file": "src/lib/recordingConsent.js",
+          "line": 94,
+          "reason": "両スイッチ ON の状態で片方だけ OFF にすると、タイミング次第で両方止まる",
+          "handled": "直した: 最後の操作が OFF なら、利用者が OFF にしたスイッチだけ止め、もう片方は残す。一度 ON になっていて今 OFF のスイッチは、あとから届いた OFF とみて戻さない"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/recordingConsent.js",
+          "line": 124,
+          "reason": "書き込みが失敗すると、順番待ちの残りが止まり、同意の印も残る",
+          "handled": "直した: 1件ごとに失敗を受け止めて次へ進む。同意の起点の印(agreedBySwitch)は無くしたので、書き込み失敗で印が残ることもない"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 65,
+          "reason": "(推測) 裏方が再起動すると、スイッチ起点の同意だったことが分からなくなる",
+          "handled": "一部: 起点の印を無くし、保存されているスイッチの状態で決めるようにした。ただし再起動後に「同意して始める」と、そのあと全部 OFF にした状態は見分けられないため、両方 OFF で操作の記録が無いときは始める側になる。窓は小さい"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsentLastAction.test.js",
+          "line": 63,
+          "reason": "試験に調べ用の console.log が残っている",
+          "handled": "直した: 削除"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の再レビュー(2026-12-30 19:30 JST 台)の結果をそのまま記録し、各指摘への対応を handled に書いた"
+}

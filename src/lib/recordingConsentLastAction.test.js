@@ -60,7 +60,6 @@ describe('同意の処理と、利用者の最後の操作', () => {
     const s = setup();
     await agreeBySwitch(s);
     s.delayNextGet();
-    console.log('Q', JSON.stringify(s.queued), JSON.stringify(s.bag));
     const p = s.deliverOne(); // 同意済みの知らせ。読み直しで止まる
     await tick();
     await s.set({ [RECORDING_KEYS[0]]: false });
