@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "b43fc57a3973f161c9cc55f7a41974e1d0f10f4e",
+  "base": "22d7864b4a23d1c06f514a4eecce6627cdb19173",
+  "at": "2026-12-30T16:16:58Z",
+  "fixedBy": "claude",
+  "what": "会場の裏で隠れた横の欄が、公式のギフト順位と広告順位を読み直すようにする",
+  "why": "会場を開いた後に順位が届くと、ギフトの段が0人、広告の段が無しのままだった",
+  "files": [
+    "src/extension/popup-entry.js",
+    "src/lib/hiddenGiftAdReload.js",
+    "src/lib/hiddenGiftAdReload.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
