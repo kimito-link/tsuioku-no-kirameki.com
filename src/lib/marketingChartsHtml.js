@@ -3681,7 +3681,8 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   //   ニコ動(view が null)でも出す。facts は builder の pageFacts(view が無いと捨てる)ではなく、書き出しが別に渡す videoReport から読む。
   const videoReportIn = opts.videoReport && typeof opts.videoReport === 'object' ? opts.videoReport : null;
   // キャプションが無い Instagram の投稿は「名前の投稿」が題になる。共有用に伏せるときは名前を外す
-  const hiddenName = maskShare && videoReportIn?.platformId === 'instagram' ? String(videoReportIn.head?.channelName || '') : '';
+  const hidePoster = maskShare && videoReportIn?.platformId === 'instagram';
+  const hiddenName = hidePoster ? String(videoReportIn.head?.channelName || opts.broadcasterName || '') : '';
   const titleToShow = (/** @type {unknown} */ title) => (hiddenName && title === `${hiddenName}の投稿` ? 'インスタグラマーの投稿' : String(title || ''));
   const videoChapterHtml = videoReportIn
     ? sectionVideoPageChapterHtml({
@@ -3974,7 +3975,7 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   // 配信者プロフィールカード（名前リンク＋アイコン＋LV＋プロフィール/欲しいものリスト等）。
   // 取得できた項目だけ表示。未取得なら空＝カードごと省略。
   const broadcasterProfileCardHtml = buildBroadcasterProfileMarketingCardHtml(
-    opts?.broadcasterProfile ?? null,
+    hidePoster ? null : (opts?.broadcasterProfile ?? null),
     // フォロワー数の呼び方を横の欄・KPI と同じサービスの言葉にする(YouTube=チャンネル登録者・ミクチャ=ファン・ツイキャス=サポーター)
     { platformId: view ? view.id : 'niconico', creatorNoun: creatorNounFor(view ? view.id : 'niconico', pageKind) }
   );
