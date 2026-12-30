@@ -632,6 +632,17 @@ export function normalizeVenuePickupScale(raw) {
 }
 
 /**
+ * 人が選んで覚える大きさ。1 が窓に合わせた「いつもの大きさ」。
+ * 大きい窓では、自分で文字 18px(表示の倍率 1)まで小さくできるので 1 未満も覚える。
+ * @param {unknown} raw
+ * @returns {number}
+ */
+export function normalizeVenuePickupChoice(raw) {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw >= 1 || raw <= 0) return normalizeVenuePickupScale(raw);
+  return Math.round(Math.max(1 / VENUE_PICKUP_SCALE_MAX, raw) * 10000) / 10000;
+}
+
+/**
  * ふちで決めた幅の保存値(映像に合わせた幅の何倍か)。
  * @param {unknown} raw
  * @returns {number | null} null は「文字の大きさなり」
