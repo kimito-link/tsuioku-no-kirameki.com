@@ -1,0 +1,72 @@
+{
+  "reviewedSha": "c17621dee71d2d4c07f73a17b3a39b35e429ede1",
+  "base": "cb2a573daa711e5b1598ad36972e6a8a1383b0d5",
+  "at": "2026-12-30T20:11:38Z",
+  "fixedBy": "claude",
+  "what": "ストア画像の撮影で、見本を通常の取り込みで渡し、保存と表示が合ってから撮る",
+  "why": "保存先へ直接書いていたため、保存 180 件に対して表示が 164〜167 件になることがあった",
+  "files": [
+    "scripts/lib/store-shots-check.mjs",
+    "scripts/store-shots.mjs",
+    "scripts/store-shots.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "note": "3枚目は発言の見出しだけを待ち、件数が足りないまま撮れる",
+          "file": "scripts/store-shots.mjs",
+          "severity": "medium",
+          "handled": "直した: 本人の見本と件数・文がそろうまで待つ"
+        },
+        {
+          "note": "確認が失敗すると ctx を閉じず、一時プロファイルが残る",
+          "file": "scripts/store-shots.mjs",
+          "severity": "medium",
+          "handled": "直した: useAndClose の finally で閉じる"
+        },
+        {
+          "note": "1枚目で公式コメント数とギフトpt を確認していない",
+          "file": "scripts/store-shots.mjs",
+          "severity": "medium",
+          "handled": "直した: waitForPanelDisplay で4つの表示を見る"
+        },
+        {
+          "note": "親要素が非表示でも件数の照合を通る",
+          "file": "scripts/lib/store-shots-check.mjs",
+          "severity": "medium",
+          "handled": "直した: checkVisibility で祖先まで見る"
+        },
+        {
+          "note": "会場参加者数・席・発言の見出しが非表示でも通る",
+          "file": "scripts/lib/store-shots-check.mjs",
+          "severity": "medium",
+          "handled": "直した: それぞれ見えているものだけ数える"
+        },
+        {
+          "note": "透明な親、非表示の ID・話し手でも通る",
+          "file": "scripts/lib/store-shots-check.mjs",
+          "severity": "low",
+          "handled": "直した: opacityProperty を足し、ID と話し手の要素も見る"
+        },
+        {
+          "note": "発言一覧の名前のリンクだけが非表示だと通る",
+          "file": "scripts/lib/store-shots-check.mjs",
+          "severity": "low",
+          "handled": "見送り: 製品にその状態は無く、撮った画像は使う前に目で見る"
+        },
+        {
+          "note": "横の欄の iframe 自体が透明だと通る",
+          "file": "scripts/lib/store-shots-check.mjs",
+          "severity": "low",
+          "handled": "見送り: 製品にその状態は無く、撮った画像は使う前に目で見る"
+        }
+      ]
+    }
+  ],
+  "note": "最後の判定は差し戻し。残った2件は理由を書いて見送った"
+}
