@@ -1,10 +1,155 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-const source = fs.readFileSync(new URL('./store-shots.mjs', import.meta.url), 'utf8');
+import { fileURLToPath } from 'node:url';
+import {
+  launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows,
+  assertEmptyStart, waitForVenueDisplay, captureVerified, pollCheck
+} from './lib/store-shots-check.mjs';
+
+const source = fs.readFileSync(fileURLToPath(import.meta.url).replace(/store-shots\.test\.js$/, 'store-shots.mjs'), 'utf8');
+const comments = [
+  { commentNo: '1', userId: '20000001', nickname: 'そらいろ', text: 'こんばんは！' },
+  { commentNo: '2', userId: '20000002', nickname: 'もちもち', text: 'すごい上手' }
+];
+const gifts = [
+  { userId: '20000001', nickname: 'そらいろ', itemId: 'g0', point: 500 },
+  { userId: '20000002', nickname: 'もちもち', itemId: 'g1', point: 300 }
+];
+
+function clock() {
+  let t = 0;
+  return { now: () => t, sleep: async (ms) => { t += ms; }, timeoutMs: 1500, intervalMs: 500 };
+}
+
+describe('ストア画像の保存内容の確認', () => {
+  it('コメントとギフトがそろえば順番が違っても通る', async () => {
+    await expect(waitForSavedRows('コメント', async () => [...comments].reverse(), () => comments, commentKey, clock())).resolves.toBeUndefined();
+    await expect(waitForSavedRows('ギフト', async () => gifts, () => gifts, giftKey, clock())).resolves.toBeUndefined();
+  });
+
+  it('コメントやギフトが足りないままなら失敗する', async () => {
+    await expect(waitForSavedRows('コメント', async () => comments.slice(0, 1), () => comments, commentKey, clock())).rejects.toThrow('コメントが 1 件');
+    await expect(waitForSavedRows('ギフト', async () => gifts.slice(0, 1), () => gifts, giftKey, clock())).rejects.toThrow('ギフトが 1 件');
+    await expect(waitForSavedRows('ギフト', async () => [], () => gifts, giftKey, clock())).rejects.toThrow('ギフトが 0 件');
+  });
+
+  it('余分な記録、同じ件数でも違う名前・本文・ポイントはすぐ失敗する', async () => {
+    const cases = [
+      [[...comments, comments[0]], comments, commentKey],
+      [[comments[0], { ...comments[1], nickname: '別の人' }], comments, commentKey],
+      [[comments[0], { ...comments[1], text: '別の文' }], comments, commentKey],
+      [[gifts[0], { ...gifts[1], point: 1 }], gifts, giftKey],
+      [[...gifts, gifts[0]], gifts, giftKey]
+    ];
+    for (const [actual, expected, key] of cases) {
+      let reads = 0;
+      await expect(waitForSavedRows('記録', async () => { reads++; return actual; }, () => expected, key, clock())).rejects.toThrow();
+      expect(reads).toBe(1);
+    }
+  });
+
+  it('読み出しの一時的な失敗のあと、遅れて保存されても待つ', async () => {
+    let reads = 0;
+    await waitForSavedRows('ギフト', async () => {
+      reads++;
+      if (reads === 1) throw new Error('一時的な失敗');
+      return reads === 2 ? gifts.slice(0, 1) : gifts;
+    }, () => gifts, giftKey, clock());
+    expect(reads).toBe(3);
+    await expect(pollCheck(async () => { throw new Error('読めない'); }, clock())).rejects.toThrow('読めない');
+  });
+
+  it('開始前に記録があれば失敗する', () => {
+    expect(() => assertEmptyStart([], [])).not.toThrow();
+    expect(() => assertEmptyStart(comments, [])).toThrow();
+    expect(() => assertEmptyStart([], gifts)).toThrow();
+  });
+
+  it('起動するたびに空の別プロファイルを使い、閉じたら消す', async () => {
+    const profiles = [];
+    const chromium = {
+      launchPersistentContext: async (profile) => {
+        expect(fs.readdirSync(profile)).toEqual([]);
+        profiles.push(profile);
+        fs.writeFileSync(profile + '/previous', '1');
+        return { close: async () => {} };
+      }
+    };
+    const a = await launchFreshScreenshotContext(chromium, {});
+    const b = await launchFreshScreenshotContext(chromium, {});
+    expect(profiles[0]).not.toBe(profiles[1]);
+    await a.close();
+    await b.close();
+    for (const p of profiles) expect(fs.existsSync(p)).toBe(false);
+    await expect(launchFreshScreenshotContext({
+      launchPersistentContext: async (profile) => { profiles.push(profile); throw new Error('起動失敗'); }
+    }, {})).rejects.toThrow('起動失敗');
+    expect(fs.existsSync(profiles[2])).toBe(false);
+  });
+});
+
+function drawVenue({ records = '2', official = '2', giftPts = '800', seats = 2, pickup = 'すごい上手' } = {}) {
+  const seatHtml = comments.slice(0, seats).map((c) =>
+    '<div class="nlsb-seat"><span class="nl-story-userlane-meta__id">' + c.userId + '</span></div>').join('');
+  const stat = (k, v) => '<span data-stat="' + k + '"><span class="nlsb-stat__val">' + v + '</span></span>';
+  document.body.innerHTML = '<div id="nlsb-venue-root"><div class="nlsb-title">会場参加者 2人</div>' +
+    stat('records', records) + stat('comments', official) + stat('giftPts', giftPts) + seatHtml +
+    '<div class="nlsb-seat nlsb-is-empty"></div><div class="nlsb-pickup__main">' +
+    '<a class="nlsb-pickup__meta">もちもち ・ ID:20000002</a><span class="nlsb-pickup__body">' + pickup + '</span></div></div>';
+}
+const expected = () => ({ comments: 2, giftPoints: 800, people: comments.map(({ userId }) => ({ userId })), pickupCandidates: comments, requirePickupText: true });
+const page = { evaluate: async (fn, arg) => fn(arg) };
+
+describe('会場の表示と撮影の順序', () => {
+  it('表示が正しいときだけ通る', async () => {
+    drawVenue();
+    await expect(waitForVenueDisplay(page, expected(), clock())).resolves.toBeUndefined();
+  });
+
+  for (const [name, change] of Object.entries({
+    記録: { records: '1' },
+    公式コメント: { official: '1' },
+    ギフトpt: { giftPts: '0' },
+    席: { seats: 1 }
+  })) {
+    it(name + 'が違えば失敗する', async () => {
+      drawVenue(change);
+      await expect(waitForVenueDisplay(page, expected(), clock())).rejects.toThrow(name);
+    });
+  }
+
+  it('表示が遅れたら待ち、名前だけの PICK UP に同じ人の文を入れる', async () => {
+    drawVenue({ seats: 1 });
+    const c = clock();
+    const sleep = c.sleep;
+    c.sleep = async (ms) => { await sleep(ms); drawVenue({ pickup: '' }); };
+    await waitForVenueDisplay(page, expected(), c, true);
+    expect(document.querySelector('.nlsb-pickup__body').textContent).toBe('すごい上手');
+  });
+
+  it('保存、表示、PICK UP の順に確かめてから撮り、どれかが失敗したら撮らない', async () => {
+    const run = async (fail = '') => {
+      const calls = [];
+      const step = (name) => async () => { calls.push(name); if (name === fail) throw new Error(name); };
+      let error = null;
+      try {
+        await captureVerified({ verifySaved: step('saved'), verifyDisplay: step('display'), prepare: step('pickup'), capture: step('capture') });
+      } catch (e) { error = e; }
+      return { calls, error };
+    };
+    expect((await run()).calls).toEqual(['saved', 'display', 'pickup', 'capture']);
+    for (const fail of ['saved', 'display', 'pickup']) {
+      const r = await run(fail);
+      expect(r.error).toBeTruthy();
+      expect(r.calls).not.toContain('capture');
+    }
+  });
+});
 
 describe("ストア画像の撮影", () => {
   it('1枚目は公式の見本数をそろえ、保存したコメントを読み込んでから撮る', () => {
-    const end = source.indexOf("await sideBySide(ctx, page, panel, '1-panel');");
+    const end = source.indexOf("sideBySide(ctx, page, panel, '1-panel')");
     const first = source.slice(source.indexOf("if (only.includes('1'))"), end);
     expect(first).not.toContain('panel.reload()');
     expect(first).toContain('await talk(page, rows.length, 20);');
@@ -16,10 +161,20 @@ describe("ストア画像の撮影", () => {
     expect(source).toContain("type: 'NLS_INTERCEPT_CHAT_ROWS'");
     expect(source).toContain("type: 'NLS_INTERCEPT_GIFT_USERS'");
     expect(source).toContain('await sendComments(page, rows);');
-    expect(source).toContain('await waitForSaved();');
+    expect(source).toContain("waitForSavedRows('保存されたギフト'");
+    expect(source.match(/launchFreshScreenshotContext\(chromium,/g)).toHaveLength(2);
+    expect(source).not.toContain('chromium.launchPersistentContext');
     expect(source).not.toMatch(/nls_comments_/);
     expect(source).not.toMatch(/nls_gift_events_/);
     expect(source).not.toContain('panelSummaryStorageKey');
+    for (const name of ['1-panel', '2-venue.png', '3-voice.png']) {
+      const at = source.indexOf(name);
+      const start = source.lastIndexOf('await captureVerified({', at);
+      expect(start, name).toBeGreaterThan(-1);
+      const block = source.slice(start, at);
+      expect(block, name).toContain('verifySaved');
+      expect(block, name).not.toContain('});\n\n');
+    }
   });
   it('レポートは撮影時だけ集計の説明を省く', () => {
     const report = source.slice(source.indexOf('async function shootReport'));
