@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "c0845ac914bffad5a638a021907ca811932234aa",
+  "base": "e5bebdd3a6d924ce22084a2504082f399b437338",
+  "at": "2026-12-30T15:13:58Z",
+  "fixedBy": "claude",
+  "what": "メディアキットとコメント記録の章も、マーケの集計と同じ配信者を本人として外す（#2441 と master を取り込んだ後の差分）",
+  "why": "章ごとに配信者の決め方が違い、集計では外した配信者がほかの章で数えられていた",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingBroadcasterSameInChapters.test.js",
+    "src/extension/marketingMissingPartsNotice.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
