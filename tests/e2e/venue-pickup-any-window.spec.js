@@ -6,6 +6,8 @@
  */
 import { test, expect } from './fixtures.js';
 // 期待値はここで計算する(直す前のコードでも、読み込みで落ちずに赤くなるように)
+import { E2E_MOCK_WATCH_URL } from './constants.js';
+import { openInlineVenue } from './venueProbe.js';
 const LINE_CHARS = 14;
 const venuePickupWindowScale = (w, h) => Math.round(Math.min(16, Math.max(1, Math.min(w / 1280, h / 720))) * 100) / 100;
 
@@ -175,4 +177,229 @@ test('PICK UP は狭い窓でもつまみで動かせ、大きい窓では A− 
   await bigger.evaluate((b) => b.click());
   await page.waitForTimeout(200);
   expect(await font()).toBeGreaterThan(smallerFont);
+});
+
+/** 同じ発言のまま窓や映像を変える検査用。 */
+const openReviewPage = async (context, size, inline = false) => {
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker', { timeout: 60_000 });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: size[0], height: size[1] });
+  if (inline) {
+    await page.goto(E2E_MOCK_WATCH_URL, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      const v = document.createElement('video');
+      v.id = 'pickup-review-video';
+      v.style.cssText = 'position:fixed;left:20px;top:20px;width:1000px;height:562px;background:#333;';
+      document.body.append(v);
+    });
+    await openInlineVenue(page);
+  } else {
+    await page.goto('chrome-extension://' + new URL(sw.url()).hostname + '/venue.html?lv=lv348888888', { waitUntil: 'domcontentloaded' });
+  }
+  await page.waitForSelector('.nlsb-pickup', { state: 'attached', timeout: 30_000 });
+  return page;
+};
+const frame = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))));
+const fixedSay = async (page, text = LONG, name = NAME) => {
+  await page.evaluate(([t, n]) => {
+    const el = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    el.removeAttribute('data-empty');
+    el.dataset.nlPickupKey = 'review-' + Math.random();
+    el.querySelector('.nlsb-pickup__meta').textContent = n;
+    el.querySelector('.nlsb-pickup__face').removeAttribute('hidden');
+    el.querySelector('.nlsb-pickup__body').textContent = t;
+    window.dispatchEvent(new Event('resize'));
+  }, [text, name]);
+  await page.waitForTimeout(200);
+};
+const geometry = (page) => page.evaluate(() => {
+  const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+  const body = /** @type {HTMLElement} */ (root.querySelector('.nlsb-pickup__body'));
+  const meta = /** @type {HTMLElement} */ (root.querySelector('.nlsb-pickup__meta'));
+  const r = root.getBoundingClientRect();
+  const m = meta.getBoundingClientRect();
+  const b = body.getBoundingClientRect();
+  const g = root.querySelector('.nlsb-pickup__grip').getBoundingClientRect();
+  const v = document.querySelector('#pickup-review-video')?.getBoundingClientRect();
+  const font = parseFloat(getComputedStyle(body).fontSize);
+  return {
+    left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height,
+    font, chars: b.width / font, tight: root.hasAttribute('data-tight'),
+    text: body.textContent, name: meta.textContent, key: root.dataset.nlPickupKey,
+    inside: r.left >= -1 && r.right <= document.documentElement.clientWidth + 1 && r.top >= -1 && r.bottom + 20 <= innerHeight + 1,
+    contentInside: b.left >= r.left - 1 && b.right <= r.right + 1 && b.bottom <= r.bottom + 1 && m.left >= r.left - 1 && m.right <= r.right + 1 && m.bottom <= r.bottom + 1,
+    cut: Math.max(root.scrollWidth - root.clientWidth, body.scrollWidth - body.clientWidth, meta.scrollWidth - meta.clientWidth),
+    gripInside: g.left >= r.left - 1 && g.right <= r.right + 1 && g.top >= r.top - 1 && g.bottom <= r.bottom + 1,
+    video: v ? { left: v.left, right: v.right, width: v.width } : null
+  };
+});
+const press = async (page, index) => {
+  await page.locator('.nlsb-pickup__size button').nth(index).evaluate((b) => /** @type {HTMLElement} */ (b).click());
+  await page.waitForTimeout(120);
+};
+
+test('PICK UP は 3840x2160 でも A−・矢印キー・ふちでいつもの大きさより小さくでき、覚えて戻せる', async ({ context }) => {
+  const page = await openReviewPage(context, [3840, 2160]);
+  await fixedSay(page, 'ありがとう！');
+  const initial = await geometry(page);
+  expect(initial.font).toBe(54);
+  await expect(page.locator('.nlsb-pickup__size button').nth(0)).toBeEnabled();
+  await press(page, 0);
+  const smaller = await geometry(page);
+  expect(smaller.font).toBeLessThan(initial.font);
+  await page.locator('.nlsb-pickup').evaluate((el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })));
+  await frame(page);
+  const arrow = await geometry(page);
+  expect(arrow.font).toBeLessThan(smaller.font);
+
+  const current = await page.locator('.nlsb-pickup').boundingBox();
+  const x = current.x + current.width - 3;
+  const y = current.y + current.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 300, y, { steps: 6 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  const dragged = await geometry(page);
+  expect(dragged.font).toBeLessThan(arrow.font);
+  expect(dragged.font).toBeGreaterThanOrEqual(18);
+  await page.waitForTimeout(200);
+  expect((await geometry(page)).font).toBeCloseTo(dragged.font, 1);
+  await expect.poll(() => page.evaluate(async () => (await chrome.storage.local.get('nls_venue_pickup_scale_v1')).nls_venue_pickup_scale_v1)).toBeLessThan(1);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.nlsb-pickup', { state: 'attached' });
+  await fixedSay(page, 'ありがとう！');
+  expect((await geometry(page)).font).toBeCloseTo(dragged.font, 0);
+  await press(page, 1);
+  expect((await geometry(page)).font).toBeGreaterThan(dragged.font);
+});
+
+test('PICK UP のいつもの幅は映像の内側に収まり、映像だけが変わっても同じ発言のまま合わせ直す', async ({ context }) => {
+  const page = await openReviewPage(context, [1920, 1080], true);
+  await fixedSay(page);
+  const key = (await geometry(page)).key;
+  for (const [vw, vh, width] of [[1920, 1080, 1000], [1920, 1080, 700], [1920, 1080, 1600], [3840, 2160, 1000], [3840, 2160, 500], [3840, 2160, 3000], [1280, 720, 1000]]) {
+    await page.setViewportSize({ width: vw, height: vh });
+    await page.evaluate(([w]) => {
+      const v = /** @type {HTMLElement} */ (document.querySelector('#pickup-review-video'));
+      v.style.left = '20px';
+      v.style.width = w + 'px';
+    }, [width]);
+    await page.waitForTimeout(250);
+    const m = await geometry(page);
+    const at = vw + 'x' + vh + ' 映像 ' + width + ' ' + JSON.stringify(m);
+    expect(m.key, at).toBe(key);
+    expect(m.width, at).toBeLessThanOrEqual(width - 24 + 1);
+    expect(m.left, at).toBeGreaterThanOrEqual(m.video.left - 1);
+    expect(m.right, at).toBeLessThanOrEqual(m.video.right + 1);
+    expect(m.inside, at).toBe(true);
+    expect(m.chars, at).toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
+    expect(m.cut, at).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('#pickup-review-video')).style.width = '700px'; });
+  await page.waitForTimeout(250);
+  await expect(page.locator('.nlsb-pickup__size button').nth(1)).toBeEnabled();
+  await press(page, 2);
+  const max = await geometry(page);
+  expect(max.width).toBeGreaterThan(700);
+  expect(max.inside).toBe(true);
+  await press(page, 2);
+  expect((await geometry(page)).width).toBeLessThanOrEqual(676 + 1);
+});
+
+test('PICK UP は低い窓・とても狭い窓でも長い名前と本文を尻尾まで収め、広げると元の大きさに戻る', async ({ context }) => {
+  const page = await openReviewPage(context, [320, 200]);
+  const name = 'とても長い名前のひとです ・ ID:123456789012345';
+  await fixedSay(page, LONG, name);
+  const key = (await geometry(page)).key;
+  for (const [width, height] of [[320, 200], [240, 400], [240, 200], [280, 600], [480, 320], [1280, 720], [320, 200]]) {
+    await page.setViewportSize({ width, height });
+    await frame(page);
+    for (const phase of ['直後', '落ち着いた後']) {
+      if (phase !== '直後') await page.waitForTimeout(200);
+      const m = await geometry(page);
+      const at = width + 'x' + height + ' ' + phase + ' ' + JSON.stringify(m);
+      expect(m.key, at).toBe(key);
+      expect(m.text, at).toBe(LONG);
+      expect(m.name, at).toBe(name);
+      expect(m.inside, at).toBe(true);
+      expect(m.contentInside, at).toBe(true);
+      expect(m.gripInside, at).toBe(true);
+      expect(m.cut, at).toBeLessThanOrEqual(1);
+      expect(m.chars, at).toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
+      expect((await measure(page)).gripOverText, at).toBe(false);
+      if (width === 1280) expect(m.font, at).toBe(18);
+    }
+  }
+  const stored = await page.evaluate(async () => (await chrome.storage.local.get('nls_venue_pickup_scale_v1')).nls_venue_pickup_scale_v1);
+  expect(stored ?? 1).toBe(1);
+});
+
+test('PICK UP はわずかに狭い窓で余白だけを足りない分だけ詰め、帯を急に広げない', async ({ context }) => {
+  const page = await openReviewPage(context, [347, 600]);
+  await fixedSay(page);
+  const before = await geometry(page);
+  await page.setViewportSize({ width: 345, height: 600 });
+  await page.waitForTimeout(200);
+  const after = await geometry(page);
+  expect(after.width).toBeLessThanOrEqual(before.width + 1);
+  expect(after.chars).toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
+  expect((await measure(page)).gripOverText).toBe(false);
+  let previous = after;
+  for (const width of [340, 330, 320, 310, 300, 290, 280]) {
+    await page.setViewportSize({ width, height: 600 });
+    await page.waitForTimeout(150);
+    const m = await geometry(page);
+    expect(m.width, width + 'px ' + JSON.stringify(m)).toBeLessThanOrEqual(previous.width + 1);
+    expect(m.chars, width + 'px').toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
+    expect(m.inside).toBe(true);
+    previous = m;
+  }
+});
+
+test('PICK UP は同じ発言のまま窓を往復しても、描く前に大きさと余白を合わせ直す', async ({ context }) => {
+  const page = await openReviewPage(context, [1280, 720]);
+  await fixedSay(page);
+  const key = (await geometry(page)).key;
+  for (const [width, height, font] of [[320, 480, 18], [1280, 720, 18], [1920, 1080, 27], [3840, 2160, 54], [480, 320, 18], [1279, 720, 18], [1280, 720, 18]]) {
+    await page.setViewportSize({ width, height });
+    await frame(page);
+    const a = await geometry(page);
+    await page.waitForTimeout(200);
+    const b = await geometry(page);
+    const at = width + 'x' + height + ' ' + JSON.stringify({ a, b });
+    expect(a.key, at).toBe(key);
+    expect(a.inside, at).toBe(true);
+    expect(b.inside, at).toBe(true);
+    expect(Math.abs(a.font - font), at).toBeLessThanOrEqual(0.6);
+    expect(Math.abs(a.font - b.font), at).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(a.width - b.width), at).toBeLessThanOrEqual(1);
+    expect(a.tight, at).toBe(b.tight);
+    if (width > 720) expect(a.tight, at).toBe(false);
+  }
+  await page.setViewportSize({ width: 480, height: 320 });
+  await frame(page);
+  for (let i = 0; i < 5; i += 1) await press(page, 1);
+  const enlarged = await geometry(page);
+  expect(enlarged.inside).toBe(true);
+  expect(enlarged.tight).toBe(false);
+  expect(enlarged.chars).toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
+});
+
+test('PICK UP はスクロールバーだけで使える幅が変わっても、同じ発言のまま倍率を合わせる', async ({ context }) => {
+  const page = await openReviewPage(context, [1920, 1080]);
+  await fixedSay(page);
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('overflow-y', 'scroll', 'important');
+    document.body.style.setProperty('min-height', '3000px', 'important');
+  });
+  await page.waitForTimeout(250);
+  const sizes = await page.evaluate(() => ({ inner: innerWidth, client: document.documentElement.clientWidth }));
+  test.skip(sizes.inner === sizes.client, 'スクロールバーが幅を取らない環境');
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await frame(page);
+  const want = 18 * venuePickupWindowScale(sizes.client, 1080);
+  expect(Math.abs((await geometry(page)).font - want)).toBeLessThanOrEqual(0.1);
 });

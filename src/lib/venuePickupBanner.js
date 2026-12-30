@@ -161,7 +161,15 @@ export const VENUE_PICKUP_CSS = `
     .nlsb-pickup__grip { position: absolute; right: 12px; top: calc(50% - 11px); }
     /* 余白を詰めたときは、つまみを右上の角へ寄せて、広がった本文に重ねない */
     html .nlsb-root .nlsb-pickup[data-tight] .nlsb-pickup__grip { top: 4px; right: 6px; }
-    html .nlsb-root .nlsb-pickup[data-tight] { max-width: calc(100vw - 8px) !important; }
+  }
+  html .nlsb-root .nlsb-pickup[data-tight] {
+    width: var(--nlsb-pickup-tight-width, min(calc(${VENUE_PICKUP_MAX_PX}px * var(--nlsb-pickup-s, 1)), calc(100vw - 32px))) !important;
+    max-width: calc(100vw - 8px) !important;
+  }
+  html .nlsb-root .nlsb-pickup[data-overflow] {
+    max-height: calc(100vh - 28px);
+    overflow-y: auto !important;
+    align-content: flex-start;
   }
   @media (width <= 720px) and (hover: none) {
     .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
@@ -649,6 +657,29 @@ export function normalizeVenuePickupChoice(raw) {
  */
 export function normalizeVenuePickupWide(raw) {
   return typeof raw === 'number' && raw > 0 && raw <= VENUE_PICKUP_SCALE_MAX ? Math.round(raw * 10000) / 10000 : null;
+}
+
+/**
+ * 足りない本文の幅だけを余白から取る。余白が下限になってから、残りの分だけ窓のすき間を本文へ回す。
+ * @param {{ lack:number, padLeft:number, padRight:number, width:number, viewportWidth:number }} o
+ */
+export function planVenuePickupTight({ lack, padLeft, padRight, width, viewportWidth }) {
+  const needed = Math.max(0, lack);
+  const pad = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.min(padLeft, Math.floor((padLeft + padRight - needed) / 2)));
+  const gained = (padLeft - pad) + (padRight - pad);
+  const remaining = Math.max(0, Math.ceil(needed - gained));
+  const extra = Math.min(remaining, VENUE_PICKUP_VW_GUTTER - 8, Math.max(0, Math.round(viewportWidth - 8 - width)));
+  return { pad, extra, width: width + extra };
+}
+
+/**
+ * 自分で大きくしていない PICK UP は、窓が大きくても本編映像の内側に収める。
+ * @param {number} width
+ * @param {{ width:number, height:number } | null | undefined} video
+ */
+export function venuePickupWithinVideo(width, video) {
+  if (!video || !(video.width >= VENUE_PICKUP_MAIN_VIDEO_MIN_PX) || !(video.height >= 120)) return width;
+  return Math.min(width, Math.floor(video.width - 24));
 }
 
 /**

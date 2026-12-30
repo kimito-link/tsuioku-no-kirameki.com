@@ -13,11 +13,13 @@ import {
   VENUE_PICKUP_SCALE_STEP,
   normalizeVenuePickupScale,
   normalizeVenuePickupChoice,
-  VENUE_PICKUP_VW_GUTTER,
   venuePickupWindowScale,
   VENUE_PICKUP_MIN_PAD_PX,
   normalizeVenuePickupWide,
   venuePickupScaledWidth,
+  venuePickupWithinVideo,
+  planVenuePickupTight,
+  VENUE_PICKUP_MAIN_VIDEO_MIN_PX,
   clampVenuePickupPx,
   venuePickupEdgeAt,
   venuePickupKeyStep,
@@ -102,8 +104,9 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     savedPos = normalizeVenuePickupSavedPos(bag?.[KEY_VENUE_PICKUP_POS]);
     relayout();
   }).catch(() => {});
-  window.addEventListener('resize', relayoutSoon);
-  window.visualViewport?.addEventListener('resize', relayoutSoon);
+  // 窓のリサイズは何回続いても、次に描く直前の1回にまとめる(遅い PC)
+  window.addEventListener('resize', placeSoon);
+  window.visualViewport?.addEventListener('resize', placeSoon);
   /** @type {Element | null} */
   let watched = null;
   const boxObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => relayoutSoon()) : null;
@@ -178,6 +181,10 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   let fittedFor = '';
   /** fit の中の relayout が place をまた呼ぶので、入れ子にしない。 */
   let fitting = false;
+  /** place() の中から fit を呼んだときは、そのあとに place() が位置を書く。 */
+  let fitFromPlace = false;
+  /** 余白を下限まで詰めても足りないとき、帯を広げる分。 */
+  let tightExtra = 0;
   /** 窓に合わせた「いつもの大きさ」の倍率(venuePickupWindowScale)。選んだ大きさ desired はこれに掛けて出す。 */
   const winScale = () => venuePickupWindowScale(document.documentElement.clientWidth, window.innerHeight);
   /** 出している大きさ(18px の何倍か)を、覚える値(いつもの大きさの何倍か)に戻す。 */
@@ -220,66 +227,98 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     maxBtn.title = atMax ? 'いつもの大きさへ戻す' : '画面いっぱいにする';
     // 窓に合わせて 18px に縮んでいても、覚えた大きさが大きいなら A− で戻せる
     smallerBtn.disabled = scale <= 1 && desired * winScale() <= 1.01 && !atMax && wide === null;
-    biggerBtn.disabled = atMax || scale < desired * winScale() - 0.01;
+    // 映像に合わせて文字を小さくしたときも、自分で大きくする操作は残す
+    const videoLimited = desired <= 1 && wide === null && scale < desired * winScale() - 0.01 && !!videoArea() && root.getBoundingClientRect().height + 48 < window.innerHeight;
+    biggerBtn.disabled = atMax || (scale < desired * winScale() - 0.01 && !videoLimited);
   };
   /** 大きさを試す。置き直しはしない(試すたびに映像や会場の箱まで測ることになる)。 */
   const trySize = (/** @type {number} */ s) => {
     applyScale(s);
     if (baseWidth) root.style.setProperty('width', `${widthNow()}px`, 'important');
   };
+  /** 本編の映像。watch() に venueBar が今の映像を渡す。なくなった映像は使わない。 */
+  const videoArea = () => {
+    if (!watched || !watched.isConnected) return null;
+    const v = watched.getBoundingClientRect();
+    return v.width >= VENUE_PICKUP_MAIN_VIDEO_MIN_PX && v.height >= 120 && v.bottom > 0 ? v : null;
+  };
+  /** 自分で大きくしたとき(A＋・最大・ふち)は、今までどおり窓いっぱいまで広げられる。 */
+  const automaticArea = () => (desired <= 1 && wide === null && !drag?.edge ? videoArea() : null);
   /**
    * 狭い窓で、折り返した本文の1行が VENUE_PICKUP_LINE_CHARS 文字ぶんに足りないとき、左右の余白を詰めて本文に回す。
-   *   狭い窓では右の余白がつまみの分まで広く、幅 320px の窓で1行 12.6 文字ぶんしかなく語の途中で折れていた。
-   *   足りない幅の半分ずつを左右から取り、下限 VENUE_PICKUP_MIN_PAD_PX まで。
+   *   足りない幅だけを左右の余白から取り、下限 VENUE_PICKUP_MIN_PAD_PX まで。
    */
   const roomForLines = () => {
     const body = /** @type {HTMLElement} */ (root.querySelector('.nlsb-pickup__body'));
     const font = parseFloat(getComputedStyle(body).fontSize);
-    const lack = font * VENUE_PICKUP_LINE_CHARS - body.offsetWidth;
+    const lack = font * VENUE_PICKUP_LINE_CHARS - body.getBoundingClientRect().width;
     if (!(lack > 0)) return;
-    const pad = parseFloat(getComputedStyle(root).paddingLeft);
-    const next = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.floor(pad - lack / 2));
-    if (next >= pad) return;
-    root.style.setProperty('--nlsb-pickup-px', `${next}px`);
+    const cs = getComputedStyle(root);
+    const plan = planVenuePickupTight({
+      lack, padLeft: parseFloat(cs.paddingLeft), padRight: parseFloat(cs.paddingRight),
+      width: root.getBoundingClientRect().width, viewportWidth: document.documentElement.clientWidth
+    });
+    tightExtra = plan.extra;
+    root.style.setProperty('--nlsb-pickup-px', `${plan.pad}px`);
+    root.style.setProperty('--nlsb-pickup-tight-width', `${plan.width}px`);
     root.setAttribute('data-tight', '');
-    if (baseWidth) root.style.setProperty('width', `${widthNow()}px`, 'important');
-    relayout();
-    // 広げてもまだ足りなければ、もう一度だけ余白を詰める
+    trySize(scale);
+    // 端数や中の並びでまだ足りなければ、余白だけをもう一度詰める
     if (!readable()) {
-      const font = parseFloat(getComputedStyle(body).fontSize);
-      const lack = font * VENUE_PICKUP_LINE_CHARS - body.offsetWidth;
-      const pad = parseFloat(getComputedStyle(root).paddingLeft);
-      const again = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.floor(pad - lack / 2));
-      if (lack > 0 && again < pad) {
-        root.style.setProperty('--nlsb-pickup-px', `${again}px`);
-        relayout();
-      }
+      const againLack = font * VENUE_PICKUP_LINE_CHARS - body.getBoundingClientRect().width;
+      const again = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.floor(plan.pad - againLack / 2));
+      if (againLack > 0 && again < plan.pad) root.style.setProperty('--nlsb-pickup-px', `${again}px`);
     }
+  };
+  /** 同じ中身・同じ窓・同じ映像幅なら測り直さない。スクロールバーで使える幅が変わったときも測り直す。 */
+  const venuePickupFitKey = () => {
+    const video = videoArea();
+    return [desired, wide, root.dataset.nlPickupKey || '', window.innerWidth, window.innerHeight,
+      document.documentElement.clientWidth, baseWidth, video ? Math.round(video.width) : 0, video ? Math.round(video.height) : 0].join('|');
   };
   /** 選んだ大きさを、窓に収まるいちばん大きいところまでで出す(実際に置いて測る)。 */
   const fit = () => {
     if (root.hasAttribute('data-empty')) return;
-    const key = `${desired}|${wide}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}|${document.documentElement.clientWidth}`;
+    const key = venuePickupFitKey();
     if (key === fittedFor) return;
     fittedFor = key;
-    // 自分で小さくした大きさを覚えていても、表示は 18px より小さくしない
+    const state = () => [scale, root.style.width, root.hasAttribute('data-tight'), root.style.getPropertyValue('--nlsb-pickup-px')].join('|');
+    const before = state();
+    // 自分で小さくした大きさを覚えていても、ふつうは 18px より小さくしない
     const target = Math.max(1, Math.min(VENUE_PICKUP_SCALE_MAX, Math.round(desired * winScale() * 100) / 100));
     root.style.removeProperty('--nlsb-pickup-px');
+    root.style.removeProperty('--nlsb-pickup-tight-width');
     root.removeAttribute('data-tight');
-    applyScale(target);
-    relayout();
+    root.removeAttribute('data-overflow');
+    tightExtra = 0;
+    trySize(target);
     if (target > 1 && !fits()) {
       let lo = 1;
       let hi = target;
-      for (let i = 0; i < 9; i += 1) {
+      for (let i = 0; i < 9 && hi - lo > 0.005; i += 1) {
         trySize((lo + hi) / 2);
         if (fits()) lo = scale; else hi = scale;
       }
-      applyScale(Math.floor(lo * 100) / 100);
-      relayout();
+      trySize(Math.floor(lo * 100) / 100);
     }
     // いつもの余白のまま窓に収まる大きさを先に決め、それでも1行が細い狭い窓だけ余白を詰める
     if (!readable()) roomForLines();
+    // とても低い窓・狭い窓で、18px でも全文が入らないときだけ一時的に小さくする(覚えた大きさは変えない)
+    if (!fits()) {
+      let lo = 0.4;
+      let hi = scale;
+      trySize(lo);
+      if (fits()) {
+        for (let i = 0; i < 9 && hi - lo > 0.005; i += 1) {
+          trySize((lo + hi) / 2);
+          if (fits()) lo = scale; else hi = scale;
+        }
+      }
+      trySize(Math.floor(lo * 100) / 100);
+      root.toggleAttribute('data-overflow', !fitsWindow());
+    }
+    // 会場全体の置き直しは、大きさが変わったとき最後に1回だけ(place の中からなら、そのあとも place が置く)
+    if (!fitFromPlace || before !== state()) relayout();
     paintButtons();
   };
   const choose = (/** @type {number} */ next, /** @type {number | null} */ nextWide = null) => {
@@ -303,11 +342,12 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   let baseWidth = 0;
   const widthNow = () => {
     // ふちで決めた幅も、文字と同じく窓に合わせた「いつもの大きさ」の何倍かで覚える
-    const w = venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide === null ? null : wide * winScale());
-    // 余白を詰めても1行が細いとても狭い窓では、窓の左右のすき間(32px)も本文に回す(8px まで)
-    if (!root.hasAttribute('data-tight') || !(w > 0)) return w;
+    const area = automaticArea();
+    const w = venuePickupWithinVideo(venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide === null ? null : wide * winScale()), area);
+    // 余白を下限まで詰めても足りないとても狭い窓だけ、足りない分だけ広げる
+    if (!root.hasAttribute('data-tight') || !(w > 0) || !(tightExtra > 0)) return w;
     const vw = document.documentElement.clientWidth;
-    return Math.max(w, Math.min(Math.round(vw - 8), Math.round(w + VENUE_PICKUP_VW_GUTTER - 8)));
+    return venuePickupWithinVideo(Math.max(w, Math.min(Math.round(vw - 8), Math.round(w + tightExtra))), area);
   };
   /** 今の幅のまま、枠の高さが height を超えない、いちばん大きい大きさ。 */
   const scaleForHeight = (/** @type {number} */ height) => {
@@ -542,6 +582,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     unclip: () => layer?.unclip(),
     /** 映像（別窓は中央の枠）の大きさが変わったら幅を計算し直す。同じ要素は一度だけ見る。 */
     watch(el) {
+      if (boxObserver && !el && watched) {
+        boxObserver.unobserve(watched);
+        watched = null;
+        return;
+      }
       if (!boxObserver || !el || el === watched) return;
       if (watched) boxObserver.unobserve(watched);
       watched = el;
@@ -556,7 +601,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     /** 置く: 動かしている間は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=会場の上端中央)。 */
     place(at) {
       if (drag) return;
-      if (!fitting) { fitting = true; try { fit(); } finally { fitting = false; } }
+      if (!fitting) { fitting = true; fitFromPlace = true; try { fit(); } finally { fitting = false; fitFromPlace = false; } }
       const L = layoutEl.getBoundingClientRect();
       const box = root.getBoundingClientRect();
       const saved = venuePickupSavedPlacement(savedPos, L, box, viewportBounds(L));
@@ -564,6 +609,18 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       const auto = at || { left: box.left + box.width / 2 - L.left, top: box.top - L.top };
       const pos = saved || (at || scale > 1 ? clampVenuePickupPx(auto.left, auto.top, L, box, viewportBounds(L)) : { left: L.width / 2, top: 20 });
       const clear = offGrip(pos, L, box);
+      // 自動位置のときは、左右の位置も映像の内側に収める
+      const area = !saved && at ? automaticArea() : null;
+      if (area && box.width <= area.width + 1) {
+        const min = Math.max(area.left, 0) - L.left + box.width / 2;
+        const max = Math.min(area.right, document.documentElement.clientWidth) - L.left - box.width / 2;
+        if (min <= max) clear.left = Math.min(max, Math.max(min, clear.left));
+      }
+      // 会場の上端が下にある低い窓でも、尻尾まで窓の内側へ上げる
+      const bottom = L.top + clear.top + box.height + 20;
+      if (bottom > window.innerHeight && box.height + 20 <= window.innerHeight) {
+        clear.top = Math.max(0, Math.floor(window.innerHeight - box.height - 20)) - L.top;
+      }
       writePos(clear.left, clear.top);
       root.toggleAttribute('data-moved', !!saved);
       if (!learned && !introShown && !root.hasAttribute('data-empty')) {
