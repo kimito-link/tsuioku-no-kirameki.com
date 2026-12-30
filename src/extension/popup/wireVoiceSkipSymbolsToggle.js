@@ -8,6 +8,7 @@
  */
 import { KEY_VOICE_SKIP_SYMBOLS } from '../../lib/voiceKeys.js';
 import { isVoiceSymbolSkipEnabled } from '../../lib/voiceReadingNormalize.js';
+import { showSavedValue } from './savedControl.js';
 
 /**
  * @param {Document|null|undefined} root
@@ -26,7 +27,5 @@ export function wireVoiceSkipSymbolsToggle(root, storage) {
     void Promise.resolve(storage.set({ [KEY_VOICE_SKIP_SYMBOLS]: box.checked === true })).catch(() => {});
   });
 
-  void Promise.resolve(storage.get(KEY_VOICE_SKIP_SYMBOLS))
-    .then((bag) => { box.checked = isVoiceSymbolSkipEnabled(bag?.[KEY_VOICE_SKIP_SYMBOLS]); })
-    .catch(() => { box.checked = true; });
+  showSavedValue(box, storage, KEY_VOICE_SKIP_SYMBOLS, (value) => { box.checked = isVoiceSymbolSkipEnabled(value); });
 }

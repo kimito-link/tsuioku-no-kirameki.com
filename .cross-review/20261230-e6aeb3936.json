@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "e6aeb3936ce3f4d642b964e985d3d32a6b87dc6f",
+  "base": "8c940876833e53e897605383827f2fa542194a35",
+  "at": "2026-12-30T17:05:26Z",
+  "fixedBy": "claude",
+  "what": "タイムシフトで開いた人の折りたたみを、並びではなく人ごとに戻す",
+  "why": "描き直しで番号順に戻していたため、並びが変わると別の人が開いていた",
+  "files": [
+    "src/extension/nico-timeshift-surface.js",
+    "src/extension/nico-timeshift-surface.test.js",
+    "tests/e2e/nico-timeshift-parity.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

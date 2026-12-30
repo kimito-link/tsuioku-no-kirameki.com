@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "fdce57474052c10ac139b6369014331c86b8c626",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T09:30:00Z",
+  "fixedBy": "grok",
+  "what": "fix(license): 署名の形が崩れた証明書を bad_signature にし、確かめられない扱いで通さない",
+  "why": "追憶の申請前点検(TNKC-155) 同意・契約・権限",
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "承認・指摘なし",
+      "findings": []
+    }
+  ],
+  "note": "Muse のレビュー(2026-12-30 18:30 JST 台、box の muse/m1830/out)の結果をそのまま記録し、各指摘を実コードで確かめた結果を handled に書いた",
+  "files": [
+    "src/lib/supporterLicense.js",
+    "src/lib/supporterLicenseBadSignature.test.js"
+  ]
+}

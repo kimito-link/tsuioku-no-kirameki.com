@@ -222,17 +222,18 @@ export function broadcasterFollowerNoun(platformId) {
 /**
  * マーケ分析（ダークテーマ）用の配信者プロフィールカード。
  * @param {BroadcasterProfileModel|null|undefined} model
- * @param {{ platformId?: unknown }} [opts] platformId を渡すと、フォロワー数の呼び方をそのサービスの言葉にする
+ * @param {{ platformId?: unknown, creatorNoun?: string }} [opts] platformId を渡すと、フォロワー数の呼び方をそのサービスの言葉にする
  * @returns {string}
  */
 export function buildBroadcasterProfileMarketingCardHtml(model, opts = {}) {
   if (!model) return '';
   const m = model;
+  const noun = opts?.creatorNoun || '配信者';
   const followerNoun = broadcasterFollowerNoun(opts?.platformId);
   const href = profileHref(m);
   const avatar = m.avatarUrl
     ? `<img class="mkt-bcaster__avatar" src="${escapeAttr(m.avatarUrl)}" alt="" width="56" height="56" loading="lazy" decoding="async" referrerpolicy="no-referrer" ${faceOnErrorAttr(m.avatarUrl, m.userId)}>`
-    : '<span class="mkt-bcaster__avatar mkt-bcaster__avatar--empty" aria-hidden="true">配</span>';
+    : '<span class="mkt-bcaster__avatar mkt-bcaster__avatar--empty" aria-hidden="true">${escapeHtml(noun.slice(0, 1))}</span>';
 
   /** @type {string[]} */
   const chips = [];
@@ -284,8 +285,8 @@ export function buildBroadcasterProfileMarketingCardHtml(model, opts = {}) {
     ? `<div class="mkt-bcaster__bio">${linkifyBioHtml(m.description, 'mkt-bcaster__bio-link')}</div>`
     : '';
 
-  return `<section class="mkt-section mkt-section--bcaster" aria-label="配信者プロフィール">
-<h2>配信者プロフィール</h2>
+  return `<section class="mkt-section mkt-section--bcaster" aria-label="${escapeAttr(noun)}プロフィール">
+<h2>${escapeHtml(noun)}プロフィール</h2>
 <div class="mkt-bcaster">
 ${avatar}
 <div class="mkt-bcaster__body">

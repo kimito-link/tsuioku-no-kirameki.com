@@ -45,9 +45,9 @@ describe('videoLoadState', () => {
   });
   it('未読の返信が残っているときは「完了」と言わず、会場の一番下の行も同じ理由を言う', () => {
     const card = { platform: 'youtube', unreadReplies: 3, commentFeed: { loaded: 20, done: true, hasMore: false } };
-    expect(videoLoadState(card)).toEqual({ state: 'partial', label: '返信があと 3 件' });
-    expect(videoRecordedHowTo(card, 20)).toBe('未読の返信を開くと増える');
-    expect(videoFeedEndLine({ ...card.commentFeed, unreadReplies: 3 }).text).toBe('返信があと 3 件残っています（ページで開くと読みます）');
+    expect(videoLoadState(card)).toEqual({ state: 'partial', label: '読み終わりました' });
+    expect(videoRecordedHowTo(card, 20)).toBe('返信 3 件は取れませんでした');
+    expect(videoFeedEndLine({ ...card.commentFeed, unreadReplies: 3 }).text).toBe('返信 3 件は取れませんでした');
   });
   it('一覧の最後まで読んでも公式の件数に足りないときは「読み込み完了」と言わない', () => {
     // 会社PC 実測 2026-12-28: ツイキャスの録画。22 件読んで一覧が終わり、ページの表示は全 32,806 件

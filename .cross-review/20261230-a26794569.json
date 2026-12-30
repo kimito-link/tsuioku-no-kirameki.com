@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "a2679456987dec567cae382a57edcbe54b623055",
+  "base": "89c7526d4cd2566e3b47d67f2b75bed0e4b664b4",
+  "at": "2026-12-30T14:36:46Z",
+  "fixedBy": "claude",
+  "what": "レポートの e2e で、ギフト履歴を読めたときと読めなかったときの完了画面を分けて確かめる",
+  "why": "正常系の試験が公式のギフト履歴を遮断したままで、欠けの知らせが正しく出て失敗していた",
+  "files": [
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "この e2e の差分だけを渡したレビュー。本体の変更は 20261230-44e639bd1.json のレビュー。"
+}

@@ -6,6 +6,7 @@
 
 import { NATIVE_CURRENCY_UNITS } from './nativeCurrencyUnits.js';
 import { platformCapability, resolvePlatformId } from './platformMetrics.js';
+import { isMixchMoviePageKey } from '../videoWatch/vodWatchUrl.js';
 
 /** ニコ生にしか無い章。他のサービスでは計算の前に止める。 */
 const HIDE_ON_OTHERS = Object.freeze([
@@ -18,6 +19,58 @@ const HIDE_ON_OTHERS = Object.freeze([
   'mkt-interest-arrival',
   'mkt-vpos',
 ]);
+
+/** コメントが配信の時刻に並んでいるときだけ意味がある章。投稿動画・投稿のコメントは何日も何年もかけて付く。 */
+const LIVE_TIME_CHAPTERS = Object.freeze([
+  'mkt-viewer-retention', 'mkt-survival', 'mkt-quarter', 'mkt-narrative', 'mkt-timeline', 'mkt-velocity',
+  'mkt-concurrent', 'mkt-silence', 'mkt-laughter', 'mkt-sentiment', 'mkt-fatigue', 'mkt-derived',
+  'mkt-opening-five', 'mkt-waveform', 'mkt-echo', 'mkt-first-second', 'mkt-talent-peak', 'mkt-reach',
+  'mkt-atmosphere-timeline', 'mkt-kpi-time',
+]);
+
+/** 投稿には無いもの(ギフト・来場・配信ごとの比較・配信者向けの資料)の章。 */
+const NOT_ON_POST = Object.freeze([
+  'mkt-support-arrival', 'mkt-speech-reaction', 'mkt-participation-lead', 'mkt-data-summary',
+  'mkt-gift-moments', 'mkt-gift-deep', 'mkt-gift-ledger', 'mkt-supporters-gifts',
+  'mkt-supporter-chikuran', 'mkt-cross-supporter-ranking', 'mkt-new-vs-repeat', 'mkt-departed', 'mkt-attendance',
+  'mkt-keyboard', 'mkt-recent-cmp', 'mkt-growth-meter', 'mkt-weekday-heat', 'mkt-hour',
+  'mkt-event-ranking', 'mkt-streamer-moments', 'mkt-support-flow', 'mkt-platform-dedicated', 'mkt-media-kit-section',
+]);
+
+/** 自分で撮って上げた動画を出すサービス。ほかの「動画」は配信の録画なので、配信の章がそのまま使える。 */
+const UPLOAD_PLATFORMS = new Set(['youtube', 'niconico', 'tiktok']);
+
+/**
+ * レポートの元になったページの種類。章を出すか隠すかはこれだけで決める。
+ * @param {unknown} platformId
+ * @param {unknown} contentKind
+ * @param {unknown} [pageKey] 動画の鍵。ミクチャの投稿動画(mxmov:)だけ録画と区別するのに使う
+ * @returns {'live' | 'recording' | 'upload' | 'post'}
+ */
+export function reportPageKindOf(platformId, contentKind, pageKey) {
+  if (String(contentKind || '').trim() !== 'video') return 'live';
+  const id = String(platformId || '').trim() || 'niconico';
+  if (id === 'instagram') return 'post';
+  return UPLOAD_PLATFORMS.has(id) || isMixchMoviePageKey(pageKey) ? 'upload' : 'recording';
+}
+
+const HIDDEN_BY_PAGE_KIND = Object.freeze({
+  live: new Set(),
+  recording: new Set(),
+  upload: new Set(LIVE_TIME_CHAPTERS),
+  post: new Set([...LIVE_TIME_CHAPTERS, ...NOT_ON_POST]),
+});
+
+/** ページを出した人の呼び方。配信のページと配信の録画だけ「配信者」。 @param {unknown} platformId @param {string} pageKind */
+export function creatorNounFor(platformId, pageKind) {
+  if (platformId === 'instagram' && pageKind === 'post') return 'インスタグラマー';
+  return pageKind === 'upload' ? '投稿者' : '配信者';
+}
+
+/** @param {'live' | 'recording' | 'upload' | 'post'} pageKind @returns {ReadonlySet<string>} */
+export function hiddenChaptersFor(pageKind) {
+  return HIDDEN_BY_PAGE_KIND[pageKind];
+}
 
 /** @type {Readonly<Record<string, string>>} */
 const GIFT_WORD = Object.freeze({
@@ -222,7 +275,7 @@ export function awardAllDescriptionForKind(platformId, contentKind) {
   const kind = String(contentKind || '').trim();
   if (kind !== 'video' && kind !== 'live_replay') return view ? view.awardAllDescription : '';
   const giftWord = view ? String(view.giftWord || '') : '';
-  const how = !view || view.hideGift || !giftWord ? 'コメント' : `コメントや${giftWord}`;
+  const how = !view || view.hideGift || !giftWord || reportPageKindOf(platformId, contentKind) === 'post' ? 'コメント' : `コメントや${giftWord}`;
   return `この${videoPageWordFor(String(platformId || '').trim() || 'niconico')}にコメントしてくれたすべての人へ。${how}—どんな形でも、あなたの灯りが届いていました。`;
 }
 
@@ -330,4 +383,27 @@ export function platformIdFromExportRows(rows) {
     }
   }
   return best;
+}
+
+/**
+ * 「きらめきの賞」の説明とリード文。投稿と投稿動画には「前の枠」「今日の配信」が無いので、そこだけ別の文にする。
+ * @param {unknown} platformId
+ * @param {unknown} contentKind
+ * @param {unknown} [pageKey]
+ * @returns {{ descriptionByAwardId?: Record<string, string>, lead?: string }}
+ */
+export function awardTextsForPage(platformId, contentKind, pageKey) {
+  const tomoshibi = marketingViewFor(platformId) ? awardAllDescriptionForKind(platformId, contentKind) : '';
+  const pageKind = reportPageKindOf(platformId, contentKind, pageKey);
+  if (pageKind !== 'post' && pageKind !== 'upload') return tomoshibi ? { descriptionByAwardId: { tomoshibi } } : {};
+  const word = videoPageWordFor(String(platformId || '') || 'niconico');
+  return {
+    lead: `この${word}にコメントしてくれたみなさんへ。`,
+    descriptionByAwardId: {
+      tomoshibi: awardAllDescriptionForKind(platformId, contentKind),
+      kayoi: '以前の記録でもコメントしてくれていた人です。',
+      hajimari: 'このPCの記録では、はじめてコメントしてくれた人です。',
+      hikari: `この${word}で、いちばん目立っていた人です。`,
+    },
+  };
 }

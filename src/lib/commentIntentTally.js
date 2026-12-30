@@ -138,7 +138,7 @@ export function extractCtaKeywordsFromCaption(caption) {
 
   // 文頭から「欲しい方は京都」までを一語として消費しないよう、呼びかけの境目を先に区切る。
   // 依頼の言葉が無いときは文の終わりで確定する。「京都とコメント、ありがとう」のようなお礼・報告は拾わない。
-  const jaBare = /(?:^|[\s、。!?])(\p{L}{1,24})(?:と|って)コメント(?:(?:して(?:ね|ください)?|をお願いします)(?=$|[\s、。!?]|\p{Extended_Pictographic})|(?=$|[\s。!?]|\p{Extended_Pictographic}))/gu;
+  const jaBare = /(?:^|[、。!?\s])(\p{L}{1,24})(?:と|って)コメント(?:(?:して(?:ね|ください)?|をお願いします)(?=$|[、。!?\s]|\p{Extended_Pictographic})|(?=$|[。!?\s]|\p{Extended_Pictographic}))/gu;
   for (const m of text.replace(/[方人]は/g, ' ').matchAll(jaBare)) {
     if (lookupKeywordGroup(m[1].toLowerCase())) push(m[1]);
   }

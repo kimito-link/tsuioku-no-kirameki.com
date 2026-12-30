@@ -441,6 +441,15 @@ async function insertIntoSlateAsync(el, want, nap, waitMs) {
  */
 
 /**
+ * Instagram などで、押す前に止めたときに追憶が contenteditable へ書いた文を消す。
+ * @param {HTMLElement} el
+ * @param {(ms: number) => Promise<unknown>} sleep
+ */
+export async function clearChatEditableAsync(el, sleep) {
+  await clearEditableAsync(el, sleep, 30);
+}
+
+/**
  * 公式の欄へ文字を入れ、欄が文と同じになったのを確かめてから返す。
  *   入れ方は execCommand → paste → beforeinput の順(Slate の欄は beforeinput → paste だけ)。1つ試すごとに waitMs まで反映を待つ(Lexical は非同期)。
  *   文が重なって入ったら消え切るのを待ってから次へ。最後まで同じにならなければ value-not-set(欄は空に戻す)。

@@ -8,14 +8,12 @@ import { createVoicePersonSelect } from './voicePersonSelect.js';
  *   venueBar.js は行数の上限があるので、見た目(CSS)と押したときの処理はここに置く。
  */
 import {
-  KEY_VOICE_PERSON_MODES,
-  setVoicePersonMode,
   voicePersonModeControlHtml,
   voicePersonModeForItem,
   voicePersonModeMap
 } from '../lib/voicePersonMode.js';
 import { escapeHtml } from '../lib/htmlText.js';
-import { safeStorageLocalGet, safeStorageLocalSet } from '../lib/safeStorageLocal.js';
+import { saveVoicePersonMode, showVoicePersonSaveFailed } from './voicePersonSave.js';
 
 export const VENUE_VOICE_PERSON_CSS = `
   /* 2026-12-05 聞き分け: 発言パネルの「この人の読み上げ ふつう/読まない/先に読む」。 */
@@ -47,8 +45,8 @@ export const VENUE_VOICE_PERSON_CSS = `
  * @param {{
  *   panel: HTMLElement,
  *   getPlayer: () => any,
- *   storageGet: (key: string) => Promise<Record<string, unknown>|null|undefined>,
- *   storageSet: (items: Record<string, unknown>) => Promise<unknown>,
+ *   storageGet?: (key: string) => Promise<Record<string, unknown>|null|undefined>,
+ *   storageSet?: (items: Record<string, unknown>) => Promise<unknown>,
  *   voiceSelectDeps?: Parameters<typeof createVoicePersonSelect>[1],
  *   escapeHtml: (s: string) => string
  * }} deps
@@ -76,14 +74,12 @@ export function wireVenueVoicePerson(deps) {
     e.preventDefault();
     const mode = String(btn.getAttribute('data-voice-person-mode') || 'normal');
     const target = { userId: who.uid, name: who.name };
-    void Promise.resolve(deps.storageGet(KEY_VOICE_PERSON_MODES)).then((bag) => {
-      const next = setVoicePersonMode(bag?.[KEY_VOICE_PERSON_MODES], target, mode);
+    void saveVoicePersonMode(target, mode, deps).then((next) => {
       if (!next.key) return;
       try { const p = deps.getPlayer(); if (p) p.personModes = voicePersonModeMap(next.value); } catch { /* 読み上げが無くても保存はする */ }
       const box = deps.panel.querySelector('.nlsb-voice-person');
       if (box) box.outerHTML = html();
-      if (next.changed) void Promise.resolve(deps.storageSet({ [KEY_VOICE_PERSON_MODES]: next.value })).catch(() => {});
-    }).catch(() => {});
+    }).catch(() => showVoicePersonSaveFailed(deps.panel.querySelector('.nlsb-voice-person')));
   });
   return {
     setWho: (uid, name) => { who = { uid: String(uid || '').trim(), name: String(name || '').trim() }; },
@@ -105,7 +101,7 @@ const wiredPanels = new WeakMap();
 export function venueVoicePersonHtml(panel, uid, name, getPlayer) {
   let w = wiredPanels.get(panel);
   if (!w) {
-    w = wireVenueVoicePerson({ panel, getPlayer, storageGet: safeStorageLocalGet, storageSet: safeStorageLocalSet, escapeHtml });
+    w = wireVenueVoicePerson({ panel, getPlayer, escapeHtml });
     wiredPanels.set(panel, w);
     // 見た目は会場の CSS と同じ場所(影の中なら影の中・無ければ head)に1回だけ足す(venueBar.js の行数を増やさない)。
     try {

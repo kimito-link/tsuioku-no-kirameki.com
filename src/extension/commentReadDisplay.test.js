@@ -24,7 +24,8 @@ beforeAll(async () => {
   // 窓の起動と定期実行だけテスト側から操作し、本番の読み・描画を使う。
   const contents = source('./comeview-entry.js').replace('void main();', `
     _liveId = '${lv}';
-    export { requestFullRefresh, showUserDetail, timerTick };
+    export { requestFullRefresh, showUserDetail, showNgPanel, timerTick, processHotSnapshots, flushDeferredHotSnapshots, pollHotSnapshots, switchToLiveId };
+    export const setPaused = (v) => { _paused = v; };
   `);
   const out = await build({
     stdin: { contents, resolveDir: dirname(fileURLToPath(import.meta.url)) },
@@ -169,4 +170,121 @@ it.each(['直近分の取得失敗', '記録の一部欠落'])('会場は%sを�
   vi.stubGlobal('chrome', { storage: { local: { get } } });
   const state = await readSpeech(lv);
   expect(speechEmptyMessage('🎁10', state)).toContain('読み込み');
+});
+
+const other = { liveId: 'lv350000002', userId: '456', text: '次の配信の発言', commentNo: '1', capturedAt: 1750000100000 };
+const list = () => document.getElementById('cvList').textContent;
+
+it('コメビュは一時停止中に保留した前の配信の新着を、切り替えた配信へ足さない', async () => {
+  const cv = setup(async () => ({ [main]: [row], [commentsStorageKey(other.liveId)]: [other] }));
+  await cv.requestFullRefresh();
+  cv.setPaused(true);
+  cv.processHotSnapshots([row, { ...row, text: '前の配信の保留', commentNo: '2', capturedAt: row.capturedAt + 1000 }], []);
+  await cv.switchToLiveId(other.liveId);
+  cv.setPaused(false);
+  await cv.flushDeferredHotSnapshots();
+  expect(list()).toContain(other.text);
+  expect(list()).not.toContain('前の配信の保留');
+  expect(count()).toBe('1 件');
+});
+
+it('コメビュは切り替え前に始めた定期の読み取りが遅れて届いても、前の配信の行を足さない', async () => {
+  let release;
+  let hold = false;
+  const late = { ...row, text: '遅れて届いた前の配信', commentNo: '2', capturedAt: row.capturedAt + 1000 };
+  const cv = setup(async (keys) => {
+    if (hold && [].concat(keys).includes(tail)) return new Promise((r) => { release = () => r({ [tail]: [late] }); });
+    return { [main]: [row], [commentsStorageKey(other.liveId)]: [other] };
+  });
+  await cv.requestFullRefresh();
+  hold = true;
+  const polling = cv.pollHotSnapshots();
+  await cv.switchToLiveId(other.liveId);
+  release();
+  await polling;
+  expect(list()).toContain(other.text);
+  expect(list()).not.toContain(late.text);
+});
+
+it.each(['別の人の詳細', '非表示にした人'])('コメビュの個人詳細は読み取り中に%sを開くと、前の人の発言を足さない', async (next) => {
+  const second = { ...row, userId: '456', text: '2人目の発言', commentNo: '2' };
+  let release;
+  let hold = true;
+  const cv = setup(async (keys) => {
+    if (hold && [].concat(keys).includes(main)) return new Promise((r) => { release = () => r({ [main]: [row, second] }); });
+    return { [main]: [row, second] };
+  });
+  const first = cv.showUserDetail(row);
+  await vi.advanceTimersByTimeAsync(100);
+  hold = false;
+  if (next === '別の人の詳細') await cv.showUserDetail(second);
+  else cv.showNgPanel();
+  const before = panel();
+  release();
+  await first;
+  expect(panel()).toBe(before);
+  expect(panel()).not.toContain(row.text);
+});
+
+it('コメビュは過去の行を読んでいるとき、全体の読み直しで行が増えても読んでいる行を動かさない', async () => {
+  const at = (n) => ({ ...row, commentNo: String(n), text: `${n}番`, capturedAt: row.capturedAt + n * 1000 });
+  const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => at(from + i));
+  let rows = range(11, 50);
+  const cv = setup(async () => ({ [main]: rows, [tail]: rows }));
+  // 1 行 20px、窓 100px の一覧として測る
+  const list = document.getElementById('cvList');
+  const lines = () => [...list.querySelectorAll('.nl-tl-row')];
+  Object.defineProperty(list, 'clientHeight', { get: () => 100 });
+  Object.defineProperty(list, 'scrollHeight', { get: () => lines().length * 20 });
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    const i = lines().indexOf(this);
+    const top = i < 0 ? 0 : i * 20 - list.scrollTop;
+    return /** @type {DOMRect} */ ({ top, bottom: top + (i < 0 ? 100 : 20) });
+  });
+  const reading = () => {
+    const el = lines().find((x) => x.getBoundingClientRect().bottom > 0);
+    return [el.textContent.match(/\d+番/)[0], el.getBoundingClientRect().top];
+  };
+  await cv.requestFullRefresh(true);
+  list.scrollTop = 205;
+  expect(reading()).toEqual(['21番', -5]);
+
+  rows = range(11, 55); // 末尾に 5 件
+  await cv.requestFullRefresh();
+  expect(lines()).toHaveLength(45);
+  expect(reading()).toEqual(['21番', -5]);
+
+  rows = range(8, 57); // 前に 3 件、末尾に 2 件(一覧の作り直し)
+  await cv.requestFullRefresh();
+  expect(lines()).toHaveLength(50);
+  expect(reading()).toEqual(['21番', -5]);
+  rect.mockRestore();
+});
+
+it('コメビュは一時停止中の読み直しで一覧を動かさず、読んでいる途中で止めたときも新着を出さない', async () => {
+  let rows = [row];
+  let afterRead = () => {};
+  const cv = setup(async () => {
+    const bag = { [main]: rows, [tail]: rows };
+    afterRead();
+    return bag;
+  });
+  const shown = () => document.querySelectorAll('#cvList .nl-tl-row').length;
+  await cv.requestFullRefresh(true);
+  expect(shown()).toBe(1);
+
+  rows = [row, { ...row, commentNo: '2', text: '止めている間の発言', capturedAt: row.capturedAt + 1000 }];
+  cv.setPaused(true);
+  await cv.requestFullRefresh();
+  expect(shown()).toBe(1);
+
+  cv.setPaused(false);
+  afterRead = () => cv.setPaused(true); // 読み始めたあとに止める
+  await cv.requestFullRefresh();
+  expect(shown()).toBe(1);
+
+  afterRead = () => {};
+  cv.setPaused(false);
+  await cv.requestFullRefresh();
+  expect(shown()).toBe(2);
 });

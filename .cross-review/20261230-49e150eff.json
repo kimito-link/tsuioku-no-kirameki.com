@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "49e150eff6c789fdeb477964282525cf7fdf30be",
+  "base": "17391e38e564ff8e40753a7d53f19f2e9353c462",
+  "at": "2026-12-30T16:34:08Z",
+  "fixedBy": "claude",
+  "what": "一時停止中に頼まれた読み直しは再開まで待ち、読んでいる途中で止めたときも描かない",
+  "why": "停止の印を見ない読み直しがあり、60 秒を過ぎてタブに戻ると新着が出ていた",
+  "files": [
+    "src/extension/comeview-entry.js",
+    "src/extension/commentReadDisplay.test.js",
+    "tests/e2e/comeview-follow-live.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
