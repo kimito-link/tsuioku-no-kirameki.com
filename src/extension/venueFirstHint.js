@@ -104,6 +104,18 @@ async function showHint(toggle, storage, win, page) {
   toggle.addEventListener('click', remove, { once: true });
 
   const showRecording = async () => {
+    // 別のサービスの横の欄で始めたときは、この側の記録は OFF のまま。「記録しています」とは言わない(見た印も付けない)
+    let now;
+    try {
+      now = await storage.get([KEY_RECORDING_ENABLED]);
+    } catch {
+      box.remove();
+      return;
+    }
+    if (!now || now[KEY_RECORDING_ENABLED] === false) {
+      box.remove();
+      return;
+    }
     const title = doc.createElement('b');
     title.textContent = VENUE_FIRST_HINT_TITLE;
     const body = doc.createElement('span');
@@ -117,7 +129,7 @@ async function showHint(toggle, storage, win, page) {
   if (pending) {
     content.className = 'nlsb-consent';
     close.addEventListener('click', () => { remove(); void storage.set({ [KEY_CONSENT_HINT_CLOSED]: true }); });
-    // 同意したら、その場で「記録しています」に替える(横の欄や会場で同意したときも)
+    // 同意したら、この側の記録が ON のときだけ、その場で「記録しています」に替える
     await mountRecordingConsent(content, { storage: { local: storage, onChanged: globalThis.chrome.storage.onChanged }, onAgreed: () => { void showRecording(); } });
   } else {
     close.addEventListener('click', remove);

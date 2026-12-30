@@ -18,14 +18,14 @@ function setup(bag = {}) {
 const recording = (bag) => RECORDING_KEYS.map((k) => bag[k]);
 
 describe('同意の処理と、利用者の最後の操作', () => {
-  it('同意したあと片方だけ OFF にしたら、もう一方は ON のまま', async () => {
+  it('スイッチで同意して、そのスイッチを OFF にしたら、両方 OFF', async () => {
     const s = setup();
     await s.owner.begin();
     await s.flip(RECORDING_KEYS[0], true);
     await s.deliverAll();
     await s.flip(RECORDING_KEYS[0], false);
     await s.deliverAll();
-    expect(recording(s.bag)).toEqual([false, true]);
+    expect(recording(s.bag)).toEqual([false, false]);
   });
 
   it('「同意して始める」のあとは、片方だけ OFF にしてももう一方は ON のまま', async () => {

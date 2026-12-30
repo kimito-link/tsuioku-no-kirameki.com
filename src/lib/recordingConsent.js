@@ -56,7 +56,8 @@ export async function recordingConsentAgreeItems(get) {
 
 /**
  * 横の欄の記録スイッチを動かしたときに書く中身。
- *   同意待ちのときに ON にしたら、それも同意。同意済みと両方のスイッチ ON を同じ1回の書き込みにする。
+ *   同意待ちのときに ON にしたら、それも同意。同意済みと、動かした側だけの ON を同じ1回の書き込みにする。
+ *   触っていない側は OFF のまま(「同意して始める」ボタンのときだけ両方 ON)。
  *   読めなかったときは、スイッチだけを書く(同意済みにはしない)。
  * @param {(keys: string[]) => Promise<Record<string, unknown>>} get
  * @param {string} key 動かしたスイッチの保存キー
@@ -68,7 +69,7 @@ export async function recordingSwitchItems(get, key, next) {
   try {
     const bag = await get([KEY_RECORDING_CONSENT]);
     if (bag && typeof bag === 'object' && bag[KEY_RECORDING_CONSENT] === 'pending') {
-      return { [KEY_RECORDING_CONSENT]: 'agreed', ...Object.fromEntries(RECORDING_KEYS.map((k) => [k, true])) };
+      return { [KEY_RECORDING_CONSENT]: 'agreed', [key]: true };
     }
   } catch {
     /* 読めなければスイッチだけ */

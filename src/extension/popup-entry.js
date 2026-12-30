@@ -20065,7 +20065,7 @@ async function initPopup() {
   toggle?.addEventListener('change', async () => {
     const next = toggle.checked;
     try {
-      // 同意待ちのときに ON にしたら、同意済みと両方のスイッチ ON を同じ1回で書く(lib/recordingConsent.js)
+      // 同意待ちのときに ON にしたら、同意済みとこの側のスイッチ ON を同じ1回で書く(lib/recordingConsent.js)
       const ok = await storageSetSafe(await recordingSwitchItems((keys) => chrome.storage.local.get(keys), KEY_RECORDING, next));
       if (!ok) {
         toggle.checked = !next;

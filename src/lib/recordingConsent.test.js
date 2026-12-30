@@ -28,13 +28,48 @@ describe('記録の同意', () => {
     expect(recording(bag)).toEqual([true, true]);
   });
 
-  it('同意の代わりに横の欄のスイッチを ON にしても、同意として両方始まる', async () => {
+  it('同意の代わりに横の欄のスイッチを ON にしたら、同意として触った側だけ始まる', async () => {
     const { bag, owner, flip } = setup();
     await owner.begin();
     await flip(RECORDING_KEYS[1], true);
     expect(bag[K]).toBe('agreed');
+    expect(recording(bag)).toEqual([false, true]);
+  });
+  it('同意待ちで A を ON にしたら B は OFF のまま。A を OFF に戻すと両方 OFF', async () => {
+    const { bag, owner, flip } = setup();
+    await owner.begin();
+    await flip(RECORDING_KEYS[0], true);
+    expect(recording(bag)).toEqual([true, false]);
+    await flip(RECORDING_KEYS[0], false);
+    expect(recording(bag)).toEqual([false, false]);
+  });
+  it('片方のスイッチで同意したあと、もう片方を ON にすれば再確認なしで始まる', async () => {
+    const { bag, owner, flip } = setup();
+    await owner.begin();
+    await flip(RECORDING_KEYS[0], true);
+    await flip(RECORDING_KEYS[1], true);
+    expect(bag[K]).toBe('agreed');
     expect(recording(bag)).toEqual([true, true]);
   });
+  it('同意ボタンでは両方 ON', async () => {
+    expect(await recordingConsentAgreeItems(async () => ({ [K]: 'pending' }))).toEqual({ [K]: 'agreed', [RECORDING_KEYS[0]]: true, [RECORDING_KEYS[1]]: true });
+  });
+  for (const initial of [{}, { a: false, b: false }, { a: true, b: false }, { a: false, b: true }, { a: true, b: true }]) {
+    it('すでに同意済みの人の設定は、触っていない側も変えない ' + JSON.stringify(initial), async () => {
+      const [A, B] = RECORDING_KEYS;
+      const init = { [K]: 'agreed' };
+      if ('a' in initial) { init[A] = initial.a; init[B] = initial.b; }
+      const { bag, owner, flip, pressAgree } = setup({ ...init });
+      await owner.noticeOnUpdate();
+      await pressAgree();
+      expect(bag).toEqual(init);
+      expect(await recordingSwitchItems(async () => ({ ...bag }), A, true)).toEqual({ [A]: true });
+      await flip(A, true);
+      expect(bag[B]).toEqual(init[B]);
+      await flip(A, false);
+      expect(bag[B]).toEqual(init[B]);
+    });
+  }
 
   it('更新した人の記録の設定は変えず、知らせは一度だけ', async () => {
     const { bag, owner, pressAgree } = setup({ [RECORDING_KEYS[0]]: false });

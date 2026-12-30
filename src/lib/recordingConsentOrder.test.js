@@ -76,11 +76,7 @@ function expected(ops) {
       const key = o.endsWith('A') ? A : B;
       const on = o.startsWith('on');
       state[key] = on;
-      if (on && consent === 'pending') {
-        consent = 'agreed';
-        state[A] = true;
-        state[B] = true;
-      }
+      if (on && consent === 'pending') consent = 'agreed'; // 触った側だけ ON
     }
   }
   return [state[A], state[B]];
@@ -118,7 +114,7 @@ describe('スイッチ操作の順番を総当たり', () => {
 });
 
 describe('読み書きの遅れと失敗', () => {
-  it('同意の知らせの読み直し中に OFF → ON なら、最後が ON なので両方始まる', async () => {
+  it('知らせが届く前に OFF → ON なら、最後が ON の側だけ始まる', async () => {
     const s = setup();
     await s.owner.begin();
     await s.deliverAll();
@@ -126,7 +122,7 @@ describe('読み書きの遅れと失敗', () => {
     await s.flip(A, false);
     await s.flip(A, true);
     await s.deliverAll();
-    expect(rec(s.bag)).toEqual([true, true]);
+    expect(rec(s.bag)).toEqual([true, false]);
   });
 
   it('両スイッチ ON で同意したあと、片方だけ OFF なら、もう片方は ON のまま', async () => {

@@ -12,20 +12,20 @@ function setup(bag = {}) {
 const recording = (bag) => RECORDING_KEYS.map((k) => bag[k]);
 
 describe('同意待ちのスイッチ操作', () => {
-  it('ON にしたあと OFF へ戻したら、そのスイッチは OFF。同意は ON を押した時点で済んでいる', async () => {
+  it('同意前に A を ON → OFF にしたら、両方 OFF のまま。同意は ON を押した時点で済んでいる', async () => {
     const { bag, owner, flip } = setup();
     await owner.begin();
     await flip(RECORDING_KEYS[0], true);
     await flip(RECORDING_KEYS[0], false);
     expect(bag[K]).toBe('agreed');
-    expect(recording(bag)).toEqual([false, true]);
+    expect(recording(bag)).toEqual([false, false]);
   });
 
-  it('ON にしたままなら、今までどおり同意として両方始まる', async () => {
+  it('スイッチを ON にしたままなら、同意として触った側だけ始まる', async () => {
     const { bag, owner, flip } = setup();
     await owner.begin();
     await flip(RECORDING_KEYS[1], true);
     expect(bag[K]).toBe('agreed');
-    expect(recording(bag)).toEqual([true, true]);
+    expect(recording(bag)).toEqual([false, true]);
   });
 });

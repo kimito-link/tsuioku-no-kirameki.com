@@ -27,17 +27,17 @@ describe('同意の知らせでは、裏方はスイッチを書き直さない'
     let owner = createRecordingConsentOwner(s.storage);
     await owner.begin();
     s.queued.length = 0;
-    // スイッチ A を ON。スイッチを動かした場所が、同意済みと両方のスイッチ ON を同じ1回で書く
+    // スイッチ A を ON。スイッチを動かした場所が、同意済みと A の ON を同じ1回で書く
     await s.storage.set(await recordingSwitchItems(s.storage.get, A, true));
     expect(s.bag[K]).toBe('agreed');
-    expect(rec(s.bag)).toEqual([true, true]);
+    expect(rec(s.bag)).toEqual([true, false]);
     // 利用者が A を OFF に戻す
     await s.storage.set(await recordingSwitchItems(s.storage.get, A, false));
     // 知らせが届く前に裏方が再起動し、たまっていた知らせを処理する
     owner = createRecordingConsentOwner(s.storage);
     while (s.queued.length) await owner.onChanged(s.queued.shift());
-    // OFF にした A は書き戻されない。B は同意したときに始まったまま
-    expect(rec(s.bag)).toEqual([false, true]);
+    // OFF にした A も、触っていない B も、書き戻されない
+    expect(rec(s.bag)).toEqual([false, false]);
   });
 
   it('同意済みの知らせを受けても、裏方はスイッチを書かない', async () => {

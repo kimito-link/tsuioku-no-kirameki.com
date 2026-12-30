@@ -249,6 +249,15 @@ function isolateStorageArea(area) {
     for (const [k, v] of Object.entries(items || {})) out[ytMergedStorageKey(k)] = v;
     return settle(attempt(() => set(out)), cb);
   };
+  // 「同意して始める」ボタン専用。ニコ生側も始めるため、同意済みと両方のスイッチを本来のキーへ1回で書く。
+  // あとから set が包み直されても残るよう、保存場所そのものに付ける
+  Object.defineProperty(area, Symbol.for('nls.agreeRecordingBoth'), {
+    configurable: true,
+    value: () => settle(
+      attempt(() => set({ [KEY_RECORDING_CONSENT]: 'agreed', nls_recording_enabled: true, 'ytm:nls_recording_enabled': true })),
+      undefined
+    )
+  });
   if (remove) {
     area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(attempt(() => remove(mapGetKeys(keys))), cb);
   }

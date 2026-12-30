@@ -27,7 +27,7 @@ describe('同意待ちのスイッチ操作(レビューの続き)', () => {
     await s.deliverAll();
     await s.flip(RECORDING_KEYS[0], true);
     expect(s.bag[K]).toBe('agreed');
-    expect(recording(s.bag)).toEqual([true, true]);
+    expect(recording(s.bag)).toEqual([true, false]);
     await s.flip(RECORDING_KEYS[0], false);
     await s.flip(RECORDING_KEYS[1], false);
     await s.deliverAll();
