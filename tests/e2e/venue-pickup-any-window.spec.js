@@ -566,21 +566,21 @@ test('PICK UP は枠内スクロールのあいだ、余白詰めを外して中
   const page = await openReviewPage(context, [240, 90]);
   const name = 'とても長い名前のひとです ・ ID:123456789012345';
   await fixedSay(page, OVERFLOWING, name);
-  const state = await page.evaluate(() => {
+  // 大きさ決めは窓が落ち着いてから走る。混んだ PC では決まった待ち時間に間に合わないので、決まるまで見る
+  await expect.poll(() => page.evaluate(() => {
     const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
-    return { overflow: root.hasAttribute('data-overflow'), tight: root.hasAttribute('data-tight'), scrollH: root.scrollHeight };
-  });
-  expect(state.overflow, JSON.stringify(state)).toBe(true);
-  expect(state.tight, JSON.stringify(state)).toBe(true);
-  const withoutTight = await page.evaluate(() => {
+    return { overflow: root.hasAttribute('data-overflow'), tight: root.hasAttribute('data-tight') };
+  })).toEqual({ overflow: true, tight: true });
+  // 幅は同じまま、左右の余白だけを通常に戻すと、本文が狭くなって中身が長くなる(幅も一緒に戻すと、字体や環境で長くも短くもなる)
+  const usualPad = await page.evaluate(() => {
     const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
-    const before = root.scrollHeight;
-    root.removeAttribute('data-tight');
+    const size = () => ({ scroll: root.scrollHeight, width: root.offsetWidth });
+    const before = size();
     root.style.removeProperty('--nlsb-pickup-px');
-    root.style.removeProperty('--nlsb-pickup-tight-width');
-    return { before, after: root.scrollHeight };
+    return { before, after: size() };
   });
-  expect(withoutTight.after, JSON.stringify(withoutTight)).toBeGreaterThan(withoutTight.before);
+  expect(usualPad.after.width, JSON.stringify(usualPad)).toBe(usualPad.before.width);
+  expect(usualPad.after.scroll, JSON.stringify(usualPad)).toBeGreaterThan(usualPad.before.scroll);
 });
 
 test('PICK UP は文字が抑えられていなくても、映像で詰めた幅から A＋ で幅を1段ずつ広げる', async ({ context }) => {
