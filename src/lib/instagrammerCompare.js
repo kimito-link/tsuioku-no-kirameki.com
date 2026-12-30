@@ -23,7 +23,7 @@ export const INSTAGRAMMER_COMPARE_LIMIT = 50;
 /**
  * @typedef {{
  *   username: string, name: string, iconUrl: string, profileUrl: string, postUrl: string,
- *   followers: number | null, followersAt: number | null, followersSource: string,
+ *   followers: number | null, followersAt: number | null, followersSource: string, followersRounded: boolean,
  *   likes: number | null, comments: number | null, views: number | null,
  *   engagement: number | null, savedPosts: number, latestAt: number
  * }} InstagrammerCompareRow
@@ -125,6 +125,7 @@ export function instagrammerCompareData(wraps, opts = {}) {
       followers: f ? f.value : null,
       followersAt: f ? f.at : null,
       followersSource: f ? f.source : '',
+      followersRounded: f?.rounded === true,
       likes: latest.likes,
       comments: latest.comments,
       views: latest.views,
@@ -189,7 +190,7 @@ export function instagrammerCompareHtml(input, opts = {}) {
       : '';
     const follower = row.followers == null
       ? INSTAGRAMMER_MISSING
-      : escapeHtml(num(row.followers)) + `<br><small>${row.followersSource === 'cache' ? '端末の控え' : '記録'}: ${escapeHtml(instagrammerDateText(row.followersAt))}</small>`;
+      : escapeHtml(`${row.followersRounded ? '約' : ''}${num(row.followers)}`) + `<br><small>${row.followersSource === 'cache' ? '端末の控え' : '記録'}: ${escapeHtml(instagrammerDateText(row.followersAt))}</small>`;
     return '<tr><td>' + nameHtml + '</td><td>' + escapeHtml(masked ? '伏せています' : (row.username ? '@' + row.username : INSTAGRAMMER_MISSING))
       + '</td><td>' + follower
       + '</td><td>' + escapeHtml(String(row.savedPosts))

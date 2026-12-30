@@ -29,6 +29,16 @@ describe('インスタグラマーの比較表', () => {
     expect(html).not.toContain('配信者');
   });
 
+  it('概数のフォロワー数には「約」を付け、反応率は出さない', () => {
+    const html = instagrammerCompareHtml(instagrammerCompareRows([
+      card('igpost:PostAAA', 'alpha', 'アルファ', { likes: 10, commentTotal: 2, followers: 12000 }, 10, { broadcasterCount: { count: 12000, rounded: true } }),
+      card('igpost:PostBBB', 'beta', 'ベータ', { likes: 4, commentTotal: 1, followers: 500 }, 20),
+    ]));
+    expect(html).toContain('<td>約12,000<br>');
+    expect(html).toContain('<td>500<br>');
+    expect(html).toContain('<td>未取得</td></tr>');
+  });
+
   it('同じアカウントの投稿は1行にまとめ、最後に保存した投稿の数を使う', () => {
     const rows = instagrammerCompareRows([
       card('igpost:PostOLD', 'alpha', 'アルファ', { likes: 1, commentTotal: 1 }, 1),
