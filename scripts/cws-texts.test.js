@@ -33,6 +33,14 @@ describe('ストアに貼る文', () => {
     expect(storeHosts.filter((h) => !box.includes(h))).toEqual([]);
   });
 
+  it('外へ渡す物に、シェアと音声認識が入っている', () => {
+    for (const text of [pasteText('## 1. 単一用途の説明'), listing, privacy]) {
+      expect(text).toContain('X に投稿する');
+      expect(text).toContain('音声認識');
+      expect(text).not.toContain('押している間');
+    }
+  });
+
   it('横の欄を使うと書いてある', () => {
     expect(pasteText('### 2-7.')).toContain('chrome.sidePanel.open');
     expect(read('extension/background.js')).toContain('chrome.sidePanel.open');
@@ -60,6 +68,6 @@ describe('ストアに貼る文', () => {
   it('音声認識の説明が「ボタンを押している間」の誤記に戻らない・ストア説明に X に投稿する がある', () => {
     expect(pasteText('## 1. 単一用途の説明')).not.toContain('ボタンを押している間');
     expect(listing).toContain('X に投稿する');
-    expect(listing).toContain('投稿の文とリンク');
+    expect(listing).toContain('投稿の文と配信ページのリンク');
   });
 });
