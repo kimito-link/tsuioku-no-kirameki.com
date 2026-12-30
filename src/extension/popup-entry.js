@@ -489,7 +489,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
+import { mountRecordingConsent } from './recordingConsentUi.js'; import { recordingSwitchItems } from '../lib/recordingConsent.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { createUpdateBadge } from './updateBadge.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -20065,7 +20065,8 @@ async function initPopup() {
   toggle?.addEventListener('change', async () => {
     const next = toggle.checked;
     try {
-      const ok = await storageSetSafe({ [KEY_RECORDING]: next });
+      // 同意待ちのときに ON にしたら、同意済みと両方のスイッチ ON を同じ1回で書く(lib/recordingConsent.js)
+      const ok = await storageSetSafe(await recordingSwitchItems((keys) => chrome.storage.local.get(keys), KEY_RECORDING, next));
       if (!ok) {
         toggle.checked = !next;
         return;

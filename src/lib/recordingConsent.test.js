@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_CONSENT_TEXT, RECORDING_KEYS } from './recordingConsent.js';
+import { createRecordingConsentOwner, RECORDING_CONSENT_TEXT, RECORDING_KEYS, recordingConsentAgreeItems, recordingSwitchItems } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 /** 変化を owner へ返す、chrome.storage.local の代わり @param {Record<string, unknown>} bag */
@@ -11,32 +11,36 @@ function setup(bag = {}) {
     await owner.onChanged(changes);
   };
   owner = createRecordingConsentOwner({ get: async (keys) => Object.fromEntries(keys.filter((k) => k in bag).map((k) => [k, bag[k]])), set });
-  return { bag, owner, set };
+  const get = async (keys) => Object.fromEntries(keys.filter((k) => k in bag).map((k) => [k, bag[k]]));
+  // 画面の操作: ボタンとスイッチは、共通の関数が作った中身を1回で書く
+  const pressAgree = async () => { const items = await recordingConsentAgreeItems(get); if (items) await set(items); };
+  const flip = async (key, next) => set(await recordingSwitchItems(get, key, next));
+  return { bag, owner, set, pressAgree, flip };
 }
 const recording = (/** @type {Record<string, unknown>} */ bag) => RECORDING_KEYS.map((k) => bag[k]);
 
 describe('記録の同意', () => {
   it('入れた直後は両方の記録が止まり、同意すると両方始まる', async () => {
-    const { bag, owner, set } = setup();
+    const { bag, owner, pressAgree } = setup();
     await owner.begin();
     expect(recording(bag)).toEqual([false, false]);
-    await set({ [K]: 'agreed' });
+    await pressAgree();
     expect(recording(bag)).toEqual([true, true]);
   });
 
   it('同意の代わりに横の欄のスイッチを ON にしても、同意として両方始まる', async () => {
-    const { bag, owner, set } = setup();
+    const { bag, owner, flip } = setup();
     await owner.begin();
-    await set({ [RECORDING_KEYS[1]]: true });
+    await flip(RECORDING_KEYS[1], true);
     expect(bag[K]).toBe('agreed');
     expect(recording(bag)).toEqual([true, true]);
   });
 
   it('更新した人の記録の設定は変えず、知らせは一度だけ', async () => {
-    const { bag, owner, set } = setup({ [RECORDING_KEYS[0]]: false });
+    const { bag, owner, pressAgree } = setup({ [RECORDING_KEYS[0]]: false });
     await owner.noticeOnUpdate();
     expect(bag[K]).toBe('notice');
-    await set({ [K]: 'agreed' });
+    await pressAgree();
     await owner.noticeOnUpdate();
     expect(bag[K]).toBe('agreed');
     expect(recording(bag)).toEqual([false, undefined]);
