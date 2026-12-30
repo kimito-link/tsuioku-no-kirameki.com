@@ -1,0 +1,24 @@
+{
+  "reviewedSha": "9139d0aca449bc55e58a3da36757c256723427c4",
+  "base": "fc256a34fa482a95a705635ec856ce57278e67b4",
+  "at": "2026-12-30T14:48:43Z",
+  "fixedBy": "claude",
+  "what": "人ごとの読み上げ設定は、読めなかったときに書かず、保存できなかったことを出す",
+  "why": "読み取りの失敗を空とみなして全員分の表を書き戻し、他の人の設定が消えていた",
+  "files": [
+    "src/extension/comeview-entry.js",
+    "src/extension/venueVoicePerson.js",
+    "src/extension/venueVoicePerson.test.js",
+    "src/lib/voicePersonSave.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
