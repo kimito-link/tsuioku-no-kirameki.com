@@ -610,6 +610,11 @@ function paintSupportTimelineMirror(snap) {
   if (!items.length) {
     // データ無し=popup の空文言 paint を上書きしない(死に画面回避・:465 と同流儀)。全部出さない設定になったときだけ空の文へ戻す
     if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; delete body.dataset.nlFromMirror; }
+    // 全部出さないときは、前に出ていたギフトの合計も残さない。
+    if (snap?.allHidden) {
+      const meta = document.getElementById('supportTimelineGiftMeta');
+      if (meta) meta.hidden = true;
+    }
     return;
   }
   const sig = `${String(snap?.liveId || '')}|${Number(snap?.capturedAt) || 0}|${items.length}|${String(items[0]?.key || '')}`;

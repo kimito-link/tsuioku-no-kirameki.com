@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "24155f859",
+  "base": "5e71356d5",
+  "at": "2026-12-30T11:05:49.694Z",
+  "fixedBy": "grok",
+  "what": "全部隠したときはスマホのギフト合計も隠す",
+  "why": "一覧が空になってもギフトの合計が残っていたため",
+  "files": [
+    "app/live-view.js",
+    "src/extension/phoneGiftMetaAllHidden.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "app/live-view.js",
+          "line": 610,
+          "reason": "allHidden でも行が残っていればギフトの合計が出るのではないか（推測）",
+          "handled": "見送り: src/lib/negativeVisibility.js の shownTimelineMirror は、絞ったあとの rows が空になったときだけ allHidden を付ける。行が残ったまま allHidden になる送信はない。"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/phoneGiftMetaAllHidden.test.js",
+          "line": 9,
+          "reason": "隠したあとに出し直す試験がなく、関数を切り出して試験している",
+          "handled": "見送り: app/live-view.js の通常の描画は、ギフトがあれば hidden を false に戻す。Muse も出し直しを確認して承認しているため、今回コードは変えない。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は 24155f859 を承認。"
+}
