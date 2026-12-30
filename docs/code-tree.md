@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (534)
+- 📁 **.cross-review/** (537)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -547,6 +547,7 @@
   - `20261230-70a01017.json`
   - `20261230-76ab739c.json`
   - `20261230-7aedc1c8.json`
+  - `20261230-7f4979fbf.json`
   - `20261230-80eaeaa5.json`
   - `20261230-8152ae51f.json`
   - `20261230-832605869-muse.json`
@@ -575,6 +576,7 @@
   - `20261230-bf8af980c.json`
   - `20261230-c0845ac91.json`
   - `20261230-c42fb466.json`
+  - `20261230-c50da803c.json`
   - `20261230-c7663b28.json`
   - `20261230-c80ba5499.json`
   - `20261230-c83e227c.json`
@@ -597,6 +599,7 @@
   - `20261230-muse2424-r2.json`
   - `20261230-muse2424-r3.json`
   - `20261230-muse2424.json`
+  - `20261231-822c34a03.json`
   - `20261231-bb2dd2800.json`
   - `20261231-bd0c35115.json`
   - `20261231-ca69d6abc.json`
@@ -6145,7 +6148,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (294)
+- 📁 **tests/** (296)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6159,7 +6162,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (271)
+  - 📁 **e2e/** (273)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6192,6 +6195,7 @@
     - `comeview-follow-live.spec.js`
     - `comeview-late-time-basis.spec.js`
     - `comeview-past-place.spec.js`
+    - `comeview-reading-position.spec.js`
     - `comeview-voice-backfill.spec.js`
     - `comment-compose-responsive.spec.js`
     - `comment-milestone-celebration.spec.js`
@@ -6293,6 +6297,7 @@
     - `page-translate.spec.js`
     - `pageTranslateGuard.js` — 拡張が実際に出した部品が、ページ翻訳の対象から外れているかを、どの試験の終わりにも見る。
     - `paintedText.js` — 拡張の画面(横の欄など)に「描かれた姿」の文字を読む(e2e の共通部品・2026-12-05)。
+    - `panel-keeps-saved-comments.spec.js`
     - `panel-metrics-cold-open.spec.js`
     - `panel-topics-cleared-on-switch.spec.js`
     - `panel-vanish-debounce.spec.js`

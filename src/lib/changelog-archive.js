@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2707',
+    date: '2026-12-30',
+    summary: 'インスタのコメントの続きが止まりにくくなりました',
+    platforms: Object.freeze(['instagram']),
+    items: Object.freeze([
+      'Instagram のページが重いときも、会場を開いている間はコメントの続きを読み込むようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2706',
     date: '2026-12-30',
     summary: '読み込みが途中のときの表示を直しました',
