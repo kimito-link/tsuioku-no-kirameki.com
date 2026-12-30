@@ -5,9 +5,13 @@ export const VENUE_SPEECH_GIFTS_CSS = `/*
    * 低い窓では、見出しの下をまとめてスクロールする。欄ごとに縮めると、ギフトの記録が8pxになって絵が見えなかった
    *   (2026-12-28 会社PC・ページの高さ749px)。
    */
+  /* 人物の詳細は、会場の下の数字と発言欄を残して広げる。件数が多いときだけ中でスクロールする */
   .nlsb-speech-panel {
-    max-height: max(min(300px, 84vh), calc(92vh - var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}) - 88px));
+    max-height: max(min(300px, 84vh), calc(92vh - var(--nlsb-venue-max-h, ${venueBoxMaxHeightCss()}) - 88px), calc(92vh - 200px));
+    background: #12161e;
     overflow-y: auto;
+    scrollbar-width: thin;
+    box-sizing: border-box;
     overscroll-behavior: contain;
   }
   .nlsb-speech-panel > * {

@@ -1,0 +1,81 @@
+{
+  "fixedBy": "codex",
+  "what": "店舗の複合語、提供表記の否定、URL内の提供表記の判定を見直す",
+  "why": "PR #2418 の最終レビューで追加修正前に確認した回帰を直すため",
+  "focus": "一般的な入力での回帰",
+  "files": [
+    "src/lib/commentIntentTally.js",
+    "src/lib/captionMarketingSignals.js",
+    "src/lib/commentIntentTally.test.js",
+    "src/lib/captionMarketingSignals.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "reason": "商品提供の否定文をPRとして誤検出",
+          "handled": "直した: 否定の語尾まで確認する"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "reason": "URL内の商品提供表記が本文として復活",
+          "handled": "直した: URLのパス要素と直後の本文を区別する"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/commentIntentTally.js",
+          "reason": "喫茶店・書店などの複合語が脱落",
+          "handled": "直した: 店舗を表す複合語を広く拾う"
+        }
+      ]
+    },
+    {
+      "name": "gemini",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/captionMarketingSignals.js",
+          "reason": "否定表現、URLの続き、情報提供の誤検出",
+          "handled": "直した: 否定の活用、URLの続き、ご提供の直前の語を確認する"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/commentIntentTally.js",
+          "reason": "購入店などの脱落と休店の扱い",
+          "handled": "直した: 購入店などを拾い、休店・廃店を除く"
+        }
+      ]
+    },
+    {
+      "name": "gemini-final",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/lib/captionMarketingSignals.js",
+          "reason": "URL直後の提供表記と同じ語の中にスラッシュがある場合、珍しい否定表現",
+          "handled": "見送り: Gemini Neon が一般的でない境界例として承認したため"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/commentIntentTally.js",
+          "reason": "店休日や訪店などの表現",
+          "handled": "見送り: 「この店休み？」のような店舗への言及を残すため。Gemini Neon は承認"
+        }
+      ]
+    }
+  ],
+  "note": "最終修正後のCodex再レビューはクレジット不足で実行できず、追加クレジットは使わなかった。最終版5fcf50e2をGemini Neonが承認。",
+  "reviewedSha": "5fcf50e2961a87c398331c98b049b142796bc3c7",
+  "base": "7cc84bbd4489eb50bfc62d76c6459039b6b96628",
+  "at": "2026-12-30T08:37:43.122Z"
+}

@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "9f99d7d490c095fa678080853fce0cfcabe510a4",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:34:20.086Z",
+  "fixedBy": "grok",
+  "what": "test: CIで直す前後を確かめる単体テストを追加する",
+  "why": "ストア画像の試し撮りで気づいた表示の問題と、その退行を検知するテストを確認するため",
+  "focus": "共通部品と全サービスでの表示、追加した単体テスト",
+  "files": [
+    "scripts/store-shots.mjs",
+    "scripts/store-shots.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}

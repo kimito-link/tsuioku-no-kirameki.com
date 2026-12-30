@@ -1172,6 +1172,7 @@
 | `src/lib/buildAgeCell.js` | 1 | 状態速報ページ |
 | `src/lib/buildNorthStarAdRankingStatsHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/buriedInstrumentCells.js` | 1 | 状態速報ページ |
+| `src/lib/captionMarketingSignals.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/captureAuditionRichviewEventScoreDiagProbe.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/captureErrors.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/cardFreshnessNote.js` | 1 | ポップアップ(応援レーン) |

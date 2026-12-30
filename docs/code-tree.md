@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1913 件
+## ⚠️ 役割コメントが無いソース 24 / 1914 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (442)
+- 📁 **.cross-review/** (461)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -502,12 +502,31 @@
   - `20261229-fca5cd2b.json`
   - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
+  - `20261230-02a1588c.json`
+  - `20261230-1279fda.json`
   - `20261230-147b951c.json`
+  - `20261230-31456f46.json`
+  - `20261230-32357c21.json`
   - `20261230-33b72127.json`
   - `20261230-3aa786d.json`
   - `20261230-42da1b5b.json`
+  - `20261230-462ffd10.json`
+  - `20261230-49d451ce.json`
   - `20261230-58f8d1ea.json`
+  - `20261230-619634bc.json`
+  - `20261230-70a01017.json`
+  - `20261230-839afd7a.json`
+  - `20261230-89815a480.json`
+  - `20261230-9d41bf51.json`
+  - `20261230-9f99d7d4.json`
+  - `20261230-add8a635.json`
+  - `20261230-b07dc6f09.json`
   - `20261230-b86b250c.json`
+  - `20261230-bbd8e657.json`
+  - `20261230-c42fb466.json`
+  - `20261230-c83e227c.json`
+  - `20261230-ce294046a.json`
+  - `20261230-d9fdda60.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1557,7 +1576,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (240)
+- 📁 **scripts/** (243)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1678,6 +1697,7 @@
   - `council-synth.test.js`
   - `council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
   - `css-contrast-baseline.json`
+  - `cws-privacy-justifications.test.js`
   - `cws-publish.mjs` — Chrome Web Store Publish API で ZIP をアップロード(+任意で公開申請)する。
   - `cws-texts.test.js`
   - `delete-dead-lib.mjs` — scripts/delete-dead-lib.mjs — 死蔵lib実装ファイルとそのテストを削除
@@ -1752,6 +1772,7 @@
   - `open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
   - `open-speed-verdict.test.js`
   - `pick-live-for-check.mjs` — 検証に使う実配信を【自動で1つ選ぶ】。
+  - `privacy-share-hosts.test.js`
   - `probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
   - `quiet-desktop.ps1`
   - `quiet-run.mjs` — 人が使っている Windows で、窓が出る物を動かしても文字入力とマウスを奪わないようにする1か所。
@@ -1779,6 +1800,7 @@
   - `stage-youtube-submission.mjs` — YouTube Live 版 Chrome ウェブストア提出用 ZIP ステージングスクリプト
   - `status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
   - `store-shots.mjs` — Chrome ウェブストアの画像5枚(1280×800)を、見本のデータで撮る。外へはつながない(視聴者の名前・顔・コメントは出ない)。
+  - `store-shots.test.js`
   - `surfaceSymptomBisect.test.js`
   - `sync-lp-twitter-icon.mjs` — LP 右端コラボ用: src/images/icon/twitter-icon.png → extension/images/lp/twitter-icon.png
   - `update-ext.mjs` — 既存origin/masterを隔離ビルドし、配布先へ入れ替える任意起動のホスト側更新。
@@ -1827,7 +1849,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4082)
+- 📁 **src/** (4087)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1864,7 +1886,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (361)
+  - 📁 **extension/** (363)
     - 📁 **popup/** (50)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2154,6 +2176,7 @@
     - `venueMoveDrag.test.js`
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
+    - `venuePersonPanelReadable.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
     - `venuePickupLayer.test.js`
@@ -2173,6 +2196,7 @@
     - `venueSpeechPanelUserKey.wiring.test.js`
     - `venueTopBarMode.js` — 会場の上の帯「応援／影響力」の切り替え(2026-12-25 りんく決定: 帯の高さは変えず中身だけ入れ替える)。
     - `venueTopBarMode.test.js`
+    - `venueTopbarReadable.test.js`
     - `venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
     - `venueVideoGrid.allComments2302.test.js`
     - `venueVideoGrid.influenceVisible.test.js`
@@ -2411,7 +2435,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3511)
+  - 📁 **lib/** (3513)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3346,6 +3370,8 @@
     - `buriedInstrumentCells.js` — 速報の文章に埋もれていた判定を【セル】として掘り起こす(純関数)。
     - `buriedInstrumentCells.test.js`
     - `canonicalBroadcastId.test.js`
+    - `captionMarketingSignals.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `captionMarketingSignals.test.js`
     - `captureAuditionRichviewEventScoreDiagProbe.js` — audition.nicovideo.jp `/embedded/richview/live` 向けの診断ペイロード（PR1）。
     - `captureAuditionRichviewEventScoreDiagProbe.test.js`
     - `captureErrors.js` — 「📷 スクショ」が撮れなかったときの理由コードの決まりと、利用者に出す日本語。
@@ -5950,7 +5976,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (36)
+  - 📁 **server/** (37)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -5974,6 +6000,7 @@
     - `liveRankingGifts.test.js`
     - `liveRankingNewGifts.test.js`
     - `liveRankingOne.test.js`
+    - `liveRecentCommentsFailure.test.js`
     - `nicoliveGuest.js` — ニコ生の「ゲスト視聴」で必要な素の I/O だけを持つ Node 側の共有部品。
     - `nicoliveGuest.test.js`
     - `partnershipCommission.js` — サポーターの支払い・返金を partnership の紹介料台帳へ送る。
@@ -6002,7 +6029,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (288)
+- 📁 **tests/** (290)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6016,7 +6043,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (266)
+  - 📁 **e2e/** (268)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6246,6 +6273,7 @@
     - `venue-own-comment-nico.spec.js`
     - `venue-own-comment.spec.js`
     - `venue-person-page.spec.js`
+    - `venue-person-panel-readable.spec.js`
     - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-hint.spec.js`
@@ -6261,6 +6289,7 @@
     - `venue-second-monitor.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-toggle-not-covered.spec.js`
+    - `venue-topbar-readable.spec.js`
     - `venue-video-late-faces.spec.js`
     - `venue-video-top-supporters.spec.js`
     - `venue-voice-person.spec.js`

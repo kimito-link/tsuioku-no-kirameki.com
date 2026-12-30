@@ -36,7 +36,7 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     background: transparent;
   }
   .nlsb-bar .nlsb-atm__thermo {
-    flex: 1 1 40%;
+    flex: 0 1 120px;
     min-width: 90px;
   }
   .nlsb-bar .nlsb-atm > :not(.nlsb-atm__thermo) {
@@ -45,6 +45,14 @@ export const VENUE_DOCK_LAYOUT_CSS = `
     font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* 固定の名前と今の空気は縮めず、長い話題の文だけを省略する */
+  .nlsb-seating[data-controls='wide'] .nlsb-bar .nlsb-atm > :is(.nlsb-atm-slim__tag, .nlsb-atm__temp) {
+    flex: 0 0 auto;
+  }
+  .nlsb-seating[data-controls='wide'] .nlsb-bar .nlsb-atm > .nlsb-atm-slim__voice {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .nlsb-bar .nlsb-atm--neutral-bar { height: 6px; border-radius: 3px; background: #a3acb8; }
   /* 狭い会場では、針だけでは何の印か分からないので、今の言葉(ポジティブなど)だけは残す */

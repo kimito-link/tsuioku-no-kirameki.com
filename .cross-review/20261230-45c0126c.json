@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "45c0126c6",
+  "base": "5e71356d5",
+  "at": "2026-12-30T11:05:49.694Z",
+  "fixedBy": "grok",
+  "what": "スマホで同じ投稿が2行にならないようにする",
+  "why": "照会が重なると同じ番号の投稿を2回並べていたため",
+  "files": [
+    "app/live-view-post.js",
+    "src/extension/phonePostDuplicateRows.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "app/live-view-post.js",
+          "line": 166,
+          "reason": "重なった2回目の照会で変わった状態が既存行に反映されるか不明",
+          "handled": "見送り: app/live-view-post.js の pollStatus は、既存行の state と reason を先に更新してから、既存の番号は足さない。承認済みのためコードは変えない。"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/phonePostDuplicateRows.test.js",
+          "line": 11,
+          "reason": "試験が同じ状態が2回返る場合だけ",
+          "handled": "見送り: 承認の範囲内の試験の改善。承認済みの記録と実地の確認だけを入れるため、今回コードと試験は変えない。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は 45c0126c6 を承認。"
+}
