@@ -130,6 +130,18 @@ describe('インスタグラマー比較の並び・重複・伏せ字', () => {
     expect(data.rows[0]).toMatchObject({ savedPosts: 2, likes: 3, postUrl: 'https://www.instagram.com/p/AbCdE123/' });
   });
 
+  it('投稿の日時と読めなかった記録の数を出し、長い説明は表の後ろに置く', () => {
+    const posted = Date.UTC(2026, 11, 20, 3);
+    const html = instagrammerCompareHtml(instagrammerCompareData([
+      card('igpost:PostAAA', 'alpha', 'アルファ', { likes: 10, publishDate: new Date(posted).toISOString() }, 10),
+      card('igpost:PostBBB', 'beta', 'ベータ', { likes: 4 }, 20),
+    ], { unreadable: 3 }));
+    expect(html).toContain(`投稿: ${instagrammerDateText(posted)}`);
+    expect(html).toContain('投稿: 未取得');
+    expect(html).toContain('読めなかった記録が 3 件');
+    expect(html.indexOf('反応率は、いいねとコメントの合計')).toBeGreaterThan(html.indexOf('</table>'));
+  });
+
   it('最後に保存した日時・投稿へのリンク・フォロワーの日時を出す', () => {
     const rows = instagrammerCompareRows([
       c('NewPost01', 'alpha', { likes: 8, commentTotal: 2 }, 30),

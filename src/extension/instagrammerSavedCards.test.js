@@ -97,18 +97,25 @@ describe('インスタグラマーの保存カードの読み込み', () => {
     expect(reads.every((r) => r.id === '__video_card__')).toBe(true);
   });
 
+  it('1枚だけ読めない記録があっても、ほかのカードは比べられる', async () => {
+    await seed([meta(A), meta(B, card(B, { platform: '' }))]);
+    const res = await listSavedVideoCards();
+    expect(res).toMatchObject({ status: 'ok', unreadable: 1 });
+    expect(res.cards.map((c) => c.videoId)).toEqual([A]);
+  });
+
   it('記録の箱が無ければ作らず、保存なしを返す', async () => {
     const p = await loadInstagrammerProfileForExport(null, lid(A));
     expect(p.status).toBe('missing');
     expect(await indexedDB.databases()).toEqual([]);
-    expect(await listSavedVideoCards()).toEqual({ status: 'ok', cards: [] });
+    expect(await listSavedVideoCards()).toMatchObject({ status: 'ok', cards: [] });
   });
 
   it('カードが無いときと、サービスの分からないカードのときを区別する', async () => {
     await seed([meta(B, card(B, { platform: '' }))]);
     expect((await loadInstagrammerProfileForExport(null, lid(A))).status).toBe('missing');
     expect((await loadInstagrammerProfileForExport(null, lid(B))).status).toBe('error');
-    expect((await listSavedVideoCards())).toEqual({ status: 'error', cards: [] });
+    expect(await listSavedVideoCards()).toMatchObject({ status: 'ok', cards: [], unreadable: 1 });
   });
 
   it('開く処理が塞がれたら、時間切れを待たずに失敗として進む', async () => {
@@ -126,7 +133,7 @@ describe('インスタグラマーの保存カードの読み込み', () => {
     globalThis.indexedDB = { open: () => ({}) };
     const p = await loadInstagrammerProfileForExport(null, lid(A), { timeoutMs: 20 });
     expect(p.status).toBe('error');
-    expect(await listSavedVideoCards({ timeoutMs: 20 })).toEqual({ status: 'error', cards: [] });
+    expect(await listSavedVideoCards({ timeoutMs: 20 })).toMatchObject({ status: 'error', cards: [] });
   });
 
   it('読み込みが返らなければ、時間切れで失敗として進む', async () => {
@@ -162,7 +169,7 @@ describe('インスタグラマーの保存カードの読み込み', () => {
       req.addEventListener('success', () => req.transaction.abort());
       return req;
     });
-    expect(await listSavedVideoCards()).toEqual({ status: 'error', cards: [] });
+    expect(await listSavedVideoCards()).toMatchObject({ status: 'error', cards: [] });
     expect((await loadInstagrammerProfileForExport(null, lid(A))).status).toBe('error');
   });
 

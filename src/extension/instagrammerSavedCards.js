@@ -13,7 +13,7 @@ export const INSTAGRAMMER_DB_TIMEOUT_MS = 4000;
 export const INSTAGRAMMER_DB_LIST_TIMEOUT_MS = 8000;
 
 /** @typedef {{ videoId: string, at: number, card: any, recordKey: string }} SavedCard */
-/** @typedef {{ status: 'ok' | 'error', cards: SavedCard[] }} ListResult */
+/** @typedef {{ status: 'ok' | 'error', cards: SavedCard[], unreadable: number }} ListResult */
 
 /** @param {any} row @param {IDBValidKey} primaryKey @returns {SavedCard | null} */
 function savedCard(row, primaryKey) {
@@ -158,6 +158,7 @@ export async function loadInstagrammerProfileForExport(videoCardWrap, lid, opts 
 
 /**
  * 比較用に、Instagram の保存済みカードだけを読む。コメントの行は読まない。
+ * 1枚だけ読めないときはその記録を外して数を返す。箱そのものを読めないときは失敗にする。
  * @param {{ timeoutMs?: number }} [opts]
  * @returns {Promise<ListResult>}
  */
@@ -165,6 +166,7 @@ export async function listSavedVideoCards(opts = {}) {
   const res = await withStore((store, fail) => {
     /** @type {SavedCard[]} */
     const out = [];
+    let unreadable = 0;
     if (!store.indexNames.contains('by_id')) throw new Error('video_card_index_missing');
     const req = store.index('by_id').openCursor(IDBKeyRange.only(CARD_ID));
     req.onsuccess = () => {
@@ -176,15 +178,14 @@ export async function listSavedVideoCards(opts = {}) {
         if (pk.startsWith(PREFIX)) {
           const card = savedCard(row, cur.primaryKey);
           if (!card) {
-            fail();
-            return;
-          }
-          if (card.card.platform === 'instagram') {
+            unreadable += 1;
+          } else if (card.card.platform === 'instagram') {
             const key = instagrammerPostKey(card);
             const expected = key ? `${PREFIX}${videoCardMarketingId({ videoId: key, card: { platform: 'instagram', videoId: key } })}` : '';
             if (!key || expected !== card.recordKey) {
-              // 行の鍵とカードの投稿が合わない。別の数として数えず、失敗にする。
-              fail();
+              // 行の鍵とカードの投稿が合わない
+              unreadable += 1;
+              cur.continue();
               return;
             }
             // 比較に要る項目だけ持つ（コメント本文は持ち回らない）。
@@ -202,9 +203,8 @@ export async function listSavedVideoCards(opts = {}) {
             };
             out.push(card);
           } else if (!card.card.platform && String(card.card.pageKey || card.card.videoId || '').startsWith('igpost:')) {
-            // Instagram の投稿なのにサービスが読めない。黙って除かず失敗にする。
-            fail();
-            return;
+            // Instagram の投稿なのにサービスが読めない
+            unreadable += 1;
           }
         }
         cur.continue();
@@ -212,9 +212,9 @@ export async function listSavedVideoCards(opts = {}) {
         fail();
       }
     };
-    return () => out;
+    return () => ({ cards: out, unreadable });
   }, opts.timeoutMs ?? INSTAGRAMMER_DB_LIST_TIMEOUT_MS);
-  if (res.status === 'missing') return { status: 'ok', cards: [] };
-  if (res.status !== 'ok') return { status: 'error', cards: [] };
-  return { status: 'ok', cards: res.value };
+  if (res.status === 'missing') return { status: 'ok', cards: [], unreadable: 0 };
+  if (res.status !== 'ok') return { status: 'error', cards: [], unreadable: 0 };
+  return { status: 'ok', ...res.value };
 }

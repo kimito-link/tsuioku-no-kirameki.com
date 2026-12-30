@@ -1148,7 +1148,7 @@ async function runExport(lid, readPartOnly = false) {
       try {
         const saved = await listSavedVideoCards();
         videoReportForMkt.instagrammerCompare = saved.status === 'ok'
-          ? instagrammerCompareData(saved.cards, { influenceCache })
+          ? instagrammerCompareData(saved.cards, { influenceCache, unreadable: saved.unreadable })
           : instagrammerCompareData(null);
       } catch {
         videoReportForMkt.instagrammerCompare = instagrammerCompareData(null);
