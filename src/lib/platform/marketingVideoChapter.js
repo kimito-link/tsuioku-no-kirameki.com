@@ -195,6 +195,8 @@ export function videoChapterTocLabel(input) {
  *   title?: unknown,
  *   head?: any,
  *   related?: readonly any[] | null,
+ *   instagrammer?: any,
+ *   instagrammerCompare?: any[],
  * }} input
  * @returns {string}
  */
