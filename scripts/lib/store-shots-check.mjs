@@ -105,9 +105,11 @@ export function inspectVenueDisplay(expected) {
   const problems = [];
   if (!root) return ['会場がありません'];
   const visible = (el) => {
-    if (!el) return false;
-    const cs = getComputedStyle(el);
-    return cs.display !== 'none' && cs.visibility !== 'hidden' && !el.hidden;
+    for (let e = el; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (e.hidden || cs.display === 'none' || (e === el && cs.visibility === 'hidden')) return false;
+    }
+    return !!el;
   };
   const number = (text) => String(text ?? '').replace(/,/g, '').trim();
   const check = (key, value, label) => {
@@ -168,7 +170,17 @@ export async function waitForVenueDisplay(page, expected, options, preparePickup
 export function waitForPanelDisplay(frame, { comments, giftPoints }, options) {
   return pollCheck(async () => {
     const shown = await frame.evaluate(() => {
-      const text = (id) => (document.getElementById(id)?.textContent || '').replace(/,/g, '').trim();
+      const visible = (el) => {
+        for (let e = el; e; e = e.parentElement) {
+          const cs = getComputedStyle(e);
+          if (e.hidden || cs.display === 'none' || (e === el && cs.visibility === 'hidden')) return false;
+        }
+        return !!el;
+      };
+      const text = (id) => {
+        const el = document.getElementById(id);
+        return visible(el) ? el.textContent.replace(/,/g, '').trim() : '見えない';
+      };
       return { records: text('liveStatComments'), note: text('liveStatCommentsOfficial'), official: text('officialStatNicoComments'), gift: text('officialStatNicoGiftPts') };
     });
     const problems = [];
@@ -185,8 +197,15 @@ export function waitForSpeechDisplay(page, { name, rows }, options) {
   return pollCheck(async () => {
     const shown = await page.evaluate(() => {
       const panel = document.querySelector('.nlsb-speech-panel');
-      if (!panel || panel.hidden) return null;
-      return { text: panel.textContent, rows: [...panel.querySelectorAll('.nlsb-roster-row .nlsb-roster-who')].map((el) => el.textContent.trim()) };
+      const visible = (el) => {
+        for (let e = el; e; e = e.parentElement) {
+          const cs = getComputedStyle(e);
+          if (e.hidden || cs.display === 'none' || (e === el && cs.visibility === 'hidden')) return false;
+        }
+        return !!el;
+      };
+      if (!visible(panel)) return null;
+      return { text: panel.textContent, rows: [...panel.querySelectorAll('.nlsb-roster-row .nlsb-roster-who')].filter(visible).map((el) => el.textContent.trim()) };
     });
     const want = rows.map((r) => r.text).sort();
     const got = [...(shown?.rows || [])].sort();

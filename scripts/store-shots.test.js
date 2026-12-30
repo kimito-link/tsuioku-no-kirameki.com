@@ -173,6 +173,23 @@ describe('会場の表示と撮影の順序', () => {
     await expect(wait(c)).resolves.toBeUndefined();
   });
 
+  it('値が合っていても、親ごと隠れていれば撮らない', async () => {
+    const hide = () => { document.body.innerHTML = '<div style="display:none">' + document.body.innerHTML + '</div>'; };
+    drawVenue();
+    hide();
+    await expect(waitForVenueDisplay(page, expected(), clock())).rejects.toThrow('記録');
+    document.body.innerHTML = '<b id="liveStatComments">2</b><i id="liveStatCommentsOfficial">公式 2 件</i><b id="officialStatNicoComments">2</b><b id="officialStatNicoGiftPts">800</b>';
+    const panel = () => waitForPanelDisplay(page, { comments: 2, giftPoints: 800 }, clock());
+    await expect(panel()).resolves.toBeUndefined();
+    hide();
+    await expect(panel()).rejects.toThrow('記録');
+    document.body.innerHTML = '<div class="nlsb-speech-panel">そらいろ の発言（全 1 件）<div class="nlsb-roster-row"><span class="nlsb-roster-who">神回</span></div></div>';
+    const speech = () => waitForSpeechDisplay(page, { name: 'そらいろ', rows: [{ text: '神回' }] }, clock());
+    await expect(speech()).resolves.toBeUndefined();
+    hide();
+    await expect(speech()).rejects.toThrow('発言');
+  });
+
   it('保存、表示、PICK UP の順に確かめてから撮り、どれかが失敗したら撮らない', async () => {
     const run = async (fail = '') => {
       const calls = [];
