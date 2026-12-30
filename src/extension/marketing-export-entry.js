@@ -237,7 +237,7 @@ async function resolveCommentsForHtmlExport(liveId) {
   );
 }
 
-/** @param {string} liveId @returns {Promise<import('../lib/officialEventDomBundle.js').OfficialEventDomBundle|null>} */
+/** @param {string} liveId @param {{ failed: boolean }} [status] @returns {Promise<import('../lib/officialEventDomBundle.js').OfficialEventDomBundle|null>} */
 async function readOfficialEventDomBundleFromStorage(liveId, status) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return null;
@@ -315,19 +315,46 @@ function fetchBroadcasterProfileFresh(uid) {
   });
 }
 
-/** ニコ生の番組(lv・チャンネル放送 ch)。YouTube・Twitch などの疑似 lv は含めない。 @param {unknown} liveId */
-function isNicoBroadcastForReport(liveId) {
-  const id = String(liveId || '').trim().toLowerCase();
-  return isBroadcastId(id) && !isYtPseudoLvShape(id);
+/**
+ * レポートの各部分を読む・取りに行く対象かを、ここで1か所だけ決める。
+ * 読み込み・取得の前と、完了画面の知らせの判定は、この結果を使う。
+ * @param {unknown} liveId
+ * @param {{ snapshot?: WatchMetaSnapshot|null, isVideo?: boolean }} [ctx]
+ */
+function reportPartsFor(liveId, ctx = {}) {
+  const lid = String(liveId || '').trim().toLowerCase();
+  const snapshot = /** @type {any} */ (ctx.snapshot);
+  const isVideo = Boolean(ctx.isVideo);
+  // ニコ生の番組(lv・チャンネル放送 ch)。YouTube・Twitch などの疑似 lv は含めない。
+  const nicoBroadcast = isBroadcastId(lid) && !isYtPseudoLvShape(lid);
+  // ギフト履歴(koken)とイベント順位は lv の番組だけ。チャンネル放送 ch は受けない。
+  const nicoLv = nicoBroadcast && !lid.startsWith('ch');
+  const platform = String(snapshot?.platform || snapshot?.platformFacts?.platform || '').trim().toLowerCase();
+  // ニコニコ以外の動画・録画は、保存したプロフィールを使わずスナップショットだけで描く。
+  const snapshotOnlyProfile = isVideo && String(snapshot?.platform || '') !== 'niconico';
+  return {
+    officialEvent: nicoBroadcast,
+    eventRanking: nicoLv,
+    giftHistory: nicoLv,
+    storedProfile: Boolean(lid) && !snapshotOnlyProfile,
+    // 他サービスの数字 ID は仮の番号。ニコ生の公式プロフィールを引くと、別の人の名前や紹介が載る。
+    officialProfile:
+      !snapshotOnlyProfile &&
+      (nicoBroadcast || isNicoVideoMarketingId(lid)) &&
+      (!platform || platform === 'niconico'),
+    snapshotOnlyProfile,
+    follower: !isVideo
+  };
 }
 
-/** @param {WatchMetaSnapshot|null} snapshot @param {string} liveId */
+/** @param {WatchMetaSnapshot|null} snapshot @param {string} liveId @param {boolean} [isVideoReport] @param {{ failed: boolean }} [status] */
 async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = false, status) {
   const lid = String(liveId || '').trim().toLowerCase();
+  const parts = reportPartsFor(lid, { snapshot, isVideo: isVideoReport });
   let stored = null;
   let storedReadFailed = false;
   try {
-    if (lid) {
+    if (parts.storedProfile) {
       const key = broadcasterProfileStorageKey(lid);
       const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get(key));
       stored = bag?.[key] || null;
@@ -337,7 +364,7 @@ async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = 
     storedReadFailed = true;
   }
   const raw = mergeBroadcasterProfileRaw(snapshot, stored);
-  if (isVideoReport && String(snapshot?.platform || '') !== 'niconico') {
+  if (parts.snapshotOnlyProfile) {
     // 動画・録画: 保存したプロフィール(登録者の標本を書くときにできる)の名前・住所を混ぜず、スナップショット(=動画のカードにそろえた値)を使う。
     //   数値 ID は YouTube などの仮の番号なので、ニコ生の公式プロフィールを取りに行かない。
     return normalizeBroadcasterProfileModel({
@@ -350,12 +377,9 @@ async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = 
   }
   // v0.1.1670: 配信者の数値ID があれば、公式プロフィールを取り直して重ねる(名前・アイコン・自己紹介・SNS・経験値・フォロワー等)。
   const uid = String(raw.broadcasterUserId || '').trim();
-  // 他サービスの数字 ID は仮の番号。ニコ生の公式プロフィールを引くと、別の人の名前や紹介が載る。
-  const platform = String(snapshot?.platform || /** @type {any} */ (snapshot)?.platformFacts?.platform || '').trim().toLowerCase();
-  const isNico = (isNicoBroadcastForReport(lid) || isNicoVideoMarketingId(lid)) && (!platform || platform === 'niconico');
   let fetchedProfile = false;
   let fetchAttempted = false;
-  if (isNico && /^\d{1,18}$/.test(uid)) {
+  if (parts.officialProfile && /^\d{1,18}$/.test(uid)) {
     fetchAttempted = true;
     const api = await fetchBroadcasterProfileFresh(uid);
     fetchedProfile = Boolean(api);
@@ -471,23 +495,28 @@ async function downloadBlobViaChromeDownloads(blob, filename) {
  * 完了画面で知らせる欠けを、ここで1回だけ決める。元々データが無い・対象外のサービスは知らせない。
  * @param {string[]} recorded 書き出しの途中で記録した失敗
  * @param {ReportReadFailures} failures
- * @param {{ lid: string, isVideo: boolean, followerSamples: unknown }} ctx
+ * @param {{ lid: string, snapshot?: WatchMetaSnapshot|null, isVideo: boolean, followerSamples: unknown }} ctx
  * @returns {string[]}
  */
 function collectMissingReportParts(recorded, failures, ctx) {
-  const lid = String(ctx.lid || '').trim().toLowerCase();
-  const nico = isNicoBroadcastForReport(lid);
-  const out = /** @type {string[]} */ ([]);
-  const add = (/** @type {string} */ part) => {
-    if (!out.includes(part)) out.push(part);
+  const parts = reportPartsFor(ctx.lid, { snapshot: ctx.snapshot, isVideo: ctx.isVideo });
+  /** @type {Record<string, boolean>} */
+  const targets = {
+    '公式イベント': parts.officialEvent,
+    'イベント順位': parts.eventRanking,
+    'ギフト履歴': parts.giftHistory,
+    '配信者プロフィール': parts.storedProfile || parts.officialProfile,
+    'フォロワーの推移': parts.follower && !(Array.isArray(ctx.followerSamples) && ctx.followerSamples.length)
   };
-  for (const part of recorded) {
-    if (part === 'ギフト履歴' && !(nico && !lid.startsWith('ch'))) continue; // ギフト履歴 API(koken)はチャンネル放送 ch を受けない
-    add(part);
+  const all = [...recorded];
+  if (failures.profile) all.push('配信者プロフィール');
+  if (failures.officialEvent) all.push('公式イベント');
+  if (failures.follower) all.push('フォロワーの推移');
+  const out = /** @type {string[]} */ ([]);
+  for (const part of all) {
+    if (targets[part] === false) continue;
+    if (!out.includes(part)) out.push(part);
   }
-  if (failures.profile) add('配信者プロフィール');
-  if (failures.officialEvent && nico) add('公式イベント');
-  if (!ctx.isVideo && failures.follower && !(Array.isArray(ctx.followerSamples) && ctx.followerSamples.length)) add('フォロワーの推移');
   return out;
 }
 
@@ -500,6 +529,7 @@ function buildHtmlReportDeps(snapshot, failures = null, isVideoReport = false) {
   return {
     readOfficialEventDomBundleFromStorage: failures
       ? async (/** @type {string} */ liveId) => {
+          if (!reportPartsFor(liveId, { snapshot, isVideo: isVideoReport }).officialEvent) return null;
           const status = { failed: false };
           const bundle = await readOfficialEventDomBundleFromStorage(liveId, status);
           if (status.failed) failures.officialEvent = true;
@@ -977,7 +1007,9 @@ async function runExport(lid, readPartOnly = false) {
   if (videoAlign.isVideo) snapshot = /** @type {WatchMetaSnapshot|null} */ (videoAlign.snapshot);
 
   // 人数の標本と終わった時刻は、ほかの読み込みと並べて先に聞いておく(裏方への問い合わせで書き出しを待たせない)
-  const followerRead = followerSamplesForExport(lid, snapshot);
+  const followerRead = reportPartsFor(lid, { snapshot, isVideo: videoAlign.isVideo }).follower
+    ? followerSamplesForExport(lid, snapshot)
+    : Promise.resolve({ samples: [], endedAtMs: null, failed: false });
   const mktProf = createExportStageProfiler();
   setWaitStageText('分析中… (1/3) データ取得', 10);
   try {
@@ -1032,6 +1064,7 @@ async function runExport(lid, readPartOnly = false) {
     const missingParts = [];
     /** @type {ReportReadFailures} */
     const readFailures = { officialEvent: false, profile: false, follower: false };
+    const reportParts = reportPartsFor(lid, { snapshot, isVideo: videoAlign.isVideo });
     const reportDeps = buildHtmlReportDeps(snapshot, readFailures, videoAlign.isVideo);
     /** @type {Record<string, any>} */
     let data = {};
@@ -1240,7 +1273,7 @@ async function runExport(lid, readPartOnly = false) {
       (async () => {
         try {
           const lidLc = String(lid || '').trim().toLowerCase();
-          if (!/^lv\d{1,15}$/.test(lidLc)) return null;
+          if (!reportParts.eventRanking) return null;
           const ek = eventScoreRankingStorageKey(lidLc);
           let readFailed = false;
           const bag = /** @type {Record<string, any>} */ (
@@ -1257,9 +1290,10 @@ async function runExport(lid, readPartOnly = false) {
         }
       })(),
       (async () => {
+        if (!reportParts.giftHistory) return null;
         try {
           const resp = await Promise.race([
-            isPseudoLv ? null : fetchKokenGiftHistoryViaExtension(lid), // 疑似 lv はニコ生の番組ではない
+            fetchKokenGiftHistoryViaExtension(lid),
             new Promise((_, reject) => {
               setTimeout(() => reject(new Error('koken_fetch_timeout')), 5000);
             })
@@ -1434,6 +1468,7 @@ async function runExport(lid, readPartOnly = false) {
     playReportCompleteVoiceSequence();
     const noticeParts = collectMissingReportParts(missingParts, readFailures, {
       lid,
+      snapshot,
       isVideo: Boolean(videoAlign.isVideo),
       followerSamples: followerReadResult.samples
     });

@@ -27,6 +27,7 @@ function topFunction(name, optional = false) {
   return src.slice(n.start, n.end);
 }
 
+let followerDecl = null;
 let exportBlock = null;
 (function walk(n) {
   if (!n || typeof n !== 'object') return;
@@ -34,6 +35,7 @@ let exportBlock = null;
   if (n.type === 'BlockStatement' && n.body.some((x) => x.type === 'VariableDeclaration' && x.declarations.some((d) => d.id.name === 'missingParts'))) {
     exportBlock = n;
   }
+  if (n.type === 'VariableDeclaration' && n.declarations.some((d) => d.id.name === 'followerRead')) followerDecl = n;
   for (const k of Object.keys(n)) walk(n[k]);
 })(ast);
 
@@ -41,7 +43,7 @@ const selected = exportBlock.body.filter((n) => {
   const t = src.slice(n.start, n.end);
   if (n.type === 'VariableDeclaration') {
     const names = n.declarations.map((d) => d.id.name || '');
-    if (names.some((x) => ['missingParts', 'officialEventStatus', 'readFailures', 'reportDeps', 'data', 'isPseudoLv', 'maskShareLabels', 'pastSameBroadcasterLiveIds', 'earlierBroadcasts', 'followerReadResult', 'followerSamples', 'mediaKitHtml', 'htmlReportHtml', 'noticeParts'].includes(x))) return true;
+    if (names.some((x) => ['missingParts', 'officialEventStatus', 'readFailures', 'reportDeps', 'reportParts', 'data', 'isPseudoLv', 'maskShareLabels', 'pastSameBroadcasterLiveIds', 'earlierBroadcasts', 'followerReadResult', 'followerSamples', 'mediaKitHtml', 'htmlReportHtml', 'noticeParts'].includes(x))) return true;
     return /^const \[\s*,\s*sessionSummaryRows/.test(t);
   }
   if (n.type === 'TryStatement') {
@@ -60,7 +62,7 @@ const helperNames = [
   'readOfficialEventDomBundleFromStorage',
   'mergeBroadcasterProfileRaw',
   'fetchBroadcasterProfileFresh',
-  'isNicoBroadcastForReport',
+  'reportPartsFor',
   'resolveBroadcasterProfileModel',
   'collectMissingReportParts',
   'buildHtmlReportDeps',
@@ -70,7 +72,7 @@ const helperNames = [
 const legacyFollower = src.includes('let followerSamplesReadFailed') ? 'let followerSamplesReadFailed = false;\n' : '';
 const body = legacyFollower +
   helperNames.map((n) => topFunction(n, true)).join('\n') +
-  '\nconst followerRead = followerSamplesForExport(lid, snapshot);\n' +
+  src.slice(followerDecl.start, followerDecl.end) +
   selected.map((n) => src.slice(n.start, n.end)).join('\n') +
   '\nreturn { broadcasterProfileForMkt };';
 
@@ -100,6 +102,12 @@ async function run(o = {}) {
   const fetches = [];
   const counts = { official: 0, profile: 0 };
   const chapterProfiles = [];
+  let phase = 'main';
+  const calls = { main: {}, chapter: {} };
+  const hit = (kind, name) => {
+    calls[phase][kind] = (calls[phase][kind] || 0) + 1;
+    return Boolean(o.target && o.target.phase === phase && o.target.name === name);
+  };
   const elements = {
     mktWaitStage: { style: {} },
     mktDoneStage: { classList: { add() {} } },
@@ -114,6 +122,13 @@ async function run(o = {}) {
           const list = Array.isArray(keys) ? keys : [keys];
           if (o.giftStorageFail && list.includes('test_gift')) throw new Error('storage');
           if (o.maskFail && list.includes('test_mask')) throw new Error('mask');
+          if (list.includes(eventDomStorageKey(lid)) && hit('official', '公式イベント')) throw new Error('official');
+          if (list.includes(broadcasterProfileStorageKey(lid))) {
+            const f1 = hit('profile', '保存プロフィール（IDなし）');
+            if (f1 || (o.target && o.target.phase === phase && o.target.name === '保存プロフィール（IDあり）')) throw new Error('profile');
+          }
+          if (list.includes(eventScoreRankingStorageKey(lid)) && hit('ranking', 'イベント順位')) throw new Error('ranking');
+          if (list.includes(followerSamplesStorageKey(lid)) && hit('follower', 'フォロワー')) throw new Error('follower');
           if (list.includes(eventDomStorageKey(lid))) {
             counts.official += 1;
             if (o.officialFail?.(counts.official)) throw new Error('official');
@@ -134,10 +149,12 @@ async function run(o = {}) {
       sendMessage(msg, cb) {
         if (msg.type === NICO_USER_PROFILE_FETCH_MESSAGE_TYPE) {
           fetches.push(msg.uid);
+          const targetFetchFail = hit('profileFetch', '公式プロフィールの取得');
           const fail = typeof o.fetchFail === 'function' ? o.fetchFail(fetches.length) : o.fetchFail;
-          cb(fail ? { ok: false } : { ok: true, json: { data: { user: { id: Number(msg.uid), nickname: 'ニコニコ公式の名前', description: 'ニコニコ公式の紹介' } } } });
+          cb(fail || targetFetchFail ? { ok: false } : { ok: true, json: { data: { user: { id: Number(msg.uid), nickname: 'ニコニコ公式の名前', description: 'ニコニコ公式の紹介' } } } });
           return undefined;
         }
+        if (o.target && o.target.name === 'フォロワー') return Promise.reject(new Error('worker'));
         if (o.followerFail) return Promise.reject(new Error('worker'));
         return Promise.resolve(null);
       }
@@ -161,7 +178,7 @@ async function run(o = {}) {
     report: { totalComments: 3, identifiedUsers: 2, followingListCoverage: null, allNumericCommenters: [] },
     attachCommenterFollowToReport: async () => {},
     openBroadcastSessionSummaryDb: async () => { if (o.summaryFail) throw new Error('summary'); return {}; },
-    listBroadcastSessionSummaryForLive: async () => [],
+    listBroadcastSessionSummaryForLive: async () => { if (o.target && o.target.name === '配信のまとめ一覧') throw new Error('summary'); return []; },
     latestBroadcastSessionRows: () => [],
     BROADCAST_SUMMARY_MAX_PER_LIVE: 10,
     heavyMkt: false, CHEERS_COMPARE_PAST_MAX: 1, marketingView: null,
@@ -175,6 +192,8 @@ async function run(o = {}) {
     buildYukkuriImageDataUrlMap: async () => ({}),
     buildEventRankingReportModel: () => null,
     fetchKokenGiftHistoryViaExtension: async () => {
+      if (hit('koken', 'ギフト履歴')) return { ok: false };
+      if (o.target && o.target.name === 'ギフト履歴の例外') throw new Error('koken');
       if (o.koken === 'throw') throw new Error('koken');
       if (o.koken === 'notok') return { ok: false };
       return { ok: true, json: {} };
@@ -182,6 +201,7 @@ async function run(o = {}) {
     buildMediaKitDocument: async () => { if (o.mediaFail) throw new Error('media'); return { html: '' }; },
     PROFILE_CACHE_KEYS: [], normalizeUserCommentProfileMap: () => ({}),
     buildHtmlReportDocument: async (...args) => {
+      phase = 'chapter';
       if (o.chapterFail) throw new Error('chapter');
       const deps = args[6];
       const [, profile] = await runChapterReads(lid, snapshot, deps);
@@ -215,7 +235,8 @@ async function run(o = {}) {
       rebuildVisible: elements.mktRebuildBtn.hidden === false,
       fetches,
       profile: out?.broadcasterProfileForMkt,
-      chapterProfiles
+      chapterProfiles,
+      calls
     };
   } finally {
     for (const t of timers) clearTimeout(t);
@@ -342,4 +363,125 @@ describe('マーケ分析レポートの欠けを完了の画面で知らせる'
     const video = await run({ lid: pseudo, isVideo: true, followerFail: true, snapshot: null });
     expect(video.text).not.toContain('フォロワーの推移');
   });
+});
+
+describe('全サービス×ライブ・動画×章ごとの読み込み失敗', () => {
+  const services = [
+    { name: 'ニコ生（lv）', platform: 'niconico', live: 'lv123456', video: 'sm123', nico: true },
+    { name: 'ニコ生（lv のタイムシフト）', platform: 'niconico', live: 'lv123456', video: 'lv123456', nico: true },
+    { name: 'ニコ生（ch）', platform: 'niconico', live: 'ch123', video: 'ch123', nico: true },
+    ...otherPlatforms.map((platform) => ({
+      name: platform,
+      platform,
+      live: computePseudoLvForVideoId(platform + '.live'),
+      video: computePseudoLvForVideoId(platform + '.video'),
+      nico: false
+    }))
+  ];
+
+  // 章: main = マーケ分析の並行読み込み、chapter = コメント記録の章
+  const failures = [
+    ['公式イベント', 'main', '公式イベント'],
+    ['公式イベント', 'chapter', '公式イベント'],
+    ['イベント順位', 'main', 'イベント順位'],
+    ['ギフト履歴', 'main', 'ギフト履歴'],
+    ['ギフト履歴の例外', 'main', 'ギフト履歴'],
+    ['保存プロフィール（IDなし）', 'main', '配信者プロフィール'],
+    ['保存プロフィール（IDなし）', 'chapter', '配信者プロフィール'],
+    ['保存プロフィール（IDあり）', 'main', '配信者プロフィール'],
+    ['保存プロフィール（IDあり）', 'chapter', '配信者プロフィール'],
+    ['公式プロフィールの取得', 'main', '配信者プロフィール'],
+    ['公式プロフィールの取得', 'chapter', '配信者プロフィール'],
+    ['フォロワー', 'main', 'フォロワーの推移'],
+    ['ギフト等の保存データ', 'main', 'ギフト・広告・発言・影響力'],
+    ['伏せる設定', 'main', 'コメント記録（伏せる設定を読めなかったため）'],
+    ['配信のまとめ', 'main', '配信のまとめ'],
+    ['過去の配信との比較', 'main', '過去の配信との比較'],
+    ['メディアキット', 'main', 'メディアキット'],
+    ['コメント記録', 'chapter', 'コメント記録']
+  ];
+
+  // ○ = 知らせる、× = 知らせない。並びは上の failures と同じ。
+  const expected = {
+    nicoLive:     '○ ○ ○ ○ ○ ○ ○ × × ○ ○ ○ ○ ○ ○ ○ ○ ○',
+    nicoTimeshift:'○ ○ ○ ○ ○ ○ ○ × × ○ ○ × ○ ○ ○ ○ ○ ○',
+    nicoChannelLive:'○ ○ × × × ○ ○ × × ○ ○ ○ ○ ○ ○ ○ ○ ○',
+    nicoChannelVideo:'○ ○ × × × ○ ○ × × ○ ○ × ○ ○ ○ ○ ○ ○',
+    nicoVideo:    '× × × × × ○ ○ × × ○ ○ × ○ ○ ○ ○ ○ ○',
+    otherLive:    '× × × × × ○ ○ ○ ○ × × ○ ○ ○ ○ ○ ○ ○',
+    otherVideo:   '× × × × × × × × × × × × ○ ○ ○ ○ ○ ○'
+  };
+  const expectedKey = (s, isVideo) => {
+    if (!s.nico) return isVideo ? 'otherVideo' : 'otherLive';
+    const id = isVideo ? s.video : s.live;
+    if (id.startsWith('sm')) return 'nicoVideo';
+    if (id.startsWith('ch')) return isVideo ? 'nicoChannelVideo' : 'nicoChannelLive';
+    return isVideo ? 'nicoTimeshift' : 'nicoLive';
+  };
+  const readKind = {
+    '公式イベント': 'official',
+    'イベント順位': 'ranking',
+    'ギフト履歴': 'koken',
+    'ギフト履歴の例外': 'koken',
+    '保存プロフィール（IDなし）': 'profile',
+    '保存プロフィール（IDあり）': 'profile',
+    '公式プロフィールの取得': 'profileFetch',
+    'フォロワー': 'follower'
+  };
+
+  for (const isVideo of [false, true]) {
+    for (const s of services) {
+      it(s.name + ' / ' + (isVideo ? '動画・録画' : 'ライブ'), async () => {
+        const lid = isVideo ? s.video : s.live;
+        const uid = s.nico ? '12345' : '8000000001';
+        const marks = expected[expectedKey(s, isVideo)].split(' ');
+        expect(marks).toHaveLength(failures.length);
+        const mismatches = [];
+        for (let i = 0; i < failures.length; i += 1) {
+          const [name, phase, label] = failures[i];
+          const notified = marks[i] === '○';
+          const snapshot = {
+            platform: s.platform,
+            broadcasterName: '元の配信者',
+            ...(name === '保存プロフィール（IDなし）' ? {} : { broadcasterUserId: uid })
+          };
+          const common = {
+            'ギフト等の保存データ': { giftStorageFail: true },
+            '伏せる設定': { maskFail: true },
+            '配信のまとめ': { target: { name: '配信のまとめ一覧', phase: 'main' } },
+            '過去の配信との比較': { pastFail: true },
+            'メディアキット': { mediaFail: true },
+            'コメント記録': { chapterFail: true }
+          };
+          const r = await run({
+            lid, isVideo, snapshot,
+            ...(common[name] || { target: { name, phase } })
+          });
+          const m = r.text.match(/一部（(.*?)）を読み込めなかったか/);
+          const actual = m ? [m[1]] : [];
+          const want = notified ? [label] : [];
+          const where = s.name + ' / ' + (isVideo ? '動画' : 'ライブ') + ' / ' + phase + ' / ' + name;
+          if (JSON.stringify(actual) !== JSON.stringify(want)) mismatches.push(where + ': 知らせ ' + JSON.stringify(actual) + '、期待 ' + JSON.stringify(want));
+          if (r.rebuildVisible !== notified) mismatches.push(where + ': 作り直しボタン ' + r.rebuildVisible);
+
+          const kind = readKind[name];
+          if (kind) {
+            const calls = r.calls[phase][kind] || 0;
+            let shouldRead = notified;
+            // ニコニコは保存側を読めなくても、ID があれば公式プロフィールの取得で補える
+            if (name === '保存プロフィール（IDあり）') shouldRead = !( !s.nico && isVideo);
+            if ((calls > 0) !== shouldRead) mismatches.push(where + ': ' + phase + ' の呼び出し ' + calls + '回、期待 ' + (shouldRead ? 'あり' : 'なし'));
+            if (phase === 'chapter') {
+              const mainCalls = r.calls.main[kind] || 0;
+              if ((mainCalls > 0) !== shouldRead) mismatches.push(where + ': main の呼び出し ' + mainCalls + '回、期待 ' + (shouldRead ? 'あり' : 'なし'));
+            }
+            if (!s.nico && (r.calls.main.profileFetch || r.calls.chapter.profileFetch)) {
+              mismatches.push(where + ': ニコニコ以外で公式プロフィールを取得した');
+            }
+          }
+        }
+        expect(mismatches).toEqual([]);
+      });
+    }
+  }
 });
