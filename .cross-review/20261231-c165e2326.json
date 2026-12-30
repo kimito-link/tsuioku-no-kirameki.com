@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "c165e2326fd51fd25823afba91861f0c21d98e0d",
+  "base": "6e7ac5905b136457f915d88faa9eb5bfb18e1275",
+  "at": "2026-12-30T22:58:33Z",
+  "fixedBy": "claude",
+  "what": "会場と横の欄が開く速さを、良い版と比べて遅ければ赤にする検査",
+  "why": "会場がすぐに開かなくなる退化が2回起きた",
+  "files": [
+    "src/lib/improvementLedger.js",
+    "tests/contract/releaseWorkflow.test.js",
+    "tests/e2e/open-instantly.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "指摘なし"
+}
