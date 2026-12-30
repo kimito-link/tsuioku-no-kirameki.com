@@ -3,6 +3,13 @@ import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD } from '../storageKeys.js';
 
+// この試験は chrome.storage の無い node で動く。拡張の中と同じく、保存の読み出しが空の結果を返す代わりを置く
+// (同意も記録のスイッチも未設定 = 今までどおり控える)。読めないときは控えない、は recordingConsentGate の試験で見る。
+// 前の試験や setup が置いた chrome があっても、毎回この代わりに置き換える
+beforeEach(() => {
+  vi.stubGlobal('chrome', { storage: { local: { get: async () => ({}) } } });
+});
+
 // v0.1.2310: 動画・録画のコメントの控え(記録の箱・鍵の頭 vc:)。上限を超えたら前に控えた動画から消し、ライブの記録には触らない。
 
 async function fresh() {
@@ -150,8 +157,15 @@ describe('ytVideoCommentArchive(記録の箱)', () => {
     expect((await arc.readVideoCommentArchive(nicoKey)).map((r) => r.commentId)).toEqual(['vid:sm9:55']);
     expect(await arc.readVideoCommentArchive('vc:sm1')).toEqual([]);
   });
+
+  it('同意待ち(pending)のときは控えを書かない', async () => {
+    const { arc } = await fresh();
+    vi.stubGlobal('chrome', { storage: { local: { get: async () => ({ nls_recording_consent_v1: 'pending' }) } } });
+    await arc.queueVideoCommentArchive('vc:sm1', rowsOf('a', 5));
+    expect(await arc.readVideoCommentArchive('vc:sm1')).toEqual([]);
+  });
 });
 
 afterEach(() => {
-  delete globalThis.chrome;
+  vi.unstubAllGlobals();
 });

@@ -1,0 +1,24 @@
+{
+  "reviewedSha": "6475b126c1e9b777a901187812ac5273d75ae79c",
+  "base": "fc256a34fa482a95a705635ec856ce57278e67b4",
+  "at": "2026-12-30T14:53:17Z",
+  "fixedBy": "claude",
+  "what": "人ごとの読み上げ設定は、読めなかったときに書かず、保存できなかったことを出す",
+  "why": "読み取りの失敗を空とみなして全員分の表を書き戻し、他の人の設定が消えていた。保存処理は src/lib の純粋性の検査に合わせて src/extension へ置いた",
+  "files": [
+    "src/extension/comeview-entry.js",
+    "src/extension/venueVoicePerson.js",
+    "src/extension/venueVoicePerson.test.js",
+    "src/extension/voicePersonSave.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

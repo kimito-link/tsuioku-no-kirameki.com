@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "bd0c35115bce542ecb8fefd7531995033c8a0183",
+  "base": "3c4ea977fc1da5fd5e910a9e2f1b46f5cd5dbd90",
+  "at": "2026-12-30T15:28:40Z",
+  "fixedBy": "claude",
+  "what": "同意と記録スイッチのキーを直書きせず storageKeys.js の定数で比べる",
+  "why": "storage キー文字列の正本は1箇所の検査で、直書きの重複が 15 件から 16 件に増えて落ちた",
+  "files": [
+    "src/lib/youtube/ytMergedIsolation.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "この1ファイルの差分だけを渡したレビュー。ほかの変更は既存の記録を参照。"
+}

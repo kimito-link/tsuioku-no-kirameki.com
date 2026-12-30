@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "bf8af980c3e1ab8a47d85db0aa3695c3def8af23",
+  "base": "44aeaff9eb74aa37860982645a6e91143fd80728",
+  "at": "2026-12-30T13:11:31Z",
+  "fixedBy": "claude",
+  "what": "PICK UP の枠内スクロールの試験の待ち方と、余白だけを戻す比べ方",
+  "why": "混んだ環境で大きさ決めの途中を測り、赤になることがあったため",
+  "files": [
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

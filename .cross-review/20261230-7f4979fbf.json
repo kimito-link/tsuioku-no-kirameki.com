@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "7f4979fbf964d2c27d95c6fdd7d2ec8998e665fb",
+  "base": "137a3e00d1141f1653941e3a5e6ffd597b5bcdda",
+  "at": "2026-12-30T17:42:40Z",
+  "fixedBy": "claude",
+  "what": "横の欄がコメントの本体キーを書き戻す5か所を外した",
+  "why": "読んでから補うまでの間に増えた行を、古い配列で消していたため",
+  "files": [
+    "src/extension/popup-entry.js",
+    "src/lib/popupMainKeyWritebackGuard.wiring.test.js",
+    "tests/e2e/panel-keeps-saved-comments.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

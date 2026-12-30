@@ -262,7 +262,7 @@ export function renderOperatorReportHtml(model, opts = {}) {
       `<section class="mkt-section mkt-op-section" id="${escapeAttr(s.id)}">` +
         `<h2><span class="mkt-op-num">${num}</span>${escapeHtml(s.title)}</h2>` +
         (s.why ? `<p class="mkt-op-why">${escapeHtml(s.why)}</p>` : '') +
-        renderSectionBody(s, { ...avCtxBase, displayName, programWord: model.programWord }) +
+        renderSectionBody(s, { ...avCtxBase, displayName, programWord: model.programWord, pastWord: model.isVideo ? '記録' : '配信' }) +
         `</section>`,
     );
   }
@@ -293,7 +293,7 @@ function renderThanks(data, ctx) {
       if (it.giftLabel) tags.push(tag(it.giftLabel, 'gold'));
       if (it.followerLabel) tags.push(tag(it.followerLabel));
       if (it.kind === 'first') tags.push(tag('この配信が初めて', 'teal'));
-      if (it.returning) tags.push(tag('以前の配信でもコメント', 'teal'));
+      if (it.returning) tags.push(tag(`以前の${ctx.pastWord}でもコメント`, 'teal'));
       return `<div class="mkt-op-comment"><div class="mkt-op-person">${avHtml(it, ctx)}<div>
         <div class="mkt-op-name">${escapeHtml(ctx.displayName(it))}${Number(it.sameNameIndex) > 0 ? `<span class="mkt-op-same" style="font-size:.7rem;color:#6f5a4d">（${Number(it.sameNameIndex)}）</span>` : ''}${it.timeText ? ` <span class="mkt-op-meta">・ ${escapeHtml(it.timeText)}</span>` : ''}</div>
         ${it.text ? `<div class="mkt-op-body">${escapeHtml(it.text)}</div>` : ''}
@@ -346,7 +346,7 @@ function renderCheers(data, ctx) {
     : '';
 
   const regulars = data.regulars
-    .map((p) => `<div class="mkt-op-who" data-cheers-regular>${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">前向きなコメント 今回 ${n(p.pos)}件・過去 ${n(p.pastBroadcasts)}配信で ${n(p.pastPos)}件</div></div></div>`)
+    .map((p) => `<div class="mkt-op-who" data-cheers-regular>${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">前向きなコメント 今回 ${n(p.pos)}件・過去 ${n(p.pastBroadcasts)}${ctx.pastWord === '記録' ? '件の記録' : '配信'}で ${n(p.pastPos)}件</div></div></div>`)
     .join('');
   const more = data.regularsTotal > data.regulars.length ? `<p class="mkt-note">ほか ${n(data.regularsTotal - data.regulars.length)}人。</p>` : '';
   const regularsHtml = regulars ? `<h3 class="mkt-subhead">前向きなコメントをよくくれる常連さん</h3><div class="mkt-op-split">${regulars}</div>${more}` : '';
@@ -370,11 +370,11 @@ function renderCheers(data, ctx) {
 function renderWho(data, ctx) {
   const returning = Array.isArray(data?.returning) ? data.returning : [];
   const left = data?.basisOk
-    ? `<div><h3 class="mkt-subhead">以前の配信でも書いてくれた人 ${Number(data.returningCount || 0).toLocaleString('ja-JP')}人</h3>${
+    ? `<div><h3 class="mkt-subhead">以前の${ctx.pastWord}でも書いてくれた人 ${Number(data.returningCount || 0).toLocaleString('ja-JP')}人</h3>${
         returning
           .map(
             (p) =>
-              `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}配信・今回 ${Number(p.commentCount || 0).toLocaleString('ja-JP')}件${p.followerLabel ? `・${escapeHtml(p.followerLabel)}` : ''}</div></div></div>`,
+              `<div class="mkt-op-who">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div><div class="mkt-op-meta">過去 ${Number(p.pastBroadcasts || 0).toLocaleString('ja-JP')}${ctx.pastWord === '記録' ? '件の記録' : '配信'}・今回 ${Number(p.commentCount || 0).toLocaleString('ja-JP')}件${p.followerLabel ? `・${escapeHtml(p.followerLabel)}` : ''}</div></div></div>`,
           )
           .join('')
       }${Number(data.returningCount) > returning.length ? `<p class="mkt-note">ほか ${(Number(data.returningCount) - returning.length).toLocaleString('ja-JP')}人は表の続きにあります。</p>` : ''}</div>`
@@ -387,7 +387,7 @@ function renderWho(data, ctx) {
   }
   if (data.basisOk) {
     rightBits.push(
-      `コメントした ${Number(data.commenterCount || 0).toLocaleString('ja-JP')}人のうち、<b>${Number(data.returningCount || 0).toLocaleString('ja-JP')}人</b>は過去の配信記録と重なりました。<b>${Number(data.unmatchedCount || 0).toLocaleString('ja-JP')}人</b>はこのPCの過去記録には出ていません。`,
+      `コメントした ${Number(data.commenterCount || 0).toLocaleString('ja-JP')}人のうち、<b>${Number(data.returningCount || 0).toLocaleString('ja-JP')}人</b>は過去の${ctx.pastWord === '記録' ? '' : '配信'}記録と重なりました。<b>${Number(data.unmatchedCount || 0).toLocaleString('ja-JP')}人</b>はこのPCの過去記録には出ていません。`,
     );
     if (Number(data.incomparableCount) > 0) {
       rightBits.push(`<b>${Number(data.incomparableCount).toLocaleString('ja-JP')}人</b>は、匿名などにより過去との照合ができませんでした。`);
@@ -425,7 +425,7 @@ function renderInfluence(data, ctx) {
     .map((p) => {
       const tags = [];
       if (p.gold) tags.push(tag('影響力が大きい', 'gold'));
-      if (p.returning) tags.push(tag('以前の配信でもコメント', 'teal'));
+      if (p.returning) tags.push(tag(`以前の${ctx.pastWord}でもコメント`, 'teal'));
       // 伏せるときは細かい人数を出さない(大きい人数は、それだけで誰か分かることがある)
       const count = ctx.maskShare && p.followerCount >= 10000 ? p.countLabel : n(p.followerCount);
       return `<tr data-influence-rank="${p.rank}"><td class="num">${p.rank}</td><td><div class="mkt-op-person">${avHtml(p, ctx)}<div><div class="mkt-op-name">${escapeHtml(ctx.displayName(p))}</div>${tags.length ? `<div class="mkt-op-tags">${tags.join('')}</div>` : ''}</div></div></td><td class="num">${escapeHtml(count)}人</td><td class="num">${n(p.commentCount)}</td>${hasGifts ? `<td>${escapeHtml(p.giftLabel)}</td>` : ''}</tr>`;
@@ -446,7 +446,7 @@ function renderTop(data, ctx) {
     .map((p, i) => {
       const memo = [];
       if (p.pending) memo.push('おへんじできるコメントあり');
-      if (p.returning) memo.push('以前の配信でもコメント');
+      if (p.returning) memo.push(`以前の${ctx.pastWord}でもコメント`);
       if (p.followerLabel) memo.push(String(p.followerLabel));
       const likeCell = hasLikes
         ? `<td class="num">${p.likeTotal != null ? Number(p.likeTotal).toLocaleString('ja-JP') : ''}</td>`

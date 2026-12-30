@@ -54,6 +54,6 @@ test('動画のページでも、同意するまで動画のコメントを控�
   await page.waitForTimeout(10_000);
   expect(await card()).toBeUndefined();
 
-  await sw.evaluate(() => chrome.storage.local.set({ nls_recording_consent_v1: 'agreed' }));
+  await sw.evaluate(() => chrome.storage.local.set({ nls_recording_consent_v1: 'agreed', nls_recording_enabled: true, 'ytm:nls_recording_enabled': true }));
   await expect.poll(card, { timeout: 30_000 }).toBe(VID);
 });

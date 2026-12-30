@@ -1,0 +1,53 @@
+{
+  "reviewedSha": "6695b86a39a5223f3a66e337a0f6b0cafbcde7f1",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T19:38:00.000+09:00",
+  "fixedBy": "grok",
+  "what": "fix(sidepanel): 横の欄の POP を読み込みの幕で隠さずすぐ見せる",
+  "why": "Muse による 6695b86a3 の再レビュー",
+  "focus": "回帰と検査の有効性",
+  "files": [
+    "extension/popup.html",
+    "src/extension/cloak-failsafe-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/sidepanelNoInitShade.wiring.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "承認",
+      "url": "https://muse.ai/thread/c094abf4-54d0-4517-9f8d-8671c26f467a",
+      "findings": [
+        {
+          "severity": "low",
+          "file": "extension/popup.html",
+          "line": 218,
+          "note": "配線前のボタンは opacity: 0 だけで、フォーカスと支援技術の対象に残る。見えないボタンが読み上げられ、実行しても何も起きない。「読み込み中」が読み上げられない可能性もある。",
+          "handled": "見送り: 申請後に直す。最大5秒の一時的な状態で、配線後は通常どおり操作でき、Muse も申請を止める問題ではないと判定したため、承認済みの画面は今回変えない。"
+        },
+        {
+          "severity": "low",
+          "file": "src/extension/cloak-failsafe-entry.js",
+          "line": 83,
+          "note": "配線前の操作止めが touchstart と再読み込み以外の全 keydown を止め、タッチのスクロールと Tab 移動もできなくなる。",
+          "handled": "見送り: 申請後に直す。配線待ちの短い間だけで、マウスホイールのスクロールと再読み込みは使えて、配線後にはすべて元に戻るため。"
+        },
+        {
+          "severity": "low",
+          "file": "src/extension/cloak-failsafe-entry.js",
+          "line": 118,
+          "note": "遅い PC で popup.js の読み込み・実行に5秒以上かかると、配線前のボタンとリンクが見える。リンクを押すと横の欄の中で遷移し、POP を失う可能性がある。",
+          "handled": "見送り: 申請後に直す。ボタンが永久に出ない状態を防ぐための保険で、5秒は従来の幕と同じ。通常は配線完了時に表示するため、今この保険を変える影響を避け、リンクの遷移防止を申請後に検討する。"
+        },
+        {
+          "severity": "low",
+          "file": "src/lib/sidepanelNoInitShade.wiring.test.js",
+          "line": 233,
+          "note": "幕の再表示テストは参照ファイルの一覧だけを固定し、sidepanel-entry.js と initShadeFailsafe.js の中身を判定していない。走査も src 配下の JS 系だけ。",
+          "handled": "見送り: 申請後に直す。幕を出し直す処理は panelWakeCurtainDom.js の showWakeCurtain だけで、その幕も CSS で不可視になっており、現時点の動作には影響しないため。"
+        }
+      ]
+    }
+  ]
+}

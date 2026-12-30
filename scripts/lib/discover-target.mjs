@@ -51,6 +51,10 @@ export async function agreeToRecordingForCheck(ctx) {
       if ((await chrome.storage.local.get(key))[key] === 'pending') break;
       await new Promise((r) => { setTimeout(r, 250); });
     }
-    await chrome.storage.local.set({ [key]: 'agreed' });
+    // 同意待ちなら、ボタンと同じく両方のスイッチも ON にする(裏方はスイッチを書き直さない)
+    const pending = (await chrome.storage.local.get(key))[key] === 'pending';
+    await chrome.storage.local.set(pending
+      ? { [key]: 'agreed', nls_recording_enabled: true, 'ytm:nls_recording_enabled': true }
+      : { [key]: 'agreed' });
   }, KEY_RECORDING_CONSENT);
 }

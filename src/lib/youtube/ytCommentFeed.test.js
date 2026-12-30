@@ -628,3 +628,17 @@ describe('次の動画へ移ったとき、前の動画のコメントを混ぜ�
     expect(feed.snapshot().loaded).toBeGreaterThan(0);
   });
 });
+
+describe('保存した TikTok の行の数字だけのユーザー名', () => {
+  it('保存した TikTok の行でも、数字だけのユーザー名の人と uid がその数字の別人を1人にまとめない', () => {
+    const authors = ytAuthorsFromCommentRows([
+      { channelId: 'tt:12345', login: '12345', name: 'A', text: 'a' },
+      { channelId: 'tt:12345', name: 'B', text: 'b' },
+      { channelId: 'tt:@12345', login: '12345', name: 'A', text: 'a2' },
+    ]);
+    expect(authors).toHaveLength(2);
+    const a = authors.find((p) => p.login === '12345');
+    expect(a?.channelId).toBe('tt:@12345');
+    expect(a?.commentCount).toBe(2);
+  });
+});

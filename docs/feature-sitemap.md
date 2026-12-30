@@ -140,7 +140,7 @@
   - `src/lib/monotonicCommentCount.js`
 - **storage キー定義** — chrome.storage のキー名の正本(nls_comments_<lv> 等)
   - `src/lib/storageKeys.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 131</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 135</summary>
 
 - `extension-youtube/sidepanel.js` — ニコ生版 popup-entry.js(本物)+ YouTube の記録を読む入口のバンドル
 - `extension-youtube/src/chatItemsSender.js` — コメントの束(YT_CHAT_ITEMS)を記録係へ送る口(YouTube・Twitch・Kick・TikTok・SHOWROOM・ツイキャス・ふわっち・ミクチャ・ABEMA の読み取り役の共通部品)。
@@ -167,10 +167,13 @@
 - `src/extension/liveEventsPublisher.js` — v0.1.1757: status.html?publisher=1 の「スマホへ新着をすぐ届ける係」の配線(chrome.storage・fetch・タイマー)。
 - `src/extension/moodPrefsStorage.js` — 場の空気の設定(moodPrefs.js)を chrome.storage.local から読み、変更に追従する。各画面が1回だけ呼ぶ。
 - `src/extension/pfEmoteStore.js` — Twitch/Kick の視聴ページ(content)で見た絵文字の「名前 → 画像」を storage に覚える。
+- `src/extension/popup/savedControl.js` — 保存値を読んで設定の部品に出す。読んでいる間に利用者が触った部品には出さない
+- `src/extension/popup/supportTimelineOpen.js` — 応援タイムラインの開閉を、保存してあるとおりに戻し、人が変えたときだけ保存する。
 - `src/extension/popup/viewerSurgeNote.js` — 横の欄の「視聴者数が急に増えたのに理由が記録に見当たらない」一言(判定は src/lib/viewerSurge.js)。
 - `src/extension/recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
 - `src/extension/recordingConsentGate.js` — global NL_YT_MERGED
 - `src/extension/recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
+- `src/extension/recordingToggle.js` — 横の欄の記録スイッチ。ON も OFF も共通の鍵の同じ列に並べる。
 - `src/extension/welcome-entry.js` — はじめにページ(extension/welcome.html)。記録の説明と同意のボタンを出す。
 - `src/lib/appliedEntriesMemo.js` — 大きな記録で「同じ行・同じ控え」なら、正規化と名前・顔の重ね直しの結果を使い回す(v0.1.2023)。
 - `src/lib/autoBackupState.js` — v0.1.808(星野ロミ式コンポーネント化・第1弾): content-entry.js の巨大化を抑えるため、
@@ -273,6 +276,7 @@
 - `tests/e2e/nicoWatchMock.js` — ニコ生の視聴ページの代わり。記録の画面と保存を、本物のサイトへ出ずに確かめる試験で使う。
 - `tests/e2e/readRecordRows.js` — 記録の箱(IndexedDB yt_kirameki_db)から、1つの配信キーの行を読む(e2e の共通の読み手)。
 - `tests/e2e/recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
+- `tests/setup/recordingLocks.js` — navigator.locks の代わり。名前ごとに届いた順で1つずつ実行する。
 
 </details>
 
@@ -447,7 +451,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 463</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 464</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -651,6 +655,7 @@
 - `src/lib/giftThrowerSources.js` — 「アイテムを投げた人」を数えるための3つの記録（送り主一覧・個別イベント・公式履歴）を
 - `src/lib/giftThrowLedgerTableHtml.js` — ギフト投げ一覧テーブル HTML（マーケ #mkt-gift-ledger と同型・popup 用 nl- クラス）。
 - `src/lib/giftUsersArchive.js` — 送り主一覧(nls_gift_users_<lv>)の「古い人の置き場」(nls_giftusr_old_<lv>)。
+- `src/lib/hiddenGiftAdReload.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/hiddenLanePublishGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/highlightLedger.js` — 配信採点「発表演出」用のハイライト台帳(council/broadcast-scoring-SYNTHESIS.md §2.2・SC2)。
 - `src/lib/highlightLedgerKey.js` — 配信採点「発表演出」用のハイライト台帳(実際に画面に出た演出だけを記録する最小台帳)の
@@ -932,7 +937,7 @@
   - `src/lib/voicePlayer.js`
   - `src/lib/voiceReadQueue.js`
   - `src/lib/voiceAgeGate.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 91</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 92</summary>
 
 - `app/live-view-demo-voice.js` — スマホ版デモ(/live-view?v=demo)の読み上げ。この端末のブラウザの声(speechSynthesis)で、デモのコメントを読む。
 - `app/live-view-dock.js` — 2026-12-05: スマホ WEB版の丸ボタン(🗣 読み上げ・🎪 会場・🔇 音・🚫 非表示・🔔 通知・📤 共有・✍ コメント)を
@@ -962,6 +967,7 @@
 - `src/extension/popup/wireVoiceVolumeSlider.js` — ポップアップの「読み上げ音量」スライダーの配線(2026-10-22 P2・りんく要望「ボリューム調整を POP から」)。
 - `src/extension/venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。
 - `src/extension/venueVoicePerson.js` — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
+- `src/extension/voicePersonSave.js` — 「この人の読み上げ」を1人分だけ変えて保存する。
 - `src/extension/voicePersonSelect.js` — 同じ画面で続けて選んでも、後の保存が先の保存を追い越さない。
 - `src/extension/voiceQualitySetting.js` — 読み上げの声の音質の設定を、この画面の合成へ効かせる(2026-10-29)。
 - `src/extension/voiceStreamAudio.js` — 少しずつ届く声(StreamedVoice)をブラウザで鳴らす部品(会場・コメビュ共通・2026-10-26)。
@@ -1586,7 +1592,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 589</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 590</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -2136,6 +2142,7 @@
 - `src/lib/youtube/ytRelatedVideos.js` — YouTube の動画ページ右の「関連動画(おすすめ)」を読んで、横の欄に出す(v0.1.2308)。
 - `src/lib/youtube/ytReplayChatJson.js` — アーカイブのチャットのリプレイ(get_live_chat_replay の返事)を、
 - `src/lib/youtube/ytReplyCount.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/youtube/ytSerialJobs.js` — 【層】L0 判定層(I/O禁止・時計だけ使う)
 - `src/lib/youtube/ytShimCommentWrites.js` — YouTube 系(YouTube・Twitch・Kick ほか)の画面で、ニコ生版の部品がコメントの控え(nls_comments_<疑似lv> /
 - `src/lib/youtube/ytStaleFrameHold.js` — 0.1.1958: 横の欄の「切り替わる直前の古い画面」が、次の配信を描いてしまわないよう少し待つ。
 - `src/lib/youtube/ytStreamStart.js` — 配信ページの「いつ始まったか」を時刻にする純粋関数。
@@ -2184,49 +2191,46 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
-### 💾 記録件数 (2版)
-- `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
-- `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
-
 ### 📥 コメント取得 (1版)
 - `v0.1.2716` 2026-12-30 — /live/ の直近発言が読めなかったとき「なし」に見せない
 
-### 🏟 会場・席 (10版)
+### 🏟 会場・席 (11版)
+- `v0.1.2725` 2026-12-31 — 動画の会場が更新されなくなることがあるのを直しました
+- `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
+- `v0.1.2723` 2026-12-31 — レポートの章ごとに配信者の扱いがずれないようにしました
+- `v0.1.2721` 2026-12-30 — タイムシフトの詳細が会場の席を隠さなくなりました
+- `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
+- `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
+- `v0.1.2718` 2026-12-30 — 記録を OFF にしたあとにコメントが保存されないようにしました
 - `v0.1.2717` 2026-12-30 — 会場の上の「場の空気」が読みやすくなりました
 - `v0.1.2710` 2026-12-30 — ミクチャの動画で、名前の代わりに番号が出るのを直しました
 - `v0.1.2709` 2026-12-30 — 前に見たリールも、会場を開くと続きを読みます
 - `v0.1.2708` 2026-12-30 — スマホで見る画面と順位ページを直しました
-- `v0.1.2707` 2026-12-30 — インスタのコメントの続きが止まりにくくなりました
-- `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
-- `v0.1.2704` 2026-12-29 — 会場の数字が消えるのを直しました
-- `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
-- `v0.1.2701` 2026-12-29 — コメントがオフのリールで、押すよう案内しないように
-- `v0.1.2699` 2026-12-29 — コメントがオフのとき、ほかの案内を並べないように
 
 ### 🎁 ギフト (3版)
-- `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
-- `v0.1.2700` 2026-12-29 — レポートの金額を「5,000円」の書き方にそろえました
-- `v0.1.2698` 2026-12-29 — 本文・属性の傾向の見出しを分かる言葉にしました
+- `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
+- `v0.1.2722` 2026-12-31 — コメント一覧に別の配信や別の人の発言が混ざらない
+- `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
 
 ### 🔊 読み上げ (3版)
+- `v0.1.2722` 2026-12-31 — コメント一覧に別の配信や別の人の発言が混ざらない
 - `v0.1.2710` 2026-12-30 — ミクチャの動画で、名前の代わりに番号が出るのを直しました
 - `v0.1.2708` 2026-12-30 — スマホで見る画面と順位ページを直しました
-- `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
 
 ### 🪟 応援レーン・タイル (2版)
+- `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 - `v0.1.2714` 2026-12-30 — レポートの人のIDと配信者のURLを読める形に直しました
-- `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
 
 ### 🩺 診断・状態速報 (1版)
 - `v0.1.2711` 2026-12-30 — 1年前の同じ日の番組を別の配信として数えます
 
 ### ⚡ 描画・性能 (2版)
-- `v0.1.2707` 2026-12-30 — インスタのコメントの続きが止まりにくくなりました
-- `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
+- `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
+- `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 
 ### その他 (5版)
+- `v0.1.2727` 2026-12-31 — コメント一覧で、読んでいる行が動かなくなりました
+- `v0.1.2726` 2026-12-31 — コメント一覧の一時停止がタブに戻っても続きます
 - `v0.1.2715` 2026-12-30 — レポートに指定語と場所の質問の人数を追加しました
 - `v0.1.2713` 2026-12-30 — サポーターの契約の説明を直しました
 - `v0.1.2712` 2026-12-30 — 記録を OFF にすると動画・録画のコメントも記録しません
-- `v0.1.2705` 2026-12-29 — 使えない「自動巡回」の設定を画面から外す
-- `v0.1.2702` 2026-12-29 — フォロー先の集計を途中でやめられるようにしました
