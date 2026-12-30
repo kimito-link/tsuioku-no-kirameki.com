@@ -414,14 +414,17 @@ test('PICK UP は大きい窓で映像が細くても A＋ と矢印で1段ず�
   let previous = await geometry(page);
   let saved = await stored();
   expect(previous.font).toBeLessThan(18 * venuePickupWindowScale(3840, 2160) - 1);
-  for (let i = 0; i < 2; i += 1) {
+  for (let i = 0; i < 3; i += 1) {
     await page.locator('.nlsb-pickup').hover();
-    await expect(bigger).toBeEnabled();
+    await expect(bigger, 'A＋ ' + (i + 1) + ' 回目').toBeEnabled();
     await bigger.click();
     await page.waitForTimeout(250);
     const now = await geometry(page);
     const nextSaved = await stored();
-    expect(now.font, 'A＋ ' + (i + 1) + ' 回目 ' + JSON.stringify(now)).toBeGreaterThan(previous.font + 0.5);
+    const at = 'A＋ ' + (i + 1) + ' 回目 ' + JSON.stringify({ previous, now });
+    expect(now.font, at).toBeGreaterThan(previous.font + 0.5);
+    expect(now.font, at).toBeLessThanOrEqual(previous.font * 1.35);
+    expect(now.width, at).toBeLessThanOrEqual(previous.width * 1.35);
     expect(nextSaved, 'A＋ ' + (i + 1) + ' 回目の保存').toBeGreaterThanOrEqual(saved - 0.0001);
     previous = now;
     saved = nextSaved;
@@ -429,8 +432,51 @@ test('PICK UP は大きい窓で映像が細くても A＋ と矢印で1段ず�
   await page.locator('.nlsb-pickup').focus();
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(250);
-  expect((await geometry(page)).font).toBeGreaterThan(previous.font + 0.5);
+  const arrow = await geometry(page);
+  expect(arrow.font).toBeGreaterThan(previous.font + 0.5);
+  expect(arrow.font).toBeLessThanOrEqual(previous.font * 1.35);
+  expect(arrow.width).toBeLessThanOrEqual(previous.width * 1.35);
   expect(await stored()).toBeGreaterThanOrEqual(saved - 0.0001);
+
+  const smaller = page.locator('.nlsb-pickup__size button').nth(0);
+  let beforeDown = arrow;
+  for (let i = 0; i < 2; i += 1) {
+    await page.locator('.nlsb-pickup').hover();
+    await expect(smaller, 'A− ' + (i + 1) + ' 回目').toBeEnabled();
+    await smaller.click();
+    await page.waitForTimeout(250);
+    const now = await geometry(page);
+    const at = 'A− ' + (i + 1) + ' 回目 ' + JSON.stringify({ beforeDown, now });
+    expect(now.font, at).toBeLessThan(beforeDown.font - 0.4);
+    expect(now.font, at).toBeGreaterThanOrEqual(beforeDown.font / 1.35 - 0.2);
+    expect(now.width, at).toBeGreaterThanOrEqual(beforeDown.width / 1.35 - 2);
+    beforeDown = now;
+  }
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => {
+    const v = /** @type {HTMLElement} */ (document.querySelector('#pickup-review-video'));
+    v.style.width = '1000px';
+    v.style.height = '562px';
+  });
+  await page.waitForTimeout(300);
+  const moved = await geometry(page);
+  const wideSaved = await sw.evaluate(async () => (await chrome.storage.local.get('nls_venue_pickup_wide_v1')).nls_venue_pickup_wide_v1 ?? null);
+  // 自分で広げた幅は残ってよいが、いつもの大きさへ戻したあとは映像を超えない
+  const reset = page.locator('.nlsb-pickup__size button').nth(2);
+  await page.locator('.nlsb-pickup').hover();
+  if ((await reset.textContent()) !== '戻す') {
+    await reset.click();
+    await page.waitForTimeout(200);
+  }
+  if ((await reset.textContent()) === '戻す') {
+    await reset.click();
+    await page.waitForTimeout(250);
+  }
+  const back = await geometry(page);
+  expect(back.width, JSON.stringify({ moved, back, wideSaved })).toBeLessThanOrEqual(1000 - 24 + 1);
+  expect(back.left, JSON.stringify(back)).toBeGreaterThanOrEqual((back.video?.left ?? 0) - 1);
+  expect(back.right, JSON.stringify(back)).toBeLessThanOrEqual((back.video?.right ?? 1920) + 1);
 });
 
 const buttonHits = (page) => page.evaluate(() => {
@@ -512,4 +558,25 @@ test('PICK UP は窓の1px変更で置き直しを重ねず、目標が同じな
   const counts = await page.evaluate(() => ({ writes: window.__pickupWrites, scale: window.__pickupScaleWrites }));
     expect(counts.writes, JSON.stringify(counts)).toBeLessThanOrEqual(2);
   expect(counts.scale, JSON.stringify(counts)).toBeLessThanOrEqual(6);
+});
+
+test('PICK UP は枠内スクロールのあいだ、余白詰めを外して中身を長くしない', async ({ context }) => {
+  const page = await openReviewPage(context, [240, 90]);
+  const name = 'とても長い名前のひとです ・ ID:123456789012345';
+  await fixedSay(page, LONG + LONG, name);
+  const state = await page.evaluate(() => {
+    const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    return { overflow: root.hasAttribute('data-overflow'), tight: root.hasAttribute('data-tight'), scrollH: root.scrollHeight };
+  });
+  expect(state.overflow, JSON.stringify(state)).toBe(true);
+  expect(state.tight, JSON.stringify(state)).toBe(true);
+  const withoutTight = await page.evaluate(() => {
+    const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    const before = root.scrollHeight;
+    root.removeAttribute('data-tight');
+    root.style.removeProperty('--nlsb-pickup-px');
+    root.style.removeProperty('--nlsb-pickup-tight-width');
+    return { before, after: root.scrollHeight };
+  });
+  expect(withoutTight.after, JSON.stringify(withoutTight)).toBeGreaterThan(withoutTight.before);
 });

@@ -662,6 +662,25 @@ export function normalizeVenuePickupChoice(raw) {
   return Math.round(Math.max(1 / VENUE_PICKUP_SCALE_MAX, raw) * 10000) / 10000;
 }
 
+
+/**
+ * 今見えている幅を、保存する wide に戻す。
+ * 表示幅は baseWidth × wide × 窓の倍率なので、見えている幅からは窓の倍率を割り戻す。
+ * by は1段ぶん(A＋なら 1.25、A−なら 1/1.25)。
+ * @param {number} shownWidth
+ * @param {number} baseWidth
+ * @param {number} winScale
+ * @param {number} [by]
+ * @returns {number | null}
+ */
+export function venuePickupWideFromShown(shownWidth, baseWidth, winScale, by = 1) {
+  const base = Number(baseWidth) || 0;
+  const win = Number(winScale) || 0;
+  const shown = Number(shownWidth) || 0;
+  if (!(base > 0) || !(win > 0) || !(shown > 0)) return null;
+  return normalizeVenuePickupWide((shown * by) / base / win);
+}
+
 /**
  * ふちで決めた幅の保存値(映像に合わせた幅の何倍か)。
  * @param {unknown} raw

@@ -541,3 +541,12 @@ describe('PICK UP の映像内の幅と狭い窓の余白', () => {
     expect(b.venuePickupWindowScale(1905, 1080)).toBeLessThan(b.venuePickupWindowScale(1920, 1080));
   });
 });
+
+describe('venuePickupWideFromShown', () => {
+  it('見えている幅から窓の倍率を割り戻して、保存する幅の倍率にする', async () => {
+    const b = /** @type {any} */ (await import('./venuePickupBanner.js'));
+    // 4K の窓倍率 3。表示幅 476 を 1.25 倍しても、保存値は 476*1.25/476/3
+    expect(b.venuePickupWideFromShown(476, 476, 3, 1.25)).toBeCloseTo(1.25 / 3, 4);
+    expect(b.venuePickupWideFromShown(476, 476, 1, 1.25)).toBeCloseTo(1.25, 4);
+  });
+});

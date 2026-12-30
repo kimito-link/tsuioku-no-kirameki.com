@@ -17,6 +17,7 @@ import {
   VENUE_PICKUP_MIN_PAD_PX,
   normalizeVenuePickupWide,
   venuePickupScaledWidth,
+  venuePickupWideFromShown,
   venuePickupWithinVideo,
   planVenuePickupTight,
   VENUE_PICKUP_MAIN_VIDEO_MIN_PX,
@@ -240,7 +241,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     // 窓に合わせて 18px に縮んでいても、覚えた大きさが大きいなら A− で戻せる
     smallerBtn.disabled = scale <= 1 && desired * winScale() <= 1.01 && !atMax && wide === null;
     // 映像に合わせて文字を小さくしたときも、自分で大きくする操作は残す
-    const videoLimited = desired <= 1 && wide === null && scale < desired * winScale() - 0.01 && !!videoArea() && root.getBoundingClientRect().height + 48 < window.innerHeight;
+    const videoLimited = desired <= 1 && scale < desired * winScale() - 0.01 && !!videoArea() && root.getBoundingClientRect().height + 48 < window.innerHeight;
     biggerBtn.disabled = atMax || (scale < desired * winScale() - 0.01 && !videoLimited);
   };
   /** 大きさを試す。置き直しはしない(試すたびに映像や会場の箱まで測ることになる)。 */
@@ -322,7 +323,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       }
       // 前回 tight だったなら、今の窓では通常の余白で足りるかを見てから残す
       let tightStillNeeded = true;
-      if (kept && !biggerFits && lastFit.tight) {
+      if (kept && !biggerFits && lastFit.tight && !lastFit.overflow) {
         const pad = root.style.getPropertyValue('--nlsb-pickup-px');
         const tightWidth = root.style.getPropertyValue('--nlsb-pickup-tight-width');
         const extra = tightExtra;
@@ -386,7 +387,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       root.toggleAttribute('data-overflow', !fitsWindow());
     }
     // 高さに合わせて縮めたあと、通常の余白でも収まるなら tight を外す
-    if (shrunkForHeight && root.hasAttribute('data-tight')) {
+    if (shrunkForHeight && root.hasAttribute('data-tight') && !root.hasAttribute('data-overflow')) {
       const pad = root.style.getPropertyValue('--nlsb-pickup-px');
       const tightWidth = root.style.getPropertyValue('--nlsb-pickup-tight-width');
       const extra = tightExtra;
@@ -424,9 +425,9 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     }
     // 映像の幅で表示が抑えられているときは、表示中の倍率から覚えると desired が下がる。
     // 覚えた大きさは下げず、幅だけを1段広げて、表示が1段大きくなるようにする。
-    if (by > 1 && scale < desired * winScale() - 0.01 && (videoArea() || wide !== null)) {
+    if (scale < desired * winScale() - 0.01 && (videoArea() || wide !== null) && (by > 1 || wide !== null)) {
       const shown = root.getBoundingClientRect().width;
-      const nextWide = baseWidth > 0 ? Math.round((shown * by / baseWidth) * 10000) / 10000 : (wide === null ? null : wide * by);
+      const nextWide = venuePickupWideFromShown(shown, baseWidth, winScale(), by) ?? (wide === null ? null : wide * by);
       choose(desired, nextWide);
       return;
     }
@@ -494,7 +495,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const byWidth = normalizeVenuePickupScale(scale0 * width / box.width);
     cancelAnimationFrame(resizeRaf);
     clearTimeout(settleTimer);
-    const widen = () => { wide = normalizeVenuePickupWide(width / baseWidth / winScale()) ?? wide; };
+    const widen = () => { wide = venuePickupWideFromShown(width, baseWidth, winScale()) ?? wide; };
     settle = () => {
       cancelAnimationFrame(resizeRaf);
       clearTimeout(settleTimer);
