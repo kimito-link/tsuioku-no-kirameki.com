@@ -487,6 +487,11 @@ async function attachCommenterFollowingListToReport(
         .catch(() => {});
     }
 
+    // 同意がないときは、前に読んで残っている控えもレポートに入れない(同意の前の版で読んだ分が残っていることがある)
+    if (!opts?.fetchFollowingList && !(await hasFollowTasteConsent())) {
+      for (const uid of Object.keys(followingListMap)) delete followingListMap[uid];
+      report.commonFolloweeProfiles = {};
+    }
     report.commenterFollowingListCache = followingListMap;
     report.followingListCoverage = summarizeFollowingListCoverage(followingListMap, candidateUids);
   } catch {
