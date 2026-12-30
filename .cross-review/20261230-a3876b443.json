@@ -1,0 +1,51 @@
+{
+  "reviewedSha": "a3876b443",
+  "base": "e34fad3cf",
+  "at": "2026-12-30T11:41:00.000Z",
+  "fixedBy": "grok",
+  "what": "プライバシーポリシーの送信・保存・削除の説明",
+  "why": "送信と削除の説明を実際の動きに合わせるため",
+  "files": [
+    "tsuioku-no-kirameki/privacy.html",
+    "scripts/privacy-share-hosts.test.js",
+    "scripts/forbidden-wording-allowlist.json"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 905,
+          "reason": "削除の依頼を受けても自動では消えない、の後の扱いが読めない",
+          "handled": "見送り: 削除の運用がりんくさんの判断待ちのため、新しい約束は書かない。"
+        },
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 614,
+          "reason": "新しい版の案内の「利用者を識別する情報は送りません」が強く読める",
+          "handled": "見送り: 後でよい改善として承認された。表の前に、すべての通信で IP アドレスとブラウザの種類が渡ると書いている。"
+        },
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 481,
+          "reason": "同意前に読むだけで保存しないのかは未確認",
+          "handled": "見送り: 後でよい改善として承認された。同意前の通信は別の PR で扱う。"
+        },
+        {
+          "severity": "低",
+          "file": "tsuioku-no-kirameki/privacy.html",
+          "line": 609,
+          "reason": "Sentry の保存期間が確認できたら日数を書く",
+          "handled": "見送り: 現在の Sentry の契約プランを確認できていない。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は /workspace/muse/ready/2445-v4.diff（a3876b443）を承認。止める問題0。https://muse.ai/thread/061722f1-5906-4e76-9826-3c0ffae376d5"
+}
