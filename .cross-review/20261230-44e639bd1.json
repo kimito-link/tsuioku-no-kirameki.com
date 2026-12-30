@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "44e639bd1295f664be6138c571adb51e5adb1c83",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T11:03:08.418Z",
+  "fixedBy": "grok",
+  "what": "レポートの一部が欠けたときに完了の画面で知らせる",
+  "why": "一部が読めなくても完了画面が通常の成功と同じだった",
+  "focus": "各サービスのライブ・動画で、読む部分と知らせる部分が一致するか",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingMissingPartsNotice.test.js",
+    "src/lib/broadcastIdGateGuard.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "severity": "改善",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 334,
+          "reason": "サービス名の見方が2通りある。platform は snapshot.platform が無ければ platformFacts.platform を見るが、snapshotOnlyProfile は snapshot.platform だけを見る。",
+          "handled": "見送り: 保存済みプロフィールを使わない分岐は従来と同じ条件で、今回の退行ではない。Muse もあとでよい改善としており、今回はコードを変えない。画面の判定をそろえる場合は別の変更で行う。"
+        },
+        {
+          "severity": "改善",
+          "file": "src/extension/marketing-export-entry.js",
+          "line": 331,
+          "reason": "16桁以上の lv や数字以外の混ざる ID でもイベント順位を読むようになった可能性がある。",
+          "handled": "見送り: isBroadcastId は /^(lv|ch)\\d{1,15}$/（src/lib/broadcastUrl.js）なので、16桁以上や数字以外を含む ID は通らず、実際の lv も15桁以内。指摘の条件は起こらないため、今回はコードを変えない。"
+        }
+      ],
+      "note": "前回の3件は直った。申請を止めるべき問題はなし。あとでよい改善が2件。"
+    }
+  ],
+  "note": "Muse 5回目のレビュー。https://muse.ai/thread/e40ab5c7-8dad-4c94-b91c-6f308d190096 。対象 head 44e639bd1。Muse は添付 diff の範囲で確認し、実リポジトリでのテスト実行はしていない。全文は box の muse/m1930/out/2441-v5.md。"
+}
