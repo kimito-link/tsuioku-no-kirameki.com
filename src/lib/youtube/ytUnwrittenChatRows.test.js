@@ -158,6 +158,17 @@ describe('配線: 裏方(background-entry.js)は書けなかった束を覚え�
     expect(loop).toBeGreaterThan(start);
   });
 
+  it('書き直しも、記録を OFF にしている間は書かず、覚え直す', () => {
+    const at = bg.indexOf('function retryUnwrittenYtChatRows(videoId) {');
+    expect(at).toBeGreaterThan(0);
+    const body = bg.slice(at, bg.indexOf('\n}\n', at));
+    const off = body.indexOf('if (!(await ytRecordingOn())) {');
+    const write = body.indexOf('appendYtStreamCommentsIdb(');
+    expect(off).toBeGreaterThan(0);
+    expect(write).toBeGreaterThan(off);
+    expect(body.slice(off, write)).toMatch(/ytUnwrittenChatRows\.keep\(videoId, rows,/);
+  });
+
   it('書き直しは保存の列に並び、通ったら帯を消し、失敗したら覚え直す', () => {
     const at = bg.indexOf('function retryUnwrittenYtChatRows(videoId) {');
     expect(at).toBeGreaterThan(0);
