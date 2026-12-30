@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1916 件
+## ⚠️ 役割コメントが無いソース 24 / 1919 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (520)
+- 📁 **.cross-review/** (529)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -510,6 +510,7 @@
   - `20261230-147b951c.json`
   - `20261230-1497484ad.json`
   - `20261230-15800ebf4.json`
+  - `20261230-1e42b02c3-muse.json`
   - `20261230-1e8990dd.json`
   - `20261230-2170-e2e.json`
   - `20261230-2170-venue.json`
@@ -517,6 +518,8 @@
   - `20261230-24155f85.json`
   - `20261230-2503d2fc.json`
   - `20261230-2b302dae4-muse.json`
+  - `20261230-2b80fdfe5-muse.json`
+  - `20261230-2c8aaf817.json`
   - `20261230-2db3b4601.json`
   - `20261230-31456f46.json`
   - `20261230-32357c21.json`
@@ -561,9 +564,11 @@
   - `20261230-ac94d8f6.json`
   - `20261230-add8a635.json`
   - `20261230-b07dc6f09.json`
+  - `20261230-b43fc57a3.json`
   - `20261230-b86b250c.json`
   - `20261230-bbd8e657.json`
   - `20261230-bcde91bd0.json`
+  - `20261230-bd6ce88fd-muse.json`
   - `20261230-bf8af980c.json`
   - `20261230-c0845ac91.json`
   - `20261230-c42fb466.json`
@@ -571,6 +576,7 @@
   - `20261230-c80ba5499.json`
   - `20261230-c83e227c.json`
   - `20261230-ce294046a.json`
+  - `20261230-d342fc7e0-muse.json`
   - `20261230-d428977b5.json`
   - `20261230-d9fdda60.json`
   - `20261230-dace7019.json`
@@ -586,6 +592,9 @@
   - `20261230-muse2424-r2.json`
   - `20261230-muse2424-r3.json`
   - `20261230-muse2424.json`
+  - `20261231-bb2dd2800.json`
+  - `20261231-bd0c35115.json`
+  - `20261231-ca69d6abc.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1908,7 +1917,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4112)
+- 📁 **src/** (4125)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1945,7 +1954,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (378)
+  - 📁 **extension/** (382)
     - 📁 **popup/** (54)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2176,7 +2185,10 @@
     - `recordingConsentGate.js` — global NL_YT_MERGED
     - `recordingConsentGateReadFail.test.js`
     - `recordingConsentGateUnknown.test.js`
+    - `recordingConsentInterleave.test.js`
     - `recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
+    - `recordingConsentYouTubeButton.test.js`
+    - `recordingToggle.js` — 横の欄の記録スイッチ。ON も OFF も共通の鍵の同じ列に並べる。
     - `repaintLoopGuard.wiring.test.js`
     - `reputationQueryIme.wiring.test.js`
     - `rowPacer.js` — まとまって届いたコメントを、付いた時刻の間隔どおりに少しずつ渡す。
@@ -2236,6 +2248,7 @@
     - `venueEventBoard.test.js`
     - `venueFirstHint.js` — 初めて配信ページを開いた人に、一度だけ「記録しています・ここが会場モード」と知らせる吹き出し。
     - `venueFirstHint.test.js`
+    - `venueFirstHintConsent.test.js`
     - `venueInfluenceMark.js` — 会場の吹き出しへ、影響力の印を付ける。初めて付いた5秒だけ色を濃くし、読み上げは設定がオンのときだけ。
     - `venueInfluenceMark.test.js`
     - `venueKeyScroll.js` — 2026-12-16 りんく(タッチパッドのノートPC)「マウスなしでも会場を動かせるように」。
@@ -2509,7 +2522,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3523)
+  - 📁 **lib/** (3532)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2636,7 +2649,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (123)
+    - 📁 **platform/** (124)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2715,6 +2728,7 @@
       - `platformSubBoard.extra.test.js`
       - `platformSubBoard.js` — 各サービスの「2つめの公式ランキング」(Twitch・Kick のギフトサブの順位など)を、
       - `platformSubBoard.test.js`
+      - `popLoadingEnds.test.js`
       - `recordKeyPlatform.js` — 記録の鍵(配信キー・録画の鍵) → サービス。横の欄が「いまどのサービスの記録を見せているか」を決める正本。
       - `recordKeyPlatform.test.js`
       - `recordKeyPlatform.wiring.test.js`
@@ -4095,6 +4109,8 @@
     - `heavyRacePaintFromCache.wiring.test.js`
     - `heldRowsWithTail.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `heldRowsWithTail.test.js`
+    - `hiddenGiftAdReload.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `hiddenGiftAdReload.test.js`
     - `hiddenLanePublishGate.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `hiddenLanePublishGate.test.js`
     - `hiddenOfficialIframeReinjectGate.js` — hidden audition iframe を「再 inject してよいか」を判定する純関数（v0.1.394）。
@@ -5067,6 +5083,12 @@
     - `recordedCountTruth.test.js`
     - `recordingConsent.js` — 記録を始める前の説明と同意(Chrome ウェブストアの User Data Policy・2026-08-01 施行)。
     - `recordingConsent.test.js`
+    - `recordingConsentLastAction.test.js`
+    - `recordingConsentLateOff.test.js`
+    - `recordingConsentOrder.test.js`
+    - `recordingConsentRestart.test.js`
+    - `recordingConsentSwitchRace.test.js`
+    - `recordingConsentWriteInventory.test.js`
     - `recordingStallWatchdog.extra.test.js`
     - `recordingStallWatchdog.js` — 記録停止ウォッチドッグの純粋判定ロジック。
     - `recordingStallWatchdog.test.js`
@@ -6113,7 +6135,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (293)
+- 📁 **tests/** (294)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6413,10 +6435,11 @@
     - `pageInterceptHarness.js` — 本物の src/extension/page-intercept-entry.js を試験の中で読み込むときの、後片付けの共通の手順。
     - `scanSourceFs.js` — scanSourceFs — ソースを走査する見張りテスト用の「途中で消えたファイルは飛ばす」読み取り。
     - `wiringTestSource.js` — wiringTestSource — wiring テストが「関数の本体」を、置き場所に依らず取得するための正本。
-  - 📁 **setup/** (3)
+  - 📁 **setup/** (4)
     - `animationCancel.js` — happy-dom は、誰も読んでいない Animation.finished も作るので、cancel すると受け手の無い失敗になる。
     - `isolateGitEnv.js` — テストの中で動く git を、外のリポから切り離す（vitest の setupFiles。各ワーカーで最初に動く）。
     - `pageTimers.js` — 画面(happy-dom)の試験が終わったら、本体が仕掛けたまま残っている時計を止める。
+    - `recordingLocks.js` — navigator.locks の代わり。名前ごとに届いた順で1つずつ実行する。
 - 📁 **tools/** (9)
   - 📁 **mcp-nicolive/** (3)
     - `README.md`

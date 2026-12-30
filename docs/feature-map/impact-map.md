@@ -1111,6 +1111,7 @@
 | `src/extension/popup/wireVoiceQualitySelect.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireVoiceSkipSymbolsToggle.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/popup/wireVoiceVolumeSlider.js` | 1 | ポップアップ(応援レーン) |
+| `src/extension/recordingToggle.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/rowPacer.js` | 1 | Web版 追憶のきらめき ランキング(/live/) |
 | `src/extension/speechTranscriptPanel.js` | 1 | ポップアップ(応援レーン) |
 | `src/extension/status-entry.js` | 1 | 状態速報ページ |
@@ -1314,6 +1315,7 @@
 | `src/lib/heavyCachePreserve.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/heavyChunkReadReuse.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/heldRowsWithTail.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/hiddenGiftAdReload.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/hiddenLanePublishGate.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/hiddenOfficialIframeReinjectGate.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/hiddenPublishPolicy.js` | 1 | ポップアップ(応援レーン) |
