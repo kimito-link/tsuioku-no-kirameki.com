@@ -1,0 +1,26 @@
+{
+  "reviewedSha": "32357c212837bdf98748a6e58df57ac507ecc483",
+  "base": "7597b815d0dbd332e9a47d07634cd1f3ad832a76",
+  "at": "2026-12-30T05:53:32Z",
+  "fixedBy": "grok",
+  "what": "CWS申請文書のCodexレビュー指摘3件（X に投稿する表記、音声認識の2機能の区別、Instagramスパム検査）を反映",
+  "why": "privacy.html §4-4b / §4-4d との文言の食い違いを完全に無くすため",
+  "focus": "1欄1,000字以内・サービス名羅列なし・全テスト通過",
+  "files": [
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/cws-submission-texts.md",
+    "scripts/cws-texts.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        { "severity": "medium", "summary": "拡張の表記は「X に投稿する」で投稿文とリンクを渡す（§4-4d）", "handled": "直した: cws-store-listing.md と cws-texts.test.js を「X に投稿する」＋投稿の文とリンクに修正" },
+        { "severity": "medium", "summary": "音声認識は2機能を分けて自動停止とGoogle送信・拡張非保存を明記すべき", "handled": "直した: cws-submission-texts.md §1 (2) を privacy.html §4-4b に合わせて修正" },
+        { "severity": "low", "summary": "キーワードスパム検査の対象に Instagram を追加すべき", "handled": "直した: scripts/cws-texts.test.js の names に Instagram を追加" }
+      ]
+    }
+  ]
+}

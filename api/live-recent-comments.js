@@ -51,9 +51,6 @@ const RECENT_WS_TIMEOUT_MS = 2500;
 /** ★連絡先を名乗る(tally と同じ)。 */
 const RECENT_UA = 'tsuioku-no-kirameki.com live-ranking (admin@kimito-link.com)';
 
-/** 「最後まで遡れた」とみなす終了理由。これ以外は partial(直近ぶん)。 */
-const COMPLETE_STOP_REASONS = new Set(['reached_start', 'backward_exhausted']);
-
 /**
  * サーバ(温かいインスタンス)のメモリキャッシュ。番組 → { at, byUid, partial }。
  * ★モジュールスコープ=このインスタンスが生きている間だけ。Redis には本文を SET しない。
@@ -118,7 +115,7 @@ async function targetUidsFor(lv) {
  * @param {string} viewUri
  * @param {number|null} programStartSec
  * @param {Set<string>} targets
- * @returns {Promise<{ byUid: Record<string, string[]>, partial: boolean }>}
+ * @returns {Promise<{ byUid: Record<string, string[]>, partial: boolean, failed: boolean, stopReason: string }>}
  */
 async function crawlRecent(viewUri, programStartSec, targets) {
   /** @type {Record<string, string[]>} 新しい順に貯める。 */
@@ -139,15 +136,22 @@ async function crawlRecent(viewUri, programStartSec, targets) {
 
   let complete = false;
   let stopReason = '';
+  let segmentsFetched = 0;
   try {
     for (;;) {
       const n = await gen.next();
       if (n.done) {
         const v = n.value || {};
         stopReason = String(v.stopReason || '');
+        if (typeof v.segmentsFetched === 'number' && v.segmentsFetched > segmentsFetched) {
+          segmentsFetched = v.segmentsFetched;
+        }
         break;
       }
       const v = n.value || {};
+      if (typeof v.segmentsFetched === 'number' && v.segmentsFetched > segmentsFetched) {
+        segmentsFetched = v.segmentsFetched;
+      }
       if (Array.isArray(v.chats) && v.chats.length) {
         const rows = ndgrChatsToMergeRows(v.chats);
         // 区画内は新→古で並んでいる前提。対象 uid の行だけを到着順(=新しい順)に足す。
@@ -174,8 +178,10 @@ async function crawlRecent(viewUri, programStartSec, targets) {
   }
 
   // 全員 keep 件たまった=complete、または最後まで遡れた=complete。それ以外は partial。
-  if (!complete && COMPLETE_STOP_REASONS.has(stopReason)) complete = true;
-  return { byUid, partial: !complete };
+  if (!complete && (stopReason === 'reached_start' || (stopReason === 'backward_exhausted' && segmentsFetched > 0))) complete = true;
+  // 1区画も読めないまま異常終了・途中打ち切りになったときは「コメントなし」に見せない(502 を返す)。
+  const failed = segmentsFetched === 0 && !complete;
+  return { byUid, partial: !complete, failed, stopReason };
 }
 
 export default async function handler(req, res) {
@@ -255,7 +261,11 @@ export default async function handler(req, res) {
         return;
       }
 
-      const { byUid, partial } = await crawlRecent(viewUri, programStartSec, targets);
+      const { byUid, partial, failed, stopReason } = await crawlRecent(viewUri, programStartSec, targets);
+      if (failed) {
+        res.status(502).json({ ok: false, error: 'upstream', reason: stopReason || 'crawl_failed' });
+        return;
+      }
 
       // 表示用に整形(各 uid 最大 5 件・各 80 字)。
       /** @type {Record<string, string[]>} */

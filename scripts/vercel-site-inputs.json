@@ -211,6 +211,7 @@
     "src/lib/commentEmotionHeatmap.js",
     "src/lib/commentFatigue.js",
     "src/lib/commentIngestLog.js",
+    "src/lib/commentIntentTally.js",
     "src/lib/commentKindnessDisplayModel.js",
     "src/lib/commentKindnessNudge.js",
     "src/lib/commentMetaLine.js",
