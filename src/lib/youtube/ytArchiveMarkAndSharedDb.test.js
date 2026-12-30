@@ -1,4 +1,4 @@
-import { it, expect, vi } from 'vitest';
+import { it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
@@ -6,6 +6,12 @@ import { mergeYtStreamSummary } from './ytStreamStorePolicy.js';
 import { slimSummaryForStorage } from './ytSplitPersist.js';
 import { backfillStateOf } from './ytBackfillPick.js';
 import { recordedRowsOrAnyVideoCardRows } from '../videoWatch/videoCommentRows.js';
+
+// この試験は chrome.storage の無い node で動く。拡張の中と同じく、保存の読み出しが空の結果を返す代わりを置く
+// (同意も記録のスイッチも未設定 = 今までどおり控える)。読めないときは控えない、は recordingConsentGate の試験で見る。
+beforeEach(() => {
+  if (!globalThis.chrome) globalThis.chrome = { storage: { local: { get: async () => ({}) } } };
+});
 
 const src = readFileSync('extension-youtube/src/background-entry.js', 'utf8');
 const a = src.indexOf('const backfilledWithoutMark');
