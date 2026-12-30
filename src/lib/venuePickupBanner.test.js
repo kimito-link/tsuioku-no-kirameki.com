@@ -490,3 +490,22 @@ describe('PICK UP のふちと矢印キー(2026-12-27 りんく「ふちのと�
     expect([step('a'), step('ArrowUp', { ctrlKey: true }), step('ArrowRight', { altKey: true })]).toEqual([0, 0, 0]);
   });
 });
+
+describe('PICK UP の窓に合わせた大きさ(venuePickupWindowScale)', () => {
+  it('基準の 1280x720 以下では 1、大きい窓では幅と高さの比の小さいほう', async () => {
+    const { venuePickupWindowScale, VENUE_PICKUP_SCALE_MAX } = await import('./venuePickupBanner.js');
+    expect(venuePickupWindowScale(1280, 720)).toBe(1);
+    expect(venuePickupWindowScale(800, 600)).toBe(1);
+    expect(venuePickupWindowScale(320, 480)).toBe(1);
+    expect(venuePickupWindowScale(1920, 1080)).toBe(1.5);
+    expect(venuePickupWindowScale(2560, 1440)).toBe(2);
+    expect(venuePickupWindowScale(3840, 2160)).toBe(3);
+    // 横長で低い窓・縦長の窓は、短いほうに合わせる
+    expect(venuePickupWindowScale(3840, 720)).toBe(1);
+    expect(venuePickupWindowScale(1280, 2160)).toBe(1);
+    expect(venuePickupWindowScale(1080, 1920)).toBe(1);
+    expect(venuePickupWindowScale(20000, 20000)).toBe(15.63);
+    expect(venuePickupWindowScale(40000, 40000)).toBe(VENUE_PICKUP_SCALE_MAX);
+    expect(venuePickupWindowScale(0, 0)).toBe(1);
+  });
+});

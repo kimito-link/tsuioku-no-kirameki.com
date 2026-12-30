@@ -12,6 +12,9 @@ import {
   VENUE_PICKUP_SCALE_MAX,
   VENUE_PICKUP_SCALE_STEP,
   normalizeVenuePickupScale,
+  VENUE_PICKUP_VW_GUTTER,
+  venuePickupWindowScale,
+  VENUE_PICKUP_MIN_PAD_PX,
   normalizeVenuePickupWide,
   venuePickupScaledWidth,
   clampVenuePickupPx,
@@ -174,6 +177,10 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   let fittedFor = '';
   /** fit の中の relayout が place をまた呼ぶので、入れ子にしない。 */
   let fitting = false;
+  /** 窓に合わせた「いつもの大きさ」の倍率(venuePickupWindowScale)。選んだ大きさ desired はこれに掛けて出す。 */
+  const winScale = () => venuePickupWindowScale(document.documentElement.clientWidth, window.innerHeight);
+  /** 出している大きさ(18px の何倍か)を、覚える値(いつもの大きさの何倍か)に戻す。 */
+  const toDesired = (/** @type {number} */ shown) => normalizeVenuePickupScale(shown / winScale());
   const applyScale = (/** @type {number} */ s) => {
     scale = s;
     root.style.setProperty('--nlsb-pickup-s', String(s));
@@ -210,13 +217,42 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
     maxBtn.textContent = atMax ? '戻す' : '最大';
     maxBtn.title = atMax ? 'いつもの大きさへ戻す' : '画面いっぱいにする';
-    smallerBtn.disabled = scale <= 1 && !atMax && wide === null;
-    biggerBtn.disabled = atMax || scale < desired;
+    smallerBtn.disabled = desired <= 1 && scale <= winScale() && !atMax && wide === null;
+    biggerBtn.disabled = atMax || scale < desired * winScale() - 0.01;
   };
   /** 大きさを試す。置き直しはしない(試すたびに映像や会場の箱まで測ることになる)。 */
   const trySize = (/** @type {number} */ s) => {
     applyScale(s);
     if (baseWidth) root.style.setProperty('width', `${widthNow()}px`, 'important');
+  };
+  /**
+   * 狭い窓で、折り返した本文の1行が VENUE_PICKUP_LINE_CHARS 文字ぶんに足りないとき、左右の余白を詰めて本文に回す。
+   *   狭い窓では右の余白がつまみの分まで広く、幅 320px の窓で1行 12.6 文字ぶんしかなく語の途中で折れていた。
+   *   足りない幅の半分ずつを左右から取り、下限 VENUE_PICKUP_MIN_PAD_PX まで。
+   */
+  const roomForLines = () => {
+    const body = /** @type {HTMLElement} */ (root.querySelector('.nlsb-pickup__body'));
+    const font = parseFloat(getComputedStyle(body).fontSize);
+    const lack = font * VENUE_PICKUP_LINE_CHARS - body.offsetWidth;
+    if (!(lack > 0)) return;
+    const pad = parseFloat(getComputedStyle(root).paddingLeft);
+    const next = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.floor(pad - lack / 2));
+    if (next >= pad) return;
+    root.style.setProperty('--nlsb-pickup-px', `${next}px`);
+    root.setAttribute('data-tight', '');
+    if (baseWidth) root.style.setProperty('width', `${widthNow()}px`, 'important');
+    relayout();
+    // 広げてもまだ足りなければ、もう一度だけ余白を詰める
+    if (!readable()) {
+      const font = parseFloat(getComputedStyle(body).fontSize);
+      const lack = font * VENUE_PICKUP_LINE_CHARS - body.offsetWidth;
+      const pad = parseFloat(getComputedStyle(root).paddingLeft);
+      const again = Math.max(VENUE_PICKUP_MIN_PAD_PX, Math.floor(pad - lack / 2));
+      if (lack > 0 && again < pad) {
+        root.style.setProperty('--nlsb-pickup-px', `${again}px`);
+        relayout();
+      }
+    }
   };
   /** 選んだ大きさを、窓に収まるいちばん大きいところまでで出す(実際に置いて測る)。 */
   const fit = () => {
@@ -224,11 +260,15 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const key = `${desired}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}`;
     if (key === fittedFor) return;
     fittedFor = key;
-    applyScale(desired);
+    const target = desired >= VENUE_PICKUP_SCALE_MAX ? VENUE_PICKUP_SCALE_MAX : Math.round(desired * winScale() * 100) / 100;
+    root.style.removeProperty('--nlsb-pickup-px');
+    root.removeAttribute('data-tight');
+    applyScale(target);
     relayout();
-    if (desired > 1 && !fits()) {
+    if (!readable()) roomForLines();
+    if (target > 1 && !fits()) {
       let lo = 1;
-      let hi = desired;
+      let hi = target;
       for (let i = 0; i < 9; i += 1) {
         trySize((lo + hi) / 2);
         if (fits()) lo = scale; else hi = scale;
@@ -246,10 +286,16 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     void safeStorageLocalSet({ [KEY_VENUE_PICKUP_SCALE]: desired, [KEY_VENUE_PICKUP_WIDE]: wide }).catch(() => {});
   };
   /** 1段変える。ふちで決めた幅も同じだけ変え、いつもの大きさまで戻ったら幅も戻す。 */
-  const stepBy = (/** @type {number} */ by) => choose(scale * by, wide === null || scale * by < 1 ? null : wide * by);
+  const stepBy = (/** @type {number} */ by) => choose(toDesired(scale) * by, wide === null || toDesired(scale) * by < 1 ? null : wide * by);
   /** 映像に合わせた幅(大きさ 1 のときの幅)。venueBar の placePickup が scaleWidth に渡す値。 */
   let baseWidth = 0;
-  const widthNow = () => venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide);
+  const widthNow = () => {
+    const w = venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide);
+    // 余白を詰めても1行が細いとても狭い窓では、窓の左右のすき間(32px)も本文に回す(8px まで)
+    if (!root.hasAttribute('data-tight') || !(w > 0)) return w;
+    const vw = document.documentElement.clientWidth;
+    return Math.max(w, Math.min(Math.round(vw - 8), Math.round(w + VENUE_PICKUP_VW_GUTTER - 8)));
+  };
   /** 今の幅のまま、枠の高さが height を超えない、いちばん大きい大きさ。 */
   const scaleForHeight = (/** @type {number} */ height) => {
     root.style.setProperty('width', `${widthNow()}px`, 'important');
@@ -306,15 +352,15 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       clearTimeout(settleTimer);
       settle = () => {};
       widen();
-      desired = height === Infinity ? byWidth : normalizeVenuePickupScale(scaleForHeight(height));
+      desired = toDesired(height === Infinity ? byWidth : normalizeVenuePickupScale(scaleForHeight(height)));
       fittedFor = '';
       fit();
-      desired = scale;
+      desired = toDesired(scale);
     };
     resizeRaf = requestAnimationFrame(() => {
       widen();
       followScale(height === Infinity ? byWidth : scale, height);
-      desired = scale;
+      desired = toDesired(scale);
       relayout();
     });
     settleTimer = Number(setTimeout(() => settle(), 80));
@@ -457,7 +503,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (!toSave) return;
     savedPos = toSave;
     root.setAttribute('data-moved', '1');
-    if (d.edge) choose(scale, wide);
+    if (d.edge) choose(toDesired(scale), wide);
     void safeStorageLocalSet({ [KEY_VENUE_PICKUP_POS]: toSave }).catch(() => {});
   };
   window.addEventListener('pointerup', endDrag);
@@ -497,7 +543,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     /** 置く: 動かしている間は触らない・保存位置があればそこ(窓の内側に締める)・無ければ自動位置 at(null=会場の上端中央)。 */
     place(at) {
       if (drag) return;
-      if (!fitting && desired > 1) { fitting = true; try { fit(); } finally { fitting = false; } }
+      if (!fitting) { fitting = true; try { fit(); } finally { fitting = false; } }
       const L = layoutEl.getBoundingClientRect();
       const box = root.getBoundingClientRect();
       const saved = venuePickupSavedPlacement(savedPos, L, box, viewportBounds(L));
