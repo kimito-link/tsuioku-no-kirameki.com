@@ -462,7 +462,7 @@ export function influenceKeysForPerson(entry) {
       const at = keys.indexOf(bare);
       if (at < 0) continue;
       const uid = String(row.userId ?? '').trim().replace(new RegExp(`^${code}:`), '');
-      if (code === 'tt' && uid && uid === loginBody) continue;
+      if ((code === 'tt' || code === 'tw') && uid && uid === loginBody) continue;
       keys.splice(at, 1);
       add(`${code}:@${loginBody}`);
     }

@@ -44,4 +44,14 @@ describe('動画・録画で数字だけのログイン名・ユーザー名で�
     const src = readFileSync(new URL('../../extension/vod-video-watch-entry.js', import.meta.url), 'utf8');
     expect(src).toMatch(/if \(isMxMovie\) scheduleMxMovieCommenterFollowers\(read\.authors\);/);
   });
+
+  it('TikTok のページ埋め込みコメントも login と userId を残し、数字だけのユーザー名は tt:@<ユーザー名> で引く', () => {
+    const data = { comment: [{ cid: 'c1', text: 'hi', user: { uid: '999', uniqueId: '12345', nickname: 'n' } }] };
+    const doc = docOf('<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">' + JSON.stringify(data) + '</script>');
+    const read = readVodWatchDom(doc, { platform: 'tiktok' });
+    const person = read.authors.find((a) => a.id === 'tt:12345');
+    expect(person?.login).toBe('12345');
+    expect(person?.userId).toBe('999');
+    expect(influenceKeysForPerson(person)).toEqual(['tt:@12345']);
+  });
 });

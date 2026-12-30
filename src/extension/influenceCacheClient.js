@@ -202,11 +202,15 @@ import { normalizeNicoUserProfileResponse } from '../lib/nicoUserProfileApi.js';
 import { wwUserProfileUrl, followerCountFromWwProfile } from '../lib/whowatch/wwParse.js';
 import { kickChannelApiUrl, parseKickUserProfile } from '../lib/kick/kickApi.js';
 import { isKickSlug } from '../lib/kick/kickChatParse.js';
-import { kkVodPause } from '../lib/kick/kkVodPause.js';
+import { kkVodPause, createKkVodPause } from '../lib/kick/kkVodPause.js';
+
 import { tcUserProfileUrl, supporterCountFromTcProfileHtml } from '../lib/twitcasting/tcPageInfo.js';
 import { isTtUniqueId, ttUserProfileUrl, parseTtUserProfileHtml } from '../lib/tiktok/ttParse.js';
 import { platformFetchTimeoutSignal } from '../lib/platform/fetchTimeout.js';
 import { isMxUserId, mxUserUrl, followerCountFromMxUser } from '../lib/mixch/mxParse.js';
+
+/** ミクチャの公開プロフィールが 429 や一時的な失敗を返したあと、ファン数の問い合わせを休む。Kick の休みとは別に持つ */
+const mxMoviePause = createKkVodPause();
 
 /**
  * 2026-12-17: ニコニコ動画のコメントした人（数字の ID の人だけ）のフォロワー数を、ライブと同じ公開プロフィールから控える。
@@ -248,9 +252,24 @@ export function scheduleMxMovieCommenterFollowers(authors) {
     scheduleInfluenceRead(key, async () => {
       const url = mxUserUrl(uid);
       if (!url) return null;
-      const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      if (mxMoviePause.active(Date.now())) return undefined;
+      const askedAt = Date.now();
+      let res;
+      try {
+        res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      } catch {
+        // つながらない・時間切れは一時的。このページで諦めず、少し休んでから次に見かけたときに読み直す
+        mxMoviePause.limited(askedAt, Date.now());
+        return undefined;
+      }
       if (res.status === 404) return null;
+      if (res.status === 429 || res.status >= 500) {
+        // 429・サーバー側の一時的な失敗。試した印を残さず、休みのあいだは次の人にも聞きに行かない
+        mxMoviePause.limited(askedAt, Date.now());
+        return undefined;
+      }
       if (!res.ok) throw new Error('mx_user');
+      mxMoviePause.succeeded(askedAt);
       return followerCountFromMxUser(await res.json(), uid);
     }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
   }
@@ -352,7 +371,11 @@ export function scheduleTtCommenterFollowers(entries) {
     if (!a || typeof a !== 'object') continue;
     const rawId = String(a.channelId || a.id || '').trim();
     const body = /^tt:(.+)$/i.exec(rawId)?.[1]?.trim() || '';
-    const rawUid = String(a.userId || '').trim() || (/^\d{1,20}$/.test(body) ? body : '');
+    // 2026-12-30: id の tt:<数字> は、ユーザー名が数字だけの人のこともある。login（ユーザー名）がその数字と同じで userId が無いときは、id の数字を uid とみなさない。
+    //   みなすと、同じ数字の uid の別人の鍵 tt:<数字> に、この人の人数（または「人数なし」）を書いてしまう。
+    const loginHint = String(a.login || a.uniqueId || '').trim().replace(/^@/, '');
+    const bodyIsUniqueId = /^\d+$/.test(body) && loginHint === body;
+    const rawUid = String(a.userId || '').trim() || (!bodyIsUniqueId && /^\d{1,20}$/.test(body) ? body : '');
     const uid = /^\d{1,20}$/.test(rawUid) && rawUid !== '0' ? rawUid : '';
     const rawUnique = String(a.login || a.uniqueId || '').trim()
       || (!/^\d+$/.test(body) ? body.replace(/^@/, '') : '');

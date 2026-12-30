@@ -1016,9 +1016,14 @@ function readTiktokUnverified(doc, seedRows) {
     const nick = user && (user.nickname || user.nickName || user.uniqueId);
     if (uid && (typeof textVal === 'string' || node.cid || node.commentId) && nick) {
       const unique = String(user.uniqueId || uid);
+      // 2026-12-30: 一覧の口の行と同じく login と userId を付ける。付けないと、数字だけのユーザー名の行が uid の鍵 tt:<数字> で引かれ、同じ数字の uid の別人の人数が出る
+      const ttUid = String(user.uid || user.id || '').trim();
+      const ttUnique = String(user.uniqueId || '').trim();
       rows.push({
         id: `tt:${unique}`,
         name: String(nick),
+        ...(ttUid ? { userId: ttUid } : {}),
+        ...(ttUnique ? { login: ttUnique } : {}),
         avatarUrl: safeTtImageUrl(user.avatarThumb || user.avatarMedium || user.avatarUrl || ''),
         postedAtMs: Number(node.createTime || node.createdAt) > 1e12
           ? Math.floor(Number(node.createTime || node.createdAt))
