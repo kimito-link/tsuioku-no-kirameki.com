@@ -732,6 +732,26 @@
             <li>「シェア」を押すと、画面に出ている題・配信者名・数字・応援した人の名前から、カード画像を<strong>端末の中で</strong>作ります。画像を本拡張のサーバーへ送ることはありません</li>
             <li>「X に投稿する」を押したときだけ、X の投稿画面を開き、投稿の文とリンクを渡します。画像はクリップボードへコピーし、できないときはダウンロードに保存します。投稿するかどうかは利用者が決めます。応援した人の名前と配信の画面は、載せない設定にできます</li>
             <li>本人のアイコンを載せるときは、「本人のアイコンを載せる」を押したあとに Chrome が許可を確かめます。許可すると、各サービスの公開の画像置き場からアイコンを読みます。すでに横の欄に表示できるサービス（YouTube など）のアイコンは、この許可なしで使います。許可しなくてもシェアは使えます</li>
+            <li id="privacy-share-optional-hosts">「本人のアイコンを載せる」を押して許可したときだけ使う任意のホスト権限（<code>optional_host_permissions</code>）は次のとおりです。Chrome が許可を求めるのは、そのカードに必要な画像置き場の分だけです。
+              <ul>
+                <li><code>https://*.nimg.jp/*</code></li>
+                <li><code>https://static-cdn.jtvnw.net/*</code></li>
+                <li><code>https://*.kick.com/*</code></li>
+                <li><code>https://*.twitcasting.tv/*</code></li>
+                <li><code>https://pbs.twimg.com/*</code></li>
+                <li><code>https://*.whowatch.tv/*</code></li>
+                <li><code>https://*.showroom-live.com/*</code></li>
+                <li><code>https://*.showroom-cdn.com/*</code></li>
+                <li><code>https://*.mixch.tv/*</code></li>
+                <li><code>https://d2jtsb989t238a.cloudfront.net/*</code></li>
+                <li><code>https://*.tiktokcdn.com/*</code></li>
+                <li><code>https://*.ibyteimg.com/*</code></li>
+                <li><code>https://*.abema-tv.com/*</code></li>
+                <li><code>https://*.hayabusa.io/*</code></li>
+                <li><code>https://*.cdninstagram.com/*</code></li>
+                <li><code>https://*.fbcdn.net/*</code></li>
+              </ul>
+            </li>
           </ul>
           <h3>4-5. 開発者モード（<code>127.0.0.1:3456</code>）</h3>
           <ul>
