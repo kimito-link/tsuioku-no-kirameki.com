@@ -161,6 +161,18 @@ describe('インスタグラマーのレポート', () => {
     const masked = dashboard('instagram', videoReport, true, extra);
     expect(masked).not.toContain('秘密の名前');
     expect(masked).toContain('<title>インスタグラマーの投稿');
+    // キャプションが無い投稿は head が付かず、名前は broadcasterName にだけある
+    const noHead = dashboard('instagram', { ...videoReport, head: undefined }, true, extra);
+    expect(noHead).not.toContain('秘密の名前');
+    expect(noHead).toContain('<title>インスタグラマーの投稿');
+  });
+
+  it('いちばん上のプロフィールのカードも、共有用に伏せるときは出さない', () => {
+    const extra = { broadcasterProfile: { name: '秘密の名前', userId: 'private_gram', avatarUrl: 'https://scontent.cdninstagram.com/private-icon.jpg' } };
+    const videoReport = { title: 'きょうの一枚', facts: { likeCount: 40 }, instagrammer: make() };
+    expect(dashboard('instagram', videoReport, false, extra)).toContain('秘密の名前');
+    const masked = dashboard('instagram', videoReport, true, extra);
+    for (const secret of ['秘密の名前', 'private_gram', 'private-icon.jpg']) expect(masked).not.toContain(secret);
   });
 
   it('Instagram 以外のサービスと Instagram のライブは、元の出力から1文字も変えない', () => {

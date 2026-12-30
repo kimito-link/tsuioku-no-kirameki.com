@@ -262,7 +262,7 @@ export function renderOperatorReportHtml(model, opts = {}) {
       `<section class="mkt-section mkt-op-section" id="${escapeAttr(s.id)}">` +
         `<h2><span class="mkt-op-num">${num}</span>${escapeHtml(s.title)}</h2>` +
         (s.why ? `<p class="mkt-op-why">${escapeHtml(s.why)}</p>` : '') +
-        renderSectionBody(s, { ...avCtxBase, displayName, programWord: model.programWord, pastWord: model.isVideo ? '記録' : '配信' }) +
+        renderSectionBody(s, { ...avCtxBase, displayName, programWord: model.programWord, pastWord: model.pastWord, creatorNoun: model.creatorNoun, isPosted: model.isPosted }) +
         `</section>`,
     );
   }
@@ -292,7 +292,7 @@ function renderThanks(data, ctx) {
       if (it.replyCount === 0) tags.push(tag('返信 0（画面に見えている範囲）', 'mute'));
       if (it.giftLabel) tags.push(tag(it.giftLabel, 'gold'));
       if (it.followerLabel) tags.push(tag(it.followerLabel));
-      if (it.kind === 'first') tags.push(tag('この配信が初めて', 'teal'));
+      if (it.kind === 'first') tags.push(tag(`この${ctx.isPosted ? ctx.programWord : '配信'}が初めて`, 'teal'));
       if (it.returning) tags.push(tag(`以前の${ctx.pastWord}でもコメント`, 'teal'));
       return `<div class="mkt-op-comment"><div class="mkt-op-person">${avHtml(it, ctx)}<div>
         <div class="mkt-op-name">${escapeHtml(ctx.displayName(it))}${Number(it.sameNameIndex) > 0 ? `<span class="mkt-op-same" style="font-size:.7rem;color:#6f5a4d">（${Number(it.sameNameIndex)}）</span>` : ''}${it.timeText ? ` <span class="mkt-op-meta">・ ${escapeHtml(it.timeText)}</span>` : ''}</div>
@@ -378,7 +378,7 @@ function renderWho(data, ctx) {
           )
           .join('')
       }${Number(data.returningCount) > returning.length ? `<p class="mkt-note">ほか ${(Number(data.returningCount) - returning.length).toLocaleString('ja-JP')}人は表の続きにあります。</p>` : ''}</div>`
-    : `<div><h3 class="mkt-subhead">過去との照合</h3><p class="mkt-note">過去の配信を読み込んでいないため、また来てくれた人の数は出していません。</p></div>`;
+    : `<div><h3 class="mkt-subhead">過去との照合</h3><p class="mkt-note">過去の${ctx.pastWord}を読み込んでいないため、また来てくれた人の数は出していません。</p></div>`;
   const rightBits = [];
   if (data.visitorCount != null) {
     const pct = String(data.commentSharePct || '').trim();
@@ -433,7 +433,7 @@ function renderInfluence(data, ctx) {
     .join('');
   const notes = [`コメントした ${n(data.commenters)}人のうち、${data.noun}数を読めたのは ${n(data.known)}人です。`];
   if (data.known > rows.length) notes.push(`上位 ${n(rows.length)}人を載せています。`);
-  if (data.goldCount > 0) notes.push(`「影響力が大きい」は、${data.noun}が ${n(INFLUENCE_MIN_FOLLOWERS)}人以上で、配信者の1割以上いる人です。`);
+  if (data.goldCount > 0) notes.push(`「影響力が大きい」は、${data.noun}が ${n(INFLUENCE_MIN_FOLLOWERS)}人以上で、${ctx.creatorNoun}の1割以上いる人です。`);
   return `<div class="mkt-table-scroll"><table class="mkt-op-table"><thead><tr><th class="num">順位</th><th>名前</th><th class="num">${escapeHtml(data.noun)}</th><th class="num">コメント</th>${hasGifts ? '<th>応援</th>' : ''}</tr></thead><tbody>${body}</tbody></table></div><p class="mkt-note" style="margin:.8rem 0 0">${escapeHtml(notes.join(''))}</p>`;
 }
 
