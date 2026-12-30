@@ -1194,7 +1194,7 @@ function sectionWeekdayHourHeatmap(heat) {
   return `<section class="mkt-section" id="mkt-weekday-heat">
 <h2>曜日 × 時間帯 ヒートマップ</h2>
 <p class="mkt-note">過去全配信を横断したコメント密度。最も濃い時間帯がアクティブな視聴者層の活動時間。</p>
-<div class="mkt-chart-wrap">
+<div class="mkt-chart-wrap mkt-table-scroll">
 <table class="mkt-rank mkt-heatmap">
 <thead><tr><th></th>${hourCols}</tr></thead>
 <tbody>${cells}</tbody>
@@ -5916,8 +5916,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
   .mkt-main{padding:1rem .65rem;overflow-x:hidden}
   .mkt-section{padding:1rem .9rem;border-radius:10px;margin-bottom:1rem;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .mkt-toc{grid-template-columns:1fr}
-  .mkt-rank-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .mkt-rank{min-width:520px}
+  .mkt-rank tbody th{white-space:normal}
   .mkt-cfa-toolbar{justify-content:flex-start}
   .mkt-cfa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mkt-cfa-segments{grid-template-columns:1fr}
@@ -6286,7 +6285,7 @@ export const COMMENTER_FOLLOW_SECTION_CSS = `
 .mkt-section .nl-user-profile-link:hover{color:#dbeafe}
 @media(max-width:640px){
   .mkt-section{padding:1rem .9rem;border-radius:10px;margin-bottom:1rem;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .mkt-rank{min-width:520px}
+  .mkt-rank tbody th{white-space:normal}
   .mkt-cfa-toolbar{justify-content:flex-start}
   .mkt-cfa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mkt-cfa-segments{grid-template-columns:1fr}
