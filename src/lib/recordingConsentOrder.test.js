@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_KEYS, recordingConsentAgreeItems, recordingSwitchItems } from './recordingConsent.js';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
+import { createRecordingConsentOwner, RECORDING_KEYS, commitRecordingAgree, commitRecordingSwitch } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 /**
@@ -42,11 +46,10 @@ function setup() {
     user: (items) => storage.set(items),
     get: (keys) => storage.get(keys),
     async pressAgree() {
-      const items = await recordingConsentAgreeItems((keys) => storage.get(keys));
-      if (items) await storage.set(items);
+      await commitRecordingAgree(storage);
     },
     async flip(key, next) {
-      await storage.set(await recordingSwitchItems((keys) => storage.get(keys), key, next));
+      await commitRecordingSwitch(storage, key, next);
     },
     deliverOne: () => { return queued.length ? owner.onChanged(queued.shift()) : Promise.resolve(); },
     async deliverAll() {

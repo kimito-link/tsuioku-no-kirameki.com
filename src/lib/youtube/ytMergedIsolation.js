@@ -46,6 +46,8 @@ export const YT_MERGED_PAGES = Object.freeze({
 
 /** 別の拡張だったときに YouTube 版の裏方が答えていた頼み(ニコ生版と同じ受け口の写し) */
 const PASS_MESSAGE_TYPES = new Set([
+  // 配信ページの同意ボタン・記録スイッチ。鍵を共有する裏方だけが書く
+  'NLS_RECORDING_CONSENT_WRITE',
   'YT_STORE_VIDEO_WATCH_CARD',
   'YT_READ_VIDEO_RECORDED_CARD',
   'NLS_VOICE_ENGINE_ACTIVITY',
@@ -251,12 +253,14 @@ function isolateStorageArea(area) {
   };
   // 「同意して始める」ボタン専用。ニコ生側も始めるため、同意済みと両方のスイッチを本来のキーへ1回で書く。
   // あとから set が包み直されても残るよう、保存場所そのものに付ける
+  // lib/recordingConsent.js が鍵の中から呼ぶ
   Object.defineProperty(area, Symbol.for('nls.agreeRecordingBoth'), {
     configurable: true,
-    value: () => settle(
-      attempt(() => set({ [KEY_RECORDING_CONSENT]: 'agreed', nls_recording_enabled: true, 'ytm:nls_recording_enabled': true })),
-      undefined
-    )
+    value: (/** @type {Record<string, any>} */ items) => {
+      const out = Object.fromEntries(Object.entries(items || {}).filter(([k]) =>
+        k === KEY_RECORDING_CONSENT || k === 'nls_recording_enabled' || k === 'ytm:nls_recording_enabled'));
+      return settle(attempt(() => set(out)), undefined);
+    }
   });
   if (remove) {
     area.remove = (/** @type {any} */ keys, /** @type {any} */ cb) => settle(attempt(() => remove(mapGetKeys(keys))), cb);

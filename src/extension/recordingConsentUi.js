@@ -1,5 +1,5 @@
 // recordingConsentUi.js — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
-import { RECORDING_CONSENT_TEXT, RECORDING_KEYS, recordingConsentAgreeItems } from '../lib/recordingConsent.js';
+import { RECORDING_CONSENT_TEXT, commitRecordingAgree } from '../lib/recordingConsent.js';
 import { KEY_RECORDING_CONSENT } from '../lib/storageKeys.js';
 
 /** 配信ページの中に出すときの見た目(.nlsb-consent)。拡張の画面は popup.html と welcome.html が持つ。 */
@@ -37,15 +37,12 @@ export function renderRecordingConsent(box, state, onAgree) {
 
 /** 「同意して始める」を押した。同意待ちなら、同意済みと両方のスイッチ ON を同じ1回で書く。 @param {any} storage */
 export async function agreeToRecording(storage) {
-  const items = await recordingConsentAgreeItems((keys) => storage.local.get(keys));
-  if (!items) return;
-  // 他サービス版の保存はキーを仕切るので、ボタンで両方 ON にするときだけ本来のキーへ書く
-  const both = storage.local[Symbol.for('nls.agreeRecordingBoth')];
-  if (typeof both === 'function' && RECORDING_KEYS.every((k) => items[k] === true)) {
-    await both();
-    return;
-  }
-  await storage.local.set(items);
+  const local = storage.local;
+  await commitRecordingAgree({
+    get: (keys) => local.get(keys),
+    set: (items) => local.set(items),
+    raw: local
+  });
 }
 
 /**

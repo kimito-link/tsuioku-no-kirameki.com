@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_KEYS, recordingConsentAgreeItems, recordingSwitchItems } from './recordingConsent.js';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
+import { createRecordingConsentOwner, RECORDING_KEYS, commitRecordingAgree, commitRecordingSwitch } from './recordingConsent.js';
 
 function setup(bag = {}) {
   const queued = [];
@@ -11,8 +15,8 @@ function setup(bag = {}) {
   };
   const owner = createRecordingConsentOwner({ get, set });
   const deliverAll = async () => { while (queued.length) await owner.onChanged(queued.shift()); };
-  const pressAgree = async () => { const items = await recordingConsentAgreeItems(get); if (items) await set(items); };
-  const flip = async (key, next) => set(await recordingSwitchItems(get, key, next));
+  const pressAgree = () => commitRecordingAgree({ get, set });
+  const flip = (key, next) => commitRecordingSwitch({ get, set }, key, next);
   return { bag, owner, set, deliverAll, pressAgree, flip };
 }
 const recording = (bag) => RECORDING_KEYS.map((k) => bag[k]);

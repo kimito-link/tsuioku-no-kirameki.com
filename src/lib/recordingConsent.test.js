@@ -1,5 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_CONSENT_TEXT, RECORDING_KEYS, recordingConsentAgreeItems, recordingSwitchItems } from './recordingConsent.js';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
+import { createRecordingConsentOwner, RECORDING_CONSENT_TEXT, RECORDING_KEYS, commitRecordingAgree, commitRecordingSwitch } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 /** 変化を owner へ返す、chrome.storage.local の代わり @param {Record<string, unknown>} bag */
@@ -13,8 +17,8 @@ function setup(bag = {}) {
   owner = createRecordingConsentOwner({ get: async (keys) => Object.fromEntries(keys.filter((k) => k in bag).map((k) => [k, bag[k]])), set });
   const get = async (keys) => Object.fromEntries(keys.filter((k) => k in bag).map((k) => [k, bag[k]]));
   // 画面の操作: ボタンとスイッチは、共通の関数が作った中身を1回で書く
-  const pressAgree = async () => { const items = await recordingConsentAgreeItems(get); if (items) await set(items); };
-  const flip = async (key, next) => set(await recordingSwitchItems(get, key, next));
+  const pressAgree = () => commitRecordingAgree({ get, set });
+  const flip = (key, next) => commitRecordingSwitch({ get, set }, key, next);
   return { bag, owner, set, pressAgree, flip };
 }
 const recording = (/** @type {Record<string, unknown>} */ bag) => RECORDING_KEYS.map((k) => bag[k]);
@@ -52,7 +56,10 @@ describe('記録の同意', () => {
     expect(recording(bag)).toEqual([true, true]);
   });
   it('同意ボタンでは両方 ON', async () => {
-    expect(await recordingConsentAgreeItems(async () => ({ [K]: 'pending' }))).toEqual({ [K]: 'agreed', [RECORDING_KEYS[0]]: true, [RECORDING_KEYS[1]]: true });
+    const writes = [];
+    await commitRecordingAgree({ get: async () => ({ [K]: 'pending' }), set: async (items) => { writes.push(items); } });
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toEqual({ [K]: 'agreed', [RECORDING_KEYS[0]]: true, [RECORDING_KEYS[1]]: true });
   });
   for (const initial of [{}, { a: false, b: false }, { a: true, b: false }, { a: false, b: true }, { a: true, b: true }]) {
     it('すでに同意済みの人の設定は、触っていない側も変えない ' + JSON.stringify(initial), async () => {
@@ -63,7 +70,9 @@ describe('記録の同意', () => {
       await owner.noticeOnUpdate();
       await pressAgree();
       expect(bag).toEqual(init);
-      expect(await recordingSwitchItems(async () => ({ ...bag }), A, true)).toEqual({ [A]: true });
+      const writes = [];
+      await commitRecordingSwitch({ get: async () => ({ ...bag }), set: async (items) => { writes.push(items); } }, A, true);
+      expect(writes).toEqual([{ [A]: true }]);
       await flip(A, true);
       expect(bag[B]).toEqual(init[B]);
       await flip(A, false);

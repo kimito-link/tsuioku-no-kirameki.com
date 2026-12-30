@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_KEYS, recordingSwitchItems } from './recordingConsent.js';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
+import { createRecordingConsentOwner, RECORDING_KEYS, commitRecordingSwitch } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 /** 保存の代わり。知らせはためて、あとで届ける。 */
@@ -28,11 +32,11 @@ describe('同意の知らせでは、裏方はスイッチを書き直さない'
     await owner.begin();
     s.queued.length = 0;
     // スイッチ A を ON。スイッチを動かした場所が、同意済みと A の ON を同じ1回で書く
-    await s.storage.set(await recordingSwitchItems(s.storage.get, A, true));
+    await commitRecordingSwitch(s.storage, A, true);
     expect(s.bag[K]).toBe('agreed');
     expect(rec(s.bag)).toEqual([true, false]);
     // 利用者が A を OFF に戻す
-    await s.storage.set(await recordingSwitchItems(s.storage.get, A, false));
+    await commitRecordingSwitch(s.storage, A, false);
     // 知らせが届く前に裏方が再起動し、たまっていた知らせを処理する
     owner = createRecordingConsentOwner(s.storage);
     while (s.queued.length) await owner.onChanged(s.queued.shift());
@@ -54,9 +58,9 @@ describe('同意の知らせでは、裏方はスイッチを書き直さない'
     let owner = createRecordingConsentOwner(s.storage);
     await owner.begin();
     s.queued.length = 0;
-    await s.storage.set(await recordingSwitchItems(s.storage.get, A, true));
-    await s.storage.set(await recordingSwitchItems(s.storage.get, A, false));
-    await s.storage.set(await recordingSwitchItems(s.storage.get, B, false));
+    await commitRecordingSwitch(s.storage, A, true);
+    await commitRecordingSwitch(s.storage, A, false);
+    await commitRecordingSwitch(s.storage, B, false);
     owner = createRecordingConsentOwner(s.storage);
     while (s.queued.length) await owner.onChanged(s.queued.shift());
     expect(rec(s.bag)).toEqual([false, false]);

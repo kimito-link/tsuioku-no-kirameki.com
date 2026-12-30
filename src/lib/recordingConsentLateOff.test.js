@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_KEYS, recordingConsentAgreeItems, recordingSwitchItems } from './recordingConsent.js';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
+import { createRecordingConsentOwner, RECORDING_KEYS, commitRecordingAgree, commitRecordingSwitch } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 /** 変更の知らせをためておき、あとで届ける chrome.storage.local の代わり */
@@ -14,8 +18,8 @@ function setup(bag = {}) {
   const owner = createRecordingConsentOwner({ get, set });
   const deliverAll = async () => { while (queued.length) await owner.onChanged(queued.shift()); };
   // 画面の操作。ボタンとスイッチは共通の関数が作った中身を1回で書く
-  const pressAgree = async () => { const items = await recordingConsentAgreeItems(get); if (items) await set(items); };
-  const flip = async (key, next) => set(await recordingSwitchItems(get, key, next));
+  const pressAgree = () => commitRecordingAgree({ get, set });
+  const flip = (key, next) => commitRecordingSwitch({ get, set }, key, next);
   return { bag, owner, set, get, deliverAll, pressAgree, flip };
 }
 const recording = (bag) => RECORDING_KEYS.map((k) => bag[k]);
@@ -45,18 +49,21 @@ describe('同意待ちのスイッチ操作(レビューの続き)', () => {
   });
 
   it('ボタンを押したときの読み出しが失敗したら、何も書かない(同意待ちのまま・止まったまま)', async () => {
-    const items = await recordingConsentAgreeItems(async () => { throw new Error('storage'); });
-    expect(items).toBeNull();
+    const writes = [];
+    await commitRecordingAgree({ get: async () => { throw new Error('storage'); }, set: async (items) => { writes.push(items); } });
+    expect(writes).toEqual([]);
   });
 
   it('スイッチ ON のときの読み出しが失敗したら、スイッチだけを書き、同意済みにしない', async () => {
-    const items = await recordingSwitchItems(async () => { throw new Error('storage'); }, RECORDING_KEYS[0], true);
-    expect(items).toEqual({ [RECORDING_KEYS[0]]: true });
+    const writes = [];
+    await commitRecordingSwitch({ get: async () => { throw new Error('storage'); }, set: async (items) => { writes.push(items); } }, RECORDING_KEYS[0], true);
+    expect(writes).toEqual([{ [RECORDING_KEYS[0]]: true }]);
   });
 
   it('「わかりました」(notice)では、スイッチを変えない', async () => {
-    const items = await recordingConsentAgreeItems(async () => ({ [K]: 'notice' }));
-    expect(items).toEqual({ [K]: 'agreed' });
+    const writes = [];
+    await commitRecordingAgree({ get: async () => ({ [K]: 'notice' }), set: async (items) => { writes.push(items); } });
+    expect(writes).toEqual([{ [K]: 'agreed' }]);
   });
 
   it('古い版で同意済みだがスイッチが未設定の人は、更新後も書き換えない', async () => {

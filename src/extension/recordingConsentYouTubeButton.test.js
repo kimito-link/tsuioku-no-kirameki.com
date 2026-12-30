@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
 import { agreeToRecording } from './recordingConsentUi.js';
 import { installYtMergedIsolation } from '../lib/youtube/ytMergedIsolation.js';
-import { RECORDING_KEYS, recordingSwitchItems } from '../lib/recordingConsent.js';
+import { RECORDING_KEYS, commitRecordingSwitch } from '../lib/recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from '../lib/storageKeys.js';
 
 const [A, B] = RECORDING_KEYS;
@@ -34,7 +38,7 @@ describe('他サービスの画面の「同意して始める」', () => {
   });
   it('スイッチで始めたときは、この側だけ ON', async () => {
     const s = setup({ [K]: 'pending', [A]: false, [B]: false });
-    await s.storage.local.set(await recordingSwitchItems((keys) => s.storage.local.get(keys), A, true));
+    await commitRecordingSwitch(s.storage.local, A, true);
     expect(s.bag).toEqual({ [K]: 'agreed', [A]: false, [B]: true });
   });
 });

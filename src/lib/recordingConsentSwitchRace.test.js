@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_KEYS, recordingSwitchItems } from './recordingConsent.js';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
+
+beforeEach(() => { installTestLocks(); });
+afterEach(() => { removeTestLocks(); });
+import { createRecordingConsentOwner, RECORDING_KEYS, commitRecordingSwitch } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 function setup(bag = {}) {
   const get = async (keys) => Object.fromEntries(keys.filter((k) => k in bag).map((k) => [k, bag[k]]));
   const set = async (items) => { Object.assign(bag, items); };
   const owner = createRecordingConsentOwner({ get, set });
-  const flip = async (key, next) => set(await recordingSwitchItems(get, key, next));
+  const flip = (key, next) => commitRecordingSwitch({ get, set }, key, next);
   return { bag, owner, set, flip };
 }
 const recording = (bag) => RECORDING_KEYS.map((k) => bag[k]);
