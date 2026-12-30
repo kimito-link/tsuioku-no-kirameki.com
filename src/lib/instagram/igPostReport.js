@@ -29,6 +29,7 @@ export const IG_REPORT_SUMMARY_MAX = 3;
  *   name?: string,
  *   avatarUrl?: string,
  *   text: string,
+ *   isCreator?: boolean,
  *   postedAtMs?: number
  * }} IgReportComment
  *
@@ -285,15 +286,16 @@ export function buildIgPostReport(input) {
     .map((x) => x.c);
   const owner = userKey(src.creatorUsername);
   /** @param {IgReportComment} c */
-  const isOwner = (c) => !!owner && userKey(c.username) === owner;
+  const isOwner = (c) => c.isCreator === true || (!!owner && userKey(c.username) === owner);
   const audience = comments.filter((c) => !isOwner(c));
   const ownerComments = comments.filter(isOwner);
+  const ownerKnown = !!owner || ownerComments.length > 0;
 
   const questions = audience
     .filter((c) => isQuestionText(c.text))
     .map((c) => {
       const asker = userKey(c.username);
-      const replies = owner
+      const replies = ownerKnown
         ? ownerComments.filter((r) => {
           const to = /^@([\w.]+)/.exec(fold(r.text))?.[1] || '';
           return to ? to === asker : !!str(r.parentId) && str(r.parentId) === str(c.commentId);
@@ -331,7 +333,7 @@ export function buildIgPostReport(input) {
     readCount: comments.length,
     comments,
     commenterCount: new Set(audience.map(personKeyOf)).size,
-    ownerReplyCount: owner ? ownerComments.filter((c) => !!str(c.parentId) || /^@/.test(str(c.text).trim())).length : null,
+    ownerReplyCount: ownerKnown ? ownerComments.filter((c) => !!str(c.parentId) || /^@/.test(str(c.text).trim())).length : null,
     topics: buildTopics(audience),
     intents: buildIntents(audience, INTENT_RULES),
     keywords,

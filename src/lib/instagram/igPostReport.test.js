@@ -53,6 +53,12 @@ describe('インスタの投稿レポートの集計', () => {
     const r = make({ comments: [c('1', 'ana', 'ok?'), c('2', 'ben', 'how?', { parentId: '1' }), c('3', 'arisa', '@ben like this', { parentId: '1' })] });
     expect(r.questions.map((q) => [q.comment.username, q.replies.length])).toEqual([['ana', 0], ['ben', 1]]);
   });
+  it('記録に付いた「投稿した本人」の印でも、本人の返信として数える', () => {
+    const r = make({ creatorUsername: '', comments: [c('1', 'ana', 'how?'), c('2', '', 'like this', { parentId: '1', isCreator: true })] });
+    expect(r.ownerReplyCount).toBe(1);
+    expect(r.questions[0].replies).toHaveLength(1);
+    expect(r.commenterCount).toBe(1);
+  });
   it('投稿者のユーザー名が分からないときは、返信の有無を断定しない', () => {
     const r = make({ creatorUsername: '' });
     expect(r.ownerReplyCount).toBeNull();
