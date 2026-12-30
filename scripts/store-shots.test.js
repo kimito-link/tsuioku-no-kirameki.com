@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows,
-  assertEmptyStart, waitForVenueDisplay, captureVerified, pollCheck
+  assertEmptyStart, waitForVenueDisplay, waitForSpeechDisplay, useAndClose, captureVerified, pollCheck
 } from './lib/store-shots-check.mjs';
 
 const source = fs.readFileSync(fileURLToPath(import.meta.url).replace(/store-shots\.test\.js$/, 'store-shots.mjs'), 'utf8');
@@ -87,6 +87,15 @@ describe('ストア画像の保存内容の確認', () => {
     }, {})).rejects.toThrow('起動失敗');
     expect(fs.existsSync(profiles[2])).toBe(false);
   });
+
+  it('撮影が途中で失敗しても閉じて、失敗はそのまま伝える', async () => {
+    let closed = 0;
+    const ctx = { close: async () => { closed += 1; } };
+    await expect(useAndClose(ctx, async () => { throw new Error('件数が違う'); })).rejects.toThrow('件数が違う');
+    expect(closed).toBe(1);
+    await expect(useAndClose(ctx, async (c) => c === ctx)).resolves.toBe(true);
+    expect(closed).toBe(2);
+  });
 });
 
 function drawVenue({ records = '2', official = '2', giftPts = '800', seats = 2, pickup = 'すごい上手' } = {}) {
@@ -126,6 +135,28 @@ describe('会場の表示と撮影の順序', () => {
     c.sleep = async (ms) => { await sleep(ms); drawVenue({ pickup: '' }); };
     await waitForVenueDisplay(page, expected(), c, true);
     expect(document.querySelector('.nlsb-pickup__body').textContent).toBe('すごい上手');
+  });
+
+  it('発言一覧は、本人の見本と同じ件数と文がそろうまで待つ', async () => {
+    const mine = [{ text: 'こんばんは！' }, { text: '神回' }];
+    const draw = (note, texts, hidden = false) => {
+      document.body.innerHTML = '<div class="nlsb-speech-panel"' + (hidden ? ' hidden' : '') + '><div>そらいろ の発言' + note + '</div><div class="nlsb-roster-list">' +
+        texts.map((t) => '<div class="nlsb-roster-row"><span class="nlsb-roster-who">' + t + '</span></div>').join('') + '</div></div>';
+    };
+    const wait = (options = clock()) => waitForSpeechDisplay(page, { name: 'そらいろ', rows: mine }, options);
+    draw('', []);
+    await expect(wait(), '読み込み中').rejects.toThrow('発言');
+    draw('（全 1 件）', ['神回']);
+    await expect(wait(), '件数不足').rejects.toThrow('発言');
+    draw('（全 2 件）', ['神回', '別の文']);
+    await expect(wait(), '違う文').rejects.toThrow('発言');
+    draw('（全 2 件）', ['神回', 'こんばんは！'], true);
+    await expect(wait(), '隠れている').rejects.toThrow('発言');
+    draw('', []);
+    const c = clock();
+    const sleep = c.sleep;
+    c.sleep = async (ms) => { await sleep(ms); draw('（全 2 件）', ['神回', 'こんばんは！']); };
+    await expect(wait(c)).resolves.toBeUndefined();
   });
 
   it('保存、表示、PICK UP の順に確かめてから撮り、どれかが失敗したら撮らない', async () => {

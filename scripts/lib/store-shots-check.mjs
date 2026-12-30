@@ -27,6 +27,15 @@ export async function launchFreshScreenshotContext(chromium, options) {
   return ctx;
 }
 
+/** 途中で失敗しても閉じる(閉じないと一時プロファイルが残る)。 */
+export async function useAndClose(ctx, work) {
+  try {
+    return await work(ctx);
+  } finally {
+    await ctx.close();
+  }
+}
+
 export const commentKey = (r) => JSON.stringify([String(r?.commentNo ?? ''), String(r?.userId ?? ''), String(r?.nickname ?? ''), String(r?.text ?? '')]);
 export const giftKey = (r) => JSON.stringify([String(r?.userId ?? ''), String(r?.nickname ?? ''), String(r?.itemId ?? ''), Number(r?.point)]);
 
@@ -152,6 +161,21 @@ export async function waitForVenueDisplay(page, expected, options, preparePickup
       problems = await page.evaluate(inspectVenueDisplay, expected);
     }
     return { ok: problems.length === 0, fatal: false, message: '会場の表示が見本と合いません: ' + problems.join(' / ') };
+  }, options);
+}
+
+/** その人の発言一覧が、見本の件数と文のとおりに出るまで待つ。並び順は問わない。 */
+export function waitForSpeechDisplay(page, { name, rows }, options) {
+  return pollCheck(async () => {
+    const shown = await page.evaluate(() => {
+      const panel = document.querySelector('.nlsb-speech-panel');
+      if (!panel || panel.hidden) return null;
+      return { text: panel.textContent, rows: [...panel.querySelectorAll('.nlsb-roster-row .nlsb-roster-who')].map((el) => el.textContent.trim()) };
+    });
+    const want = rows.map((r) => r.text).sort();
+    const got = [...(shown?.rows || [])].sort();
+    const ok = !!shown && shown.text.includes(name) && shown.text.includes('（全 ' + want.length + ' 件）') && JSON.stringify(got) === JSON.stringify(want);
+    return { ok, fatal: false, message: name + 'の発言が ' + got.length + ' 件です（見本: ' + want.length + ' 件）' };
   }, options);
 }
 

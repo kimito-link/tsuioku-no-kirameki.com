@@ -10,7 +10,7 @@ import { buildMarketingDashboardHtml } from '../src/lib/marketingChartsHtml.js';
 import { KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../src/lib/moodPrefs.js';
 import { readAllCommentsForLive } from '../src/lib/readAllCommentsForLive.js';
 import { browserWindow } from './lib/browser-window.mjs';
-import { launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows, assertEmptyStart, waitForVenueDisplay, captureVerified } from './lib/store-shots-check.mjs';
+import { launchFreshScreenshotContext, commentKey, giftKey, waitForSavedRows, assertEmptyStart, waitForVenueDisplay, waitForSpeechDisplay, useAndClose, captureVerified } from './lib/store-shots-check.mjs';
 import { giftEventsKeysWithArchive, readFullStoredGiftEventsFromBag } from '../src/lib/giftEventsArchive.js';
 import { COMMENT_DB_NAME, COMMENT_DB_STORE, COMMENT_DB_INDEX_BY_LIVE } from '../src/lib/commentDb.js';
 
@@ -56,8 +56,7 @@ async function sideBySide(ctx, page, panel, name) {
   await join.close();
 }
 
-async function shootExtension() {
-  const ctx = await launchFreshScreenshotContext(chromium, { ...browserWindow(), viewport: { width: 1280, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+async function shootExtension(ctx) {
   await ctx.route(/^https?:\/\//, (r) => {
     const u = r.request().url();
     if (u === PAGE) return r.fulfill({ contentType: 'text/html; charset=utf-8', body: watchHtml });
@@ -215,17 +214,13 @@ async function shootExtension() {
     await page.waitForTimeout(1500);
     await captureVerified({
       verifySaved,
-      verifyDisplay: async () => {
-        await page.getByText(/そらいろ.*の発言/).first().waitFor({ state: 'visible', timeout: 30000 });
-      },
+      verifyDisplay: () => waitForSpeechDisplay(page, { name: people[0], rows: rows.filter((r) => r.nickname === people[0]) }),
       capture: () => page.screenshot({ path: out + '/3-voice.png' })
     });
   }
-  await ctx.close();
 }
 
-async function shootVideo() {
-  const ctx = await launchFreshScreenshotContext(chromium, { ...browserWindow(), viewport: { width: 1280 - PANEL_W, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+async function shootVideo(ctx) {
   const head = pageHtml.slice(pageHtml.indexOf('<style>')).replace('<b>LIVE</b>', '').replace('配信ページ（見本）', '動画ページ（見本）').replace('今日ものんびり雑談します', '歌ってみたの裏側を話します').replace('</html>', '');
   await routeDemoVideo(ctx, `${head}<style>#comments{display:none}</style>`);
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
@@ -244,7 +239,6 @@ async function shootVideo() {
   await panel.getByRole('button', { name: 'おへんじ待ちだけ見る' }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await panel.waitForTimeout(1000);
   await sideBySide(ctx, page, panel, '4-video');
-  await ctx.close();
 }
 
 async function shootReport() {
@@ -270,6 +264,6 @@ async function shootReport() {
   await b.close();
 }
 
-if (['1', '2', '3'].some((n) => only.includes(n))) await shootExtension();
-if (only.includes('4')) await shootVideo();
+if (['1', '2', '3'].some((n) => only.includes(n))) await useAndClose(await launchFreshScreenshotContext(chromium, { ...browserWindow(), viewport: { width: 1280, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] }), shootExtension);
+if (only.includes('4')) await useAndClose(await launchFreshScreenshotContext(chromium, { ...browserWindow(), viewport: { width: 1280 - PANEL_W, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] }), shootVideo);
 if (only.includes('5')) await shootReport();
