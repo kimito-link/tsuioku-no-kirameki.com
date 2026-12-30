@@ -1,0 +1,56 @@
+{
+  "reviewedSha": "eb46a29d553a3f2946ce31d09ca3535835e7d237",
+  "base": "43f286fde04f0e19a68396492fd685aa0559ddc9",
+  "at": "2026-12-30T22:15:16Z",
+  "fixedBy": "claude",
+  "what": "会場の返信つきカードで、投稿者の札のはみ出し・名前のつぶれ・高さのばらつきを直した",
+  "why": "りんくさんの報告（インスタの会場がはみ出す・バランスが悪い）",
+  "files": [
+    "src/extension/venueReplyCards.wiring.test.js",
+    "src/extension/venueVideoGrid.js",
+    "tests/e2e/venue-reply-cards.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "file": "src/extension/venueVideoGrid.js",
+          "severity": "medium",
+          "note": "返信の本文を4行で切るので、長い返信の続きが読めない",
+          "handled": "直した: 行数の制限を外した"
+        },
+        {
+          "file": "tests/e2e/venue-reply-cards.spec.js",
+          "severity": "medium",
+          "note": "札や名前が出ていなくても試験が通る",
+          "handled": "直した: 札と名前があることを先に確かめる"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "file": "src/extension/venueReplyCards.wiring.test.js",
+          "severity": "medium",
+          "note": "高さをそろえる指定を CSS 全体で探すので、別の規則に当たって緑のままになる",
+          "handled": "直した: 段の規則だけを見る。再確認で承認"
+        },
+        {
+          "file": "src/extension/venueReplyCards.wiring.test.js",
+          "severity": "medium",
+          "note": "ハンドルのはみ出し止めの指定が消えても緑",
+          "handled": "直した: overflow と text-overflow も確かめる。再確認で承認"
+        }
+      ]
+    }
+  ],
+  "note": "Codex の指摘2件と Grok の指摘2件を直し、Grok の再確認で承認"
+}
