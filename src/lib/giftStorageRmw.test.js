@@ -233,7 +233,8 @@ describe('createGiftStorageRmw: 待ち時間がばらばらでも消えない・
     const inc = (n) => (ex) => appendGiftEvents(ex, [{ userId: '', nickname: n, itemName: 'ハート', point: 1 }], Date.now());
     await Promise.all([rmw(KEY, inc('first'), (e) => errors.push(e)), rmw(KEY, inc('second'), (e) => errors.push(e))]);
     expect(errors).toEqual([]);
-    expect(/** @type {any[]} */ (store.data[KEY]).map((e) => e.nickname)).toEqual(['second']);
+    // 時間切れでも印が残っていなければ、その書き込みは着いていない。次の更新と一緒に残す
+    expect(/** @type {any[]} */ (store.data[KEY]).map((e) => e.nickname)).toEqual(['first', 'second']);
   });
 
   it('返された Promise が終わった時点で書き込みは済んでいる(続けて読めば見える)', async () => {

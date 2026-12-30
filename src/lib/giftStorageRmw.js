@@ -67,63 +67,36 @@ export function createGiftStorageRmw(deps) {
     : GIFT_UNWRITTEN_RETRY_DELAYS_MS;
   /** @type {Map<string, { steps: Array<(existing: any[]) => any>, onError?: (err: unknown) => void, attempt: number, timer: any }>} キーごとの書けなかった更新 */
   const unwritten = new Map();
-  /** @type {Map<string, Map<Promise<unknown>, Record<string, unknown>>>} キーごとに、時間切れになったがあとで書かれるかもしれない書き込みと、その書き込みの中身 */
+  /**
+   * 時間切れのまま決着していない書き込み。token は、その書き込みと同じ set に入れた印。
+   * 印が保存先にあれば、返事が無くてもその書き込みは着いている。
+   * @type {Map<string, Array<{ token: string, steps: Array<(existing: any[]) => any>, report?: (err: unknown) => void, settled: boolean, failed: boolean }>>}
+   */
   const pendingLateWrites = new Map();
+  /** @type {Map<string, Array<{ seq: number, step: (existing: any[]) => any }>>} まだ保存先に残ると確かめきれていない更新 */
+  const journals = new Map();
+  /** @type {Map<string, string>} このキーで最後に出した書き込みの印 */
+  const latestToken = new Map();
+  /** @type {Set<string>} 前の書き込みの終わりを待ちきれないと、一度だけ知らせたキー */
+  const stallNotified = new Set();
+  /** @type {Map<string, any>} 決着しない書き込みのあと、印を見に行く予約 */
+  const watchTimers = new Map();
   let stepSeq = 0;
+  let tokenSeq = 0;
 
-  /** 更新に届いた順の番号を付ける(遅れて失敗した分を、覚えている分と正しい順に並べる) */
-  const seqOf = (/** @type {any} */ step) => (typeof step?.tnkcSeq === 'number' ? step.tnkcSeq : 0);
-  const bySeq = (/** @type {any[]} */ a, /** @type {any[]} */ b) =>
-    [...a.map((step) => ({ step, seq: seqOf(step) })), ...b.map((step) => ({ step, seq: seqOf(step) }))]
-      .sort((x, y) => x.seq - y.seq)
-      .map((x) => x.step);
+  const tokenKeyFor = (storageKey) => `nls_gift_wtoken_${storageKey}`;
 
-  /**
-   * 同じキーで、時間切れのまま終わっていない書き込みがあれば、終わるまで待つ(上限つき)。
-   * 終わらないうちに読むと、その書き込みが持っている古い配列のまま次を書くことになり、
-   * あとでその書き込みが着くと、間に書いた分が上書きで消える。
-   * @param {string} storageKey @returns {Promise<boolean>} 全部終わっていれば true
-   */
-  const sameStored = (a, b) => {
-    try {
-      return JSON.stringify(a) === JSON.stringify(b);
-    } catch {
-      return false;
-    }
+  const journalOf = (storageKey) => {
+    const list = journals.get(storageKey);
+    if (list) return list;
+    const created = [];
+    journals.set(storageKey, created);
+    return created;
   };
 
-  /**
-   * 時間切れの書き込みが、返事をしないまま実際には書けていたかを、保存先を読んで確かめる。
-   * 書けていた書き込みはもう終わったものとして外す(返事が永久に来なくても、次の書き込みを見送らない)。
-   */
-  const dropLandedLateWrites = async (storageKey) => {
-    const map = pendingLateWrites.get(storageKey);
-    if (!map || !map.size) return;
-    let bag;
-    try {
-      bag = await runStorageOpWithTimeout(() => deps.get(storageKey), deps.timeoutMs);
-    } catch {
-      return;
-    }
-    for (const [op, items] of [...map]) {
-      const landed = Object.keys(items).every((k) => sameStored(bag?.[k], items[k]));
-      if (landed) map.delete(op);
-    }
-    if (!map.size && pendingLateWrites.get(storageKey) === map) pendingLateWrites.delete(storageKey);
-  };
+  const pendingOf = (storageKey) => pendingLateWrites.get(storageKey) || [];
 
-  const waitPendingLateWrites = async (storageKey) => {
-    const set = pendingLateWrites.get(storageKey);
-    if (!set || !set.size) return true;
-    const all = Promise.allSettled([...set.keys()]);
-    try {
-      await runStorageOpWithTimeout(() => all, deps.timeoutMs);
-      return true;
-    } catch (err) {
-      if (err === STORAGE_OP_TIMED_OUT) return false;
-      return true;
-    }
-  };
+  const unsettledPending = (storageKey) => pendingOf(storageKey).filter((w) => !w.settled);
 
   /** @param {string} storageKey @returns {Promise<Record<string, unknown>>} */
   const readWithRetry = async (storageKey) => {
@@ -139,6 +112,13 @@ export function createGiftStorageRmw(deps) {
         await new Promise((r) => setTimeout(r, wait));
       }
     }
+  };
+
+  const readToken = async (storageKey) => {
+    const key = tokenKeyFor(storageKey);
+    const bag = await readWithRetry(key);
+    const token = bag?.[key];
+    return typeof token === 'string' ? token : '';
   };
 
   /**
@@ -159,16 +139,10 @@ export function createGiftStorageRmw(deps) {
     }
   };
 
-  /**
-   * 書けなかった更新を覚え、次のギフトを待たずに書き直す予約をする(同じキーの更新は1本の列なので、覚えている分は runOnce の始めに必ず取り出し済み)。
-   * @param {string} storageKey @param {Array<(existing: any[]) => any>} steps @param {((err: unknown) => void)|undefined} onError
-   * @param {number} attempt @param {unknown} err
-   */
-  const keepUnwritten = (storageKey, steps, onError, attempt, err) => {
-    if (!steps.length) return;
-    const entry = { steps, onError, attempt, timer: /** @type {any} */ (null) };
-    unwritten.set(storageKey, entry);
-    // 拡張が入れ替わった古いタブでは何度やっても書けない(覚えておくだけで書き直しは予約しない)
+  const scheduleRetry = (storageKey, attempt, err) => {
+    const entry = unwritten.get(storageKey);
+    if (!entry) return;
+    if (entry.timer) clearTimeout(entry.timer);
     if (isContextInvalidatedError(err)) return;
     const wait = Math.max(0, Number(unwrittenDelays[Math.min(attempt, unwrittenDelays.length - 1)]) || 0);
     entry.timer = setTimeout(() => {
@@ -178,10 +152,16 @@ export function createGiftStorageRmw(deps) {
   };
 
   /**
-   * 覚えていた更新と今回の更新を、読んだ配列へ順に足す。あふれた分は順につなぐ。
-   * @param {any[]} existing @param {Array<(existing: any[]) => any>} steps @param {(err: unknown) => void} report
-   * @returns {{ next: any[], storageTouched: boolean, overflow?: any[] }}
+   * 書けなかった更新を覚え、次のギフトを待たずに書き直す予約をする。
    */
+  const keepUnwritten = (storageKey, steps, onError, attempt, err) => {
+    if (!steps.length) return;
+    const prev = unwritten.get(storageKey);
+    const entry = { steps, onError: onError || prev?.onError, attempt, timer: /** @type {any} */ (null) };
+    unwritten.set(storageKey, entry);
+    scheduleRetry(storageKey, attempt, err);
+  };
+
   const applySteps = (existing, steps, report) => {
     let next = existing;
     let storageTouched = false;
@@ -200,6 +180,64 @@ export function createGiftStorageRmw(deps) {
     return overflow.length ? { next, storageTouched, overflow } : { next, storageTouched };
   };
 
+  const waitUnsettled = async (storageKey) => {
+    const pending = unsettledPending(storageKey);
+    if (!pending.length) return true;
+    const all = Promise.allSettled(pending.map((w) => w.op));
+    try {
+      await runStorageOpWithTimeout(() => all, deps.timeoutMs);
+      return unsettledPending(storageKey).length === 0;
+    } catch (err) {
+      if (err === STORAGE_OP_TIMED_OUT) return false;
+      return true;
+    }
+  };
+
+  const scheduleWatch = (storageKey) => {
+    if (watchTimers.has(storageKey)) return;
+    const wait = Math.max(0, Number(unwrittenDelays[0]) || 0);
+    const timer = setTimeout(() => {
+      watchTimers.delete(storageKey);
+      void giftStorageRmw(storageKey, null, undefined);
+    }, wait);
+    watchTimers.set(storageKey, timer);
+  };
+
+  /**
+   * 保存先の印から、どの書き込みまで残っているかを見て、足りない更新を返す。
+   * 印が読めないときは、二重にしないため足し直さない。
+   */
+  const missingSteps = (storageKey, landedToken, heldSteps) => {
+    const journal = journalOf(storageKey);
+    const writes = pendingOf(storageKey);
+    const landed = writes.find((w) => w.token === landedToken);
+    if (landedToken && landed) {
+      const included = new Set(landed.steps);
+      return journal.filter((row) => !included.has(row.step)).map((row) => row.step);
+    }
+    if (landedToken && latestToken.get(storageKey) === landedToken) {
+      const done = writes.find((w) => w.token === landedToken);
+      if (!done) return journal.map((row) => row.step);
+      const included = new Set(done.steps);
+      return journal.filter((row) => !included.has(row.step)).map((row) => row.step);
+    }
+    if (!landedToken) {
+      const anyLanded = writes.some((w) => w.settled && !w.failed);
+      if (!anyLanded && !latestToken.has(storageKey)) return heldSteps;
+      if (!anyLanded) return journal.map((row) => row.step);
+    }
+    return heldSteps;
+  };
+
+  const dropDurable = (storageKey, landedToken) => {
+    if (unsettledPending(storageKey).length) return;
+    const latest = latestToken.get(storageKey);
+    if (!latest || landedToken !== latest) return;
+    journals.delete(storageKey);
+    pendingLateWrites.delete(storageKey);
+    stallNotified.delete(storageKey);
+  };
+
   /** @type {(storageKey: string, mergeFn: ((existing: any[]) => { next: any[], storageTouched: boolean, overflow?: any[] }) | null, onError?: (err: unknown) => void) => Promise<void>} */
   const runOnce = async (storageKey, mergeFn, onError) => {
     const held = unwritten.get(storageKey);
@@ -209,71 +247,111 @@ export function createGiftStorageRmw(deps) {
       stepSeq += 1;
       /** @type {any} */ (mergeFn).tnkcSeq = stepSeq;
     }
-    const steps = (held ? held.steps : []).concat(mergeFn ? [mergeFn] : []);
+    const incoming = (held ? held.steps : []).concat(mergeFn ? [mergeFn] : []);
     const report = typeof onError === 'function' ? onError : held?.onError;
-    if (!steps.length) return;
-    try {
-      let pendingDone = await waitPendingLateWrites(storageKey);
-      if (!pendingDone) {
-        await dropLandedLateWrites(storageKey);
-        const left = pendingLateWrites.get(storageKey);
-        pendingDone = !left || !left.size;
+    const journal = journalOf(storageKey);
+    for (const step of incoming) {
+      if (!journal.some((row) => row.step === step)) {
+        stepSeq += typeof (/** @type {any} */ (step)).tnkcSeq === 'number' ? 0 : 1;
+        journal.push({ seq: typeof (/** @type {any} */ (step)).tnkcSeq === 'number' ? (/** @type {any} */ (step)).tnkcSeq : stepSeq, step });
       }
-      if (!pendingDone) {
-        // 前の書き込みがまだ終わっていない。いま書くと、あとで着いた前の書き込みに上書きされ得るので、覚えてあとで書く。
-        //   待つのは上限つき。呼び出しと書き込みの列はここで戻る。前の書き込みが終われば(書けた・断られた・返事をしないまま書けていた)、書き直しで一緒に書く
-        keepUnwritten(storageKey, steps, report, held ? held.attempt + 1 : 0, new Error('前の書き込みがまだ終わっていません'));
+    }
+    journal.sort((a, b) => a.seq - b.seq);
+    if (!incoming.length && !journal.length && !unsettledPending(storageKey).length) return;
+
+    try {
+      const waited = await waitUnsettled(storageKey);
+      if (!waited && unsettledPending(storageKey).length) {
+        if (!stallNotified.has(storageKey)) {
+          stallNotified.add(storageKey);
+          if (typeof report === 'function') report(new Error('前の書き込みがまだ終わっていません'));
+        }
+        scheduleWatch(storageKey);
+      }
+
+      let landedToken = '';
+      let bag = {};
+      if (pendingOf(storageKey).length) {
+        for (let snap = 0; snap < 3; snap += 1) {
+          try {
+            landedToken = await readToken(storageKey);
+          } catch (err) {
+            if (err === STORAGE_OP_TIMED_OUT) throw err;
+            landedToken = '';
+          }
+          bag = await readWithRetry(storageKey);
+          const landedWrite = pendingOf(storageKey).find((w) => w.token === landedToken);
+          if (!landedWrite) break;
+          const same = JSON.stringify(bag?.[storageKey] ?? null) === JSON.stringify(landedWrite.items?.[storageKey] ?? null);
+          if (same) break;
+          // 印と中身が食い違う=読んでいる間に別の書き込みが着いた。読み直す
+        }
+      } else {
+        bag = await readWithRetry(storageKey);
+      }
+      const existing = Array.isArray(bag?.[storageKey]) ? bag[storageKey] : [];
+      let steps = missingSteps(storageKey, landedToken, incoming);
+      // 返事待ちの書き込みだけがあり、今回の更新も失敗の書き直しも無いときは、まだ着いていない分を書き直さない
+      //   (あとで着くと二重になる)。あとで断られたときと、次のギフトが来たときは書く
+      if (!incoming.length && unsettledPending(storageKey).length && !pendingOf(storageKey).some((w) => w.failed)) {
+        const newer = latestToken.get(storageKey);
+        const overwritten = Boolean(landedToken && newer && landedToken !== newer && pendingOf(storageKey).some((w) => w.token === landedToken));
+        if (!overwritten) {
+          scheduleWatch(storageKey);
+          return;
+        }
+      }
+      if (!steps.length && incoming.length && !landedToken && !pendingOf(storageKey).length) steps = incoming;
+      if (!steps.length) {
+        dropDurable(storageKey, landedToken);
+        if (unsettledPending(storageKey).length) scheduleWatch(storageKey);
         return;
       }
-      const bag = await readWithRetry(storageKey);
-      const existing = Array.isArray(bag?.[storageKey]) ? bag[storageKey] : [];
       const { next, storageTouched, overflow } = applySteps(/** @type {any[]} */ (existing), steps, (err) => {
         if (typeof report === 'function') report(err);
       });
-      if (!storageTouched) return;
+      if (!storageTouched) {
+        dropDurable(storageKey, landedToken);
+        return;
+      }
       const items = await withArchive(storageKey, next, overflow);
+      tokenSeq += 1;
+      const token = `${tokenSeq}`;
+      items[tokenKeyFor(storageKey)] = token;
+      latestToken.set(storageKey, token);
       const writing = startStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
+      const record = { token, steps: steps.slice(), items, report, settled: false, failed: false, op: writing.op };
+      const listNow = pendingLateWrites.get(storageKey) ?? [];
+      listNow.push(record);
+      pendingLateWrites.set(storageKey, listNow);
       try {
         await writing.race;
+        record.settled = true;
+        dropDurable(storageKey, token);
       } catch (err) {
-        if (err !== STORAGE_OP_TIMED_OUT) throw err;
-        // 時間切れの時点では、あとで書かれるかもしれないので何もしない(従来どおり)。
-        //   ただし、あとで断られた(容量切れ等)と分かったら何も書かれていないので、覚えておいて書き直す。
-        const lateSet = pendingLateWrites.get(storageKey) ?? new Map();
-        lateSet.set(writing.op, items);
-        pendingLateWrites.set(storageKey, lateSet);
-        const forgetLate = () => {
-          lateSet.delete(writing.op);
-          if (!lateSet.size && pendingLateWrites.get(storageKey) === lateSet) pendingLateWrites.delete(storageKey);
-        };
-        writing.op.then(forgetLate, forgetLate);
+        if (err !== STORAGE_OP_TIMED_OUT) {
+          record.settled = true;
+          record.failed = true;
+          throw err;
+        }
         writing.op.then(
-          () => {},
+          () => {
+            record.settled = true;
+            void giftStorageRmw(storageKey, null, undefined);
+          },
           (lateErr) => {
+            record.settled = true;
+            record.failed = true;
             if (lateErr === STORAGE_OP_TIMED_OUT) return;
-            const again = (tails.get(storageKey) ?? Promise.resolve()).catch(() => {}).then(() => {
-              if (unwritten.has(storageKey)) {
-                // もう覚えている更新がある=その書き直しが、この分も読んだ配列へ足し直す。届いた順に並べる
-                const heldNow = unwritten.get(storageKey);
-                heldNow.steps = bySeq(steps, heldNow.steps);
-                if (typeof report === 'function') report(lateErr);
-                return;
-              }
-              keepUnwritten(storageKey, steps, report, 0, lateErr);
-              if (typeof report === 'function') report(lateErr);
-            });
-            tails.set(storageKey, again);
-            void again.finally(() => {
-              if (tails.get(storageKey) === again) tails.delete(storageKey);
-            }).catch(() => {});
+            if (typeof report === 'function') report(lateErr);
+            keepUnwritten(storageKey, steps, report, 0, lateErr);
           }
         );
-        return;
+        scheduleWatch(storageKey);
       }
     } catch (err) {
       if (err === STORAGE_OP_TIMED_OUT) return;
-      // 読めなかった・断られた=何も書いていない。消さずに覚えておき、次に書けたときに書く。
-      keepUnwritten(storageKey, steps, report, held ? held.attempt + 1 : 0, err);
+      keepUnwritten(storageKey, incoming.length ? incoming : journal.map((row) => row.step), report, held ? held.attempt + 1 : 0, err);
       if (typeof report === 'function') report(err);
     }
   };
