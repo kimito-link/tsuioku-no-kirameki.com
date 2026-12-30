@@ -8,7 +8,7 @@ import { VID, routeDemoVideo } from './lib/demo-video-page.mjs';
 import { aggregateMarketingReport } from '../src/lib/marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../src/lib/marketingChartsHtml.js';
 import { KEY_MOOD_SHOW_NEGATIVE_COMMENTS } from '../src/lib/moodPrefs.js';
-import { panelSummaryStorageKey } from '../src/lib/panelLiveSummary.js';
+import { readAllCommentsForLive } from '../src/lib/readAllCommentsForLive.js';
 import { browserWindow } from './lib/browser-window.mjs';
 
 const out = process.argv[2] || 'build/store-shots';
@@ -71,17 +71,42 @@ async function shootExtension() {
   await save({
     nls_venue_first_hint_seen_v1: true,
     [KEY_MOOD_SHOW_NEGATIVE_COMMENTS]: true,
-    [`nls_comments_${LV}`]: rows,
-    [`nls_gift_events_${LV}`]: gifts,
     nls_user_comment_profile_v1: Object.fromEntries(people.map((n, i) => [String(20000001 + i), { nickname: n, updatedAt: now }])),
     nls_influence_v1: { 'nico:20000001': { count: 12400, at: now }, 'nico:20000003': { count: 3800, at: now }, 'nico:20000006': { count: 152000, at: now }, 'nico:20000002': { count: 860, at: now } },
   });
+  const sendComments = async (page, list) => {
+    await page.waitForFunction(() => !!document.documentElement.getAttribute('data-nls-page-token'), null, { timeout: 30000 });
+    await page.evaluate((items) => {
+      window.postMessage({
+        type: 'NLS_INTERCEPT_CHAT_ROWS',
+        rows: items.map((r) => ({ commentNo: String(r.commentNo), text: r.text, userId: r.userId, nickname: r.nickname, capturedAt: r.capturedAt })),
+        _token: document.documentElement.getAttribute('data-nls-page-token')
+      }, '*');
+    }, list);
+  };
+  const waitForSaved = async () => {
+    const until = Date.now() + 30000;
+    let saved = 0;
+    while (Date.now() < until) {
+      const all = await readAllCommentsForLive(LV, {
+        readAllFromCommentDb: async () => [],
+        getMany: (keys) => sw.evaluate((k) => chrome.storage.local.get(k), keys),
+        nowMs: Date.now()
+      });
+      saved = all.length;
+      if (saved === rows.length) return;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    throw new Error('保存されたコメントが ' + saved + ' 件です（送った数: ' + rows.length + ' 件）');
+  };
   const talk = async (page, from, n) => {
     for (let i = from; i < from + n; i++) {
-      rows.push(row(i, Date.now()));
-      await save({ [`nls_comments_${LV}`]: rows });
+      const next = row(i, Date.now());
+      rows.push(next);
+      await sendComments(page, [next]);
       await page.waitForTimeout(250);
     }
+    await waitForSaved();
   };
 
   const page = await ctx.newPage();
@@ -96,6 +121,17 @@ async function shootExtension() {
     post({ type: 'NLS_INTERCEPT_STATISTICS', viewers: 348, comments: 162, adPoints: 600, giftPoints: 0 });
   }, people.map((name, i) => ({ uid: String(20000001 + i), name })));
 
+  await sendComments(page, rows);
+  await page.evaluate((items) => {
+    window.postMessage({
+      type: 'NLS_INTERCEPT_GIFT_USERS',
+      users: items.map((g, i) => ({ userId: g.userId, nickname: g.nickname, point: g.point, messageId: 'gift-' + i, itemId: g.itemId, itemName: g.itemName, thrownAt: g.capturedAt })),
+      _token: document.documentElement.getAttribute('data-nls-page-token')
+    }, '*');
+  }, gifts);
+  await waitForSaved();
+  await page.waitForTimeout(1500);
+
   if (only.includes('1')) {
     // 配信ページの右に横の欄を並べた形(Chrome のサイドパネルと同じ幅)
     const panel = await ctx.newPage();
@@ -104,10 +140,9 @@ async function shootExtension() {
     await page.bringToFront();
     await talk(page, rows.length, 20);
     await page.waitForTimeout(8000);
-    // 公式の見本数も増えた件数にそろえ、保存先へ直接書いた見本データを開き直して読み込む
+    // 公式の見本数も増えた件数にそろえ、横の欄を開き直さずに表示件数を確かめる
     await page.evaluate((comments) => window.postMessage({ type: 'NLS_INTERCEPT_STATISTICS', viewers: 348, comments, adPoints: 600, giftPoints: 0, _token: document.documentElement.getAttribute('data-nls-page-token') }, '*'), rows.length);
     await page.waitForTimeout(1500);
-    await panel.reload();
     await page.bringToFront();
     let inner = panel;
     for (let i = 0; i < 60; i++) {
@@ -132,11 +167,12 @@ async function shootExtension() {
     await page.locator('.nlsb-seating').waitFor();
     await page.waitForTimeout(5000);
     await talk(page, rows.length, 20);
-    await save({ [panelSummaryStorageKey(LV)]: { liveId: LV, recordedCount: rows.length, updatedAt: Date.now() } });
     await page.evaluate((comments) => window.postMessage({ type: 'NLS_INTERCEPT_STATISTICS', viewers: 348, comments, adPoints: 600, giftPoints: 0, _token: document.documentElement.getAttribute('data-nls-page-token') }, '*'), rows.length);
     await page.waitForTimeout(8000);
     // 声が鳴らない環境では PICK UP が名前だけになるので、いちばん新しいコメントの文を入れる(lp-shots-inpage.mjs と同じ)
     await page.locator('.nlsb-pickup__body').evaluate((el, t) => { el.textContent = t; }, rows.at(-1).text);
+    // 会場を表示した後にも、送ったコメント以外が増えていないことを確かめる
+    await waitForSaved();
     await page.screenshot({ path: `${out}/2-venue.png` });
     await page.locator('.nl-story-userlane-cell', { hasText: 'そらいろ' }).first().click();
     await page.waitForTimeout(1500);
