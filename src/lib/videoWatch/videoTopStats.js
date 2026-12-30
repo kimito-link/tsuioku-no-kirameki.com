@@ -16,7 +16,7 @@ import { VIDEO_FEED_COMMENTS_OFF, videoFeedPhase, videoHasNoComments, videoRepli
 import { FOLLOWER_NOUN, roundedPeopleText } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { videoCardRecordedCount } from './videoSurfaceRoster.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_PASSCODE, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../videoVenueGrid.js';
 
 export const VIDEO_TOP_STATS_ATTR = 'data-nl-video-top-stats';
 
@@ -149,6 +149,12 @@ const REPLAY_CHAT_PLATFORMS = new Set(['twitch', 'kick']);
 // v0.1.2375: TikTok は一覧の口で下まで送ると増える(ttVodCommentFeed.js)ので外した
 const UNREAD_VIDEO_PLATFORMS = new Set(['twitcasting', 'abema', 'showroom', 'mixch', 'whowatch']);
 
+/** 鍵のかかったツイキャスの録画(videoWatchCard.js の emptyHint)で、読めない理由。鍵が無ければ '' @param {any} card */
+function lockedVideoText(card) {
+  if (card?.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS) return 'メンバー限定で読めません';
+  return card?.emptyHint === VIDEO_GRID_EMPTY_HINT_PASSCODE ? '合言葉が必要で読めません' : '';
+}
+
 /**
  * v0.1.2329(りんく「動画は全部スクロールで増える、になっているけど、実際はサービスで違う」):
  *   記録を増やすには何をすればよいかを、サービスごとに本当のことだけ言う。
@@ -178,7 +184,9 @@ export function videoRecordedHowTo(card, recorded) {
       const fb = count(c.facts?.fbComments) ?? 0;
       if (missing > 0 && missing <= fb) return `残り ${fmt(missing)} 件は Facebook のコメントです`;
       if (missing > 0 && got > 0) return `残り ${fmt(missing)} 件${fb ? `(うち Facebook ${fmt(fb)} 件)` : ''}はページに出ていません`;
-      if (missing > 0) return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : 'ページにコメントが出ていません';
+      const locked = lockedVideoText(c);
+      if (locked) return locked;
+      if (missing > 0) return 'ページにコメントが出ていません';
       return '最後まで読み込み済み';
     }
     // 人が止めた・自分から続ける上限(igPostFeed.js)。リールはコメントボタンを押すまで届かない
@@ -193,7 +201,7 @@ export function videoRecordedHowTo(card, recorded) {
   if (UNREAD_VIDEO_PLATFORMS.has(platform)) {
     if (recorded != null && recorded > 0) return '読めた分だけ';
     // ツイキャスのメンバーシップ限定の録画(カードの emptyHint・videoWatchCard.js)。待っても読めないので理由を言う
-    return c.emptyHint === VIDEO_GRID_EMPTY_HINT_MEMBERS ? 'メンバー限定で読めません' : platform === 'twitcasting' ? '再生すると増える' : 'この動画はまだ読めません';
+    return lockedVideoText(c) || (platform === 'twitcasting' ? '再生すると増える' : 'この動画はまだ読めません');
   }
   return '待っていると自動で増える';
 }
@@ -244,6 +252,8 @@ export function videoLoadState(card) {
   // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
   if (phase === 'full') return { state: 'partial', label: '上限まで読み込みました' };
   if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'partial', label: '読み終わりました' };
+  // 鍵のかかった録画は 1 件も届かないまま読み終わる。理由は videoRecordedHowTo が言う
+  if (phase === 'done' && lockedVideoText(c)) return { state: 'none', label: '' };
   if (phase === 'done') {
     const { got, missing } = feedShortfall(c);
     if (!missing) return { state: 'done', label: '✓ 読み込み完了' };

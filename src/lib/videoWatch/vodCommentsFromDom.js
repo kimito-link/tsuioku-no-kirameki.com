@@ -20,7 +20,7 @@ import { videoRecordedCommentId } from './videoRecordedCard.js';
 
 import { videoMetricCount } from './videoFacts.js';
 import { giftRowUnits } from '../youtube/ytMembershipGift.js';
-import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo, tcMovieMembersOnly } from '../twitcasting/tcPageInfo.js';
+import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo, tcMovieMembersOnly, tcMoviePasscodeLocked } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
@@ -48,7 +48,7 @@ import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../vid
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, reposts?: unknown, fbComments?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown, items?: unknown },
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
- *   access?: 'members',
+ *   access?: 'members' | 'passcode',
  *   emptyHint?: string,
  * }} VodDomRead
  *
@@ -865,7 +865,7 @@ function readTwitcasting(doc, user, walkedRows) {
     // ツイキャスの一覧は上ほど新しい(実測)。その順のまま数える
     pageSignals,
     // メンバーシップ限定の録画(入会していないと一覧は空)。空の案内で本当の理由を言うため
-    ...(tcMovieMembersOnly(doc) ? { access: /** @type {'members'} */ ('members') } : {}),
+    ...(tcMovieMembersOnly(doc) ? { access: /** @type {const} */ ('members') } : tcMoviePasscodeLocked(doc) ? { access: /** @type {const} */ ('passcode') } : {}),
   };
 }
 
