@@ -38,12 +38,24 @@ export function createTestLocks() {
   return locks;
 }
 
+let madeNavigator = false;
+
 /** @param {any} [locks] */
 export function installTestLocks(locks = createTestLocks()) {
+  // Node 20 には navigator が無い
+  if (!globalThis.navigator) {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, writable: true, value: {} });
+    madeNavigator = true;
+  }
   Object.defineProperty(globalThis.navigator, 'locks', { configurable: true, value: locks });
   return locks;
 }
 
 export function removeTestLocks() {
-  Object.defineProperty(globalThis.navigator, 'locks', { configurable: true, value: undefined });
+  if (madeNavigator) {
+    delete globalThis.navigator;
+    madeNavigator = false;
+    return;
+  }
+  if (globalThis.navigator) Object.defineProperty(globalThis.navigator, 'locks', { configurable: true, value: undefined });
 }
