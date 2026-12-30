@@ -1,0 +1,36 @@
+{
+  "reviewedSha": "6b1bc74950687e30914a2ad6bcca854cdeec42d0",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T09:04:35.191Z",
+  "fixedBy": "grok",
+  "what": "Instagram の投稿・リールで、送信途中のページ移動・隠れた欄・同時送信を止め、書きかけの下書きを残す",
+  "why": "別の投稿への送信、二重送信、下書きの上書き、送れたか不明なままの成功表示を防ぐ",
+  "focus": "別の投稿や別の欄へ書かないか。見えていない欄へ書かないか。二重に送らないか。下書きと送った文を取り違えないか。",
+  "files": [
+    ".pending-changelog/instagram-video-comment-compose.md",
+    "src/lib/venueComposeBox.js",
+    "src/lib/venueComposeBox.test.js",
+    "src/lib/videoWatch/videoCommentPost.js",
+    "src/lib/videoWatch/videoCommentPost.test.js",
+    "src/lib/youtube/ytCommentSendReason.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "unavailable",
+      "reason": "5時間枠の残りが0%（2026-12-30 21:01 JST 回復予定）。クレジットは使わない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の Gemini の5時間枠を使い切っている（2026-12-30 20時ごろ回復予定）"
+    },
+    {
+      "name": "antigravity-claude",
+      "status": "unavailable",
+      "reason": "Antigravity の Claude/GPT の5時間枠を使い切っている（2026-12-30 20時20分ごろ回復予定）"
+    }
+  ],
+  "note": "別の AI によるレビューはまだ実施していない。マージ前に枠の回復後レビューを受ける。"
+}
