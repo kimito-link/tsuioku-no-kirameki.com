@@ -1,0 +1,26 @@
+{
+  "reviewedSha": "1497484adc113ac6609ebf2e84a462d5c9afde57",
+  "base": "debf98dea76f99fd685cd2b6a5fb1fd51322f903",
+  "at": "2026-12-30T13:10:35Z",
+  "fixedBy": "claude",
+  "what": "読み終わった動画の札の棒と文言",
+  "why": "読み終わっているのに読み込み中に見えたため",
+  "files": [
+    "src/lib/videoWatch/videoCommentFeedBar.extra.test.js",
+    "src/lib/videoWatch/videoCommentFeedBar.js",
+    "src/lib/videoWatch/videoLoadDoneCue.test.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoTopStats.test.js",
+    "src/lib/youtube/ytVideoWatchCard.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

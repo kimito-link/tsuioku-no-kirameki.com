@@ -45,3 +45,37 @@ describe('一覧で「会場モード」を押して開いたページ', () => {
     expect((await openPage({ mountedFirst: true, opened: false })).click).not.toHaveBeenCalled();
   });
 });
+
+describe('拡張が入れ替わる前から開いていたページで、別のページへ移ったとき', () => {
+  /** @param {{ alive: boolean, wanted?: boolean }} o */
+  const move = ({ alive, wanted = true }) => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { href: 'https://www.instagram.com/p/a/', reload });
+    vi.stubGlobal('chrome', { runtime: { id: alive ? 'x' : undefined }, storage: { local: { get: async () => ({}), set: async () => {} } } });
+    const onPageMove = createVenueEntryBoot({ wanted: () => wanted, settingKey: 'k', askEngine: vi.fn() });
+    expect(reload).not.toHaveBeenCalled();
+    onPageMove();
+    return reload;
+  };
+
+  it('一度だけ読み込み直す', () => {
+    expect(move({ alive: false })).toHaveBeenCalledTimes(1);
+  });
+
+  it('拡張が動いていれば読み込み直さない', () => {
+    expect(move({ alive: true })).not.toHaveBeenCalled();
+  });
+
+  it('会場を出さないページでは読み込み直さない', () => {
+    expect(move({ alive: false, wanted: false })).not.toHaveBeenCalled();
+  });
+
+  it('文字を打っている途中なら読み込み直さない', () => {
+    const box = document.createElement('textarea');
+    box.value = '打ちかけ';
+    document.body.append(box);
+    box.focus();
+    expect(move({ alive: false })).not.toHaveBeenCalled();
+    box.remove();
+  });
+});

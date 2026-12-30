@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "922698aa05b4f205dcb1525c4d2307cd99c9986c",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:50:23.344Z",
+  "fixedBy": "grok",
+  "what": "fix(popup): コメント入力欄の内側に出る縦スクロールバーをなくす",
+  "why": "空の入力欄に縦バーが出ていた",
+  "focus": "回帰と検査の有効性",
+  "files": [
+    "src/lib/commentComposeLayout.js",
+    "src/lib/commentInputInnerScrollbar.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "low",
+          "file": "src/lib/commentInputInnerScrollbar.test.js",
+          "note": "min-height をコメントアウトすると正規表現がコメント内に一致して通る",
+          "handled": "直した: 検査で CSS コメントを取り除いてから照合し、コメントアウトすると赤になることを確かめた"
+        }
+      ]
+    },
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "unavailable",
+      "reason": "Gemini の枠切れ（約2時間後に戻る）。Claude も5時間枠切れ"
+    }
+  ]
+}

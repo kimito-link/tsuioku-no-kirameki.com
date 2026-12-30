@@ -1,0 +1,25 @@
+{
+  "reviewedSha": "8ae9b575a1276cabc5b0ed7ce94f7b3f294df152",
+  "base": "b34005358c3f820ccad53dffb69e624e6cd73446",
+  "at": "2026-12-30T13:59:31Z",
+  "fixedBy": "claude",
+  "what": "タイムシフトの詳細を閉じた状態で始め、開いても席と重ねない",
+  "why": "白い枠が会場の右側の席を隠していたため",
+  "files": [
+    "src/extension/nico-timeshift-surface.js",
+    "src/extension/nico-timeshift-surface.test.js",
+    "src/extension/venueBar.js",
+    "src/lib/niconico/nicoTimeshift.js",
+    "src/lib/niconico/nicoTimeshift.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

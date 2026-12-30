@@ -8,6 +8,8 @@ import { hydrateVideoWatchCardBehavior } from './videoWatchCardStorage.js';
 
 /** 箱への書き込みがカードより遅れたとき、読み直すまでの間(ミリ秒) */
 export const VIDEO_BOARD_ARCHIVE_REREAD_MS = 4000;
+/** 読んだ後に箱が増えていないか、件数だけを数えるまでの間(ミリ秒)。行が多い動画は読み直しが重いので、行数に合わせて延ばす */
+export const VIDEO_BOARD_ARCHIVE_RECOUNT_MS = 10_000;
 /** 箱の返事をここまで待つ(ミリ秒)。過ぎたらカードの分(先頭 80 人)を先に出し、残りは次の読み取りで足す */
 export const VIDEO_BOARD_ARCHIVE_WAIT_MS = 500;
 
@@ -98,6 +100,7 @@ export function createArchiveReadPacer(deps) {
 /**
  * @param {{
  *   readArchive: (key: string) => Promise<any[] | null>,
+ *   countArchive?: (key: string) => Promise<number>,
  *   now?: () => number,
  * }} deps
  * @returns {(wrap: any, toBoard: (card: any) => any) => Promise<any>}
@@ -105,11 +108,20 @@ export function createArchiveReadPacer(deps) {
  */
 export function createVideoBoardArchiveHydrator(deps) {
   const now = typeof deps?.now === 'function' ? deps.now : () => Date.now();
-  /** @type {{ memo: string, at: number, behavior: any, rows: number, retried: boolean } | null} */
+  /** @type {{ memo: string, at: number, behavior: any, rows: number, retried: boolean, saved: number, countAt: number, grown: boolean } | null} */
   let last = null;
   const keeper = createVideoRosterKeeper();
   /** @type {{ key: string, done: Promise<void> } | null} 読みかけの箱。同じ動画では重ねて読まない */
   let reading = null;
+  /** カードが変わらないまま保存だけ進むことがある。件数が増えていたら、次に聞かれたときに読み直す */
+  const checkGrowth = (/** @type {string} */ key, /** @type {number} */ t) => {
+    const seen = last;
+    if (!deps.countArchive || !seen || seen.grown || t < seen.countAt) return;
+    seen.countAt = t + Math.max(VIDEO_BOARD_ARCHIVE_RECOUNT_MS, Math.min(seen.saved, VIDEO_ROSTER_PACE_MAX_MS));
+    void deps.countArchive(key).then((n) => {
+      if (n > seen.saved) { seen.saved = n; seen.grown = true; }
+    }, () => {});
+  };
   return async (wrap, toBoard) => {
     const card = wrap && typeof wrap === 'object' ? wrap.card : null;
     const base = toBoard(card);
@@ -121,10 +133,11 @@ export function createVideoBoardArchiveHydrator(deps) {
     const memo = `${key}|${want}|${baseRows}|${card.recordRevision || 0}|${card.rosterFaceCount || 0}`;
     const t = now();
     // 同じ中身なら読み直さない。箱の方が少なかったとき(書き込みがカードより遅れた)だけ、4 秒あけて 1 回だけ読み直す
-    const fresh = last && last.memo === memo && (last.rows >= want || last.retried || t - last.at < VIDEO_BOARD_ARCHIVE_REREAD_MS);
+    const fresh = last && last.memo === memo && !last.grown && (last.rows >= want || last.retried || t - last.at < VIDEO_BOARD_ARCHIVE_REREAD_MS);
     if (!fresh) {
       if (!reading || reading.key !== key) {
         const retried = !!last && last.memo === memo;
+        const counted = retried && last ? last.saved : 0;
         const read = async () => {
           let rows = null;
           try { rows = await deps.readArchive(key); } catch { rows = null; }
@@ -136,7 +149,8 @@ export function createVideoBoardArchiveHydrator(deps) {
           // v0.1.2375: 読めなかった・少なかったときは、同じ動画で前に戻せた一番多い結果を使い続ける
           const kept = keeper.take(key, n > 0 ? hydrated : null);
           const keptRows = kept ? kept.rows : 0;
-          last = { memo, at: t, behavior: kept && keptRows > baseRows ? kept.behavior : null, rows: Math.max(n, keptRows), retried };
+          last = { memo, at: t, behavior: kept && keptRows > baseRows ? kept.behavior : null, rows: Math.max(n, keptRows), retried,
+            saved: Math.max(counted, Array.isArray(rows) ? rows.length : 0), countAt: t + VIDEO_BOARD_ARCHIVE_RECOUNT_MS, grown: false };
         };
         /** @type {{ key: string, done: Promise<void> }} */
         const mine = { key, done: Promise.resolve() };
@@ -151,6 +165,7 @@ export function createVideoBoardArchiveHydrator(deps) {
         return kept && kept.rows > baseRows ? toBoard({ ...card, behavior: { ...card.behavior, ...kept.behavior } }) || base : base;
       }
     }
+    if (fresh) checkGrowth(key, t);
     if (!last || !last.behavior || last.rows <= baseRows) return base;
     return toBoard({ ...card, behavior: { ...card.behavior, ...last.behavior } }) || base;
   };
@@ -172,4 +187,16 @@ export function readVideoArchiveViaRuntime(chromeApi) {
       });
     } catch { resolve(null); }
   });
+}
+
+/**
+ * 記録の箱の件数だけを聞く(行は受け取らない)。聞けなければ 0。
+ * @param {any} chromeApi
+ * @returns {(key: string) => Promise<number>}
+ */
+export function countVideoArchiveViaRuntime(chromeApi) {
+  return async (key) => {
+    const res = await chromeApi.runtime.sendMessage({ type: 'YT_COUNT_VIDEO_COMMENT_ARCHIVE', key });
+    return Number(res?.count) || 0;
+  };
 }

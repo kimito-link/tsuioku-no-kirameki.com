@@ -12,7 +12,7 @@
  */
 
 import { loadingAttrHtml } from '../loadingMark.js';
-import { VIDEO_FEED_COMMENTS_OFF, videoFeedPhase, videoHasNoComments, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
+import { VIDEO_FEED_COMMENTS_OFF, videoFeedPhase, videoHasNoComments, videoRepliesMissingText, VIDEO_FEED_RETRYING_TEXT, videoFeedWallErrorText, VIDEO_NO_COMMENTS_TEXT } from './videoCommentFeedBar.js';
 import { FOLLOWER_NOUN, roundedPeopleText } from '../platform/followerCountSample.js';
 import { likesLabelFor, youtubeHypeRankChip } from './videoOfficialMetrics.js';
 import { videoCardRecordedCount } from './videoSurfaceRoster.js';
@@ -172,7 +172,7 @@ export function videoRecordedHowTo(card, recorded) {
     if (phase === 'full') return '読み込み上限まで到達';
     if (phase === 'done') {
       const unread = Math.max(0, Math.floor(Number(c.unreadReplies) || 0));
-      if (unread > 0) return '未読の返信を開くと増える';
+      if (unread > 0) return videoRepliesMissingText(unread);
       const { got, missing } = feedShortfall(c, recorded);
       // Instagram の件数は Facebook の分を含む。ページも「Facebookからのコメントが8件あります」と数だけを出す
       const fb = count(c.facts?.fbComments) ?? 0;
@@ -243,7 +243,7 @@ export function videoLoadState(card) {
   if (phase === 'failed') return { state: 'stopped', label: '止まりました' };
   // 上限で止まったときは done も一緒に付くサービスがある。続きが残っているので「完了」と言わない
   if (phase === 'full') return { state: 'partial', label: '上限まで読み込みました' };
-  if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'partial', label: `返信があと ${fmt(c.unreadReplies)} 件` };
+  if (phase === 'done' && Number(c.unreadReplies) > 0) return { state: 'partial', label: '読み終わりました' };
   if (phase === 'done') {
     const { got, missing } = feedShortfall(c);
     if (!missing) return { state: 'done', label: '✓ 読み込み完了' };
@@ -301,8 +301,14 @@ function howToRepeatsLoadState(card, howTo) {
   return state === 'done' && (howTo === '最後まで読み込み済み' || howTo === '読み込み上限まで到達');
 }
 
-/** @param {{ recorded: number | null, officialComments: number | null }} m */
-function recordedProgress(m) {
+/**
+ * 読み込みの棒。読み終わったら出さない(公式の件数に届かないまま残ると、まだ読んでいるように見える・2026-12-30 りんく)
+ * @param {any} card
+ * @param {{ recorded: number | null, officialComments: number | null }} m
+ */
+function recordedProgress(card, m) {
+  const { state } = videoLoadState(card);
+  if (state === 'done' || state === 'partial') return '';
   if (m.officialComments == null || m.officialComments <= 0 || m.recorded == null) return '';
   const pct = Math.max(0, Math.min(100, (m.recorded / m.officialComments) * 100));
   return (
@@ -354,7 +360,7 @@ export function videoTopStatsHtml(card) {
     replySplit +
     chatNote +
     official +
-    recordedProgress(m) +
+    recordedProgress(card, m) +
     `</div>` +
     `<div class="nl-live-stat-card nl-live-stat-card--concurrent" title="${esc(second.title)}">` +
     `<img class="nl-live-stat-icon" src="images/yukkuri-charactore-english/konta/kitsune-yukkuri-smile-mouth-open.png" alt="" decoding="async" />` +

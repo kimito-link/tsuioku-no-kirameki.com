@@ -1,0 +1,20 @@
+{
+  "reviewedSha": "6d2a23288ff4dc613925c0a85297a254384710ff",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T10:10:14.238Z",
+  "fixedBy": "grok",
+  "what": "Instagram の投稿番号が無い住所で、会場から前の投稿へ送らないようにした",
+  "why": "会場の送信が、前に開いていた投稿の鍵で別のタブへ送られるのを防ぐ",
+  "focus": "他のサービスの会場からの送信を変えていないか",
+  "files": [
+    "extension-youtube/src/venue-inline-entry.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "unavailable",
+      "reason": "3回目のレビュー後に追加した呼び出し側の変更。修正差分を次のレビュー用に渡す"
+    }
+  ],
+  "note": "extension-youtube/src/venue-inline-entry.js の今回の変更は未レビュー。"
+}

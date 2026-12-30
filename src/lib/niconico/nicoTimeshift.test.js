@@ -62,7 +62,10 @@ describe('本文・参照・色・応援・未計測', () => {
     const m = model([row(1, 'うれしい', 'a:anonymous1'), row(2, '楽しい', 'a:anonymous2'), row(3)]);
     const anon = m.people.filter((p) => p.id.startsWith('a:'));
     expect(anon).toHaveLength(2);
-    expect(anon[0].name).toMatch(/^匿名\d+/);
+    // 保存に本当の名前(りんく)があれば匿名 ID でもその名前を出す。名前が置き字「匿名」だけなら安定番号の「匿名NNN」。
+    expect(anon[0].name).toBe('りんく');
+    const placeholder = model([{ ...row(1, 'うれしい', 'a:anonymous1'), nickname: '匿名' }]);
+    expect(placeholder.people[0].name).toMatch(/^匿名\d+/);
     expect(anon[0].avatarUrl).not.toBe(anon[1].avatarUrl);
     expect(m.people.find((p) => p.id === '123456').url).toBe('https://www.nicovideo.jp/user/123456');
   });
@@ -126,4 +129,17 @@ it('snapshotでも未取得コメントを0にしない。終了時だけ公式�
   expect(nicoTimeshiftSnapshotFields(p, url, { commentCount: 0 }).officialCommentCount).toBeNull();
   expect(nicoTimeshiftSnapshotFields(p, url, { commentCount: 0, updatedAt: 123 }).officialCommentCount).toBe(0);
   expect(nicoTimeshiftSnapshotFields({ program: { status: 'ON_AIR' } }, url, { commentCount: 0, updatedAt: 123 })).toEqual({});
+});
+
+describe('タイムシフト詳細の名前: 保存の名前を使い、見える文字の無い名前は名前なしとする', () => {
+  it('ハングルの穴埋め(U+3164)だけの名前は「名前は未取得」にし、ID は保存のまま出す', () => {
+    const m = model([{ ...row(1), userId: '10232903', nickname: '\u3164'.repeat(16) }]);
+    expect(m.people[0].name).toBe('名前は未取得');
+    expect(m.people[0].id).toBe('10232903');
+  });
+  it('保存が匿名(名前「名無し」・ID 空)のギフト送り主は、保存どおり「名無し」のまま', () => {
+    const m = model([row(1)], { gifts: [{ userId: '', nickname: '名無し', itemName: '牛丼(並盛)', point: 10 }] });
+    expect(m.support[0].person.name).toBe('名無し');
+    expect(m.support[0].person.id).toBe('');
+  });
 });

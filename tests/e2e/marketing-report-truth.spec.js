@@ -470,7 +470,7 @@ test('共有用に伏せる: 埋め込み JSON にフォロー情報の控えの
   follow[OTHER] = { followerCount: 7, fetchedAt: now };
   const following = Object.fromEntries(COUNTS.map((_, i) => [`9100${i + 1}`, { userIds: [FOLLOWEE], totalCount: 1, fetchedAt: now, status: 'ok', truncated: false, pageCount: 1 }]));
   await helper.evaluate((bag) => chrome.storage.local.set(bag), {
-    [KEY_COMMENTER_FOLLOW_CACHE]: follow, [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: following, [KEY_MARKETING_EXPORT_MASK_LABELS]: true,
+    [KEY_COMMENTER_FOLLOW_CACHE]: follow, [KEY_COMMENTER_FOLLOWING_LIST_CACHE]: following, [KEY_COMMENTER_FOLLOWING_LIST_CONSENT]: '1', [KEY_MARKETING_EXPORT_MASK_LABELS]: true,
   });
   const report = await exportReport(context, base, target, testInfo);
   const data = JSON.parse(await report.locator('#nl-marketing-export-v1').textContent() || '{}');

@@ -1,0 +1,54 @@
+{
+  "reviewedSha": "1e8990dd387a334b34f1a770b904afaf9de3e1be",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T09:45:25+00:00",
+  "fixedBy": "grok",
+  "what": "横の欄の共通スクロール管理を直し、表示領域が縮んでも最下部を保つようにした",
+  "why": "TOPへボタンの表示で表示領域が48px縮み最下部から外れた。また読み手の操作なしのブラウザの位置合わせを、読み手の操作と誤判定していた",
+  "focus": "最下部を見ている人が最下部にとどまるか。自分で上へスクロールした人を勝手に最下部へ引き戻さないか。遅いPCでの動作。単体テストが不具合を検出できるか",
+  "files": [
+    "src/extension/popup/nlMainScrollGuard.js",
+    "src/extension/popup/nlMainViewportScroll.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 1h15m)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "直した AI (grok) と同じ系統なので頼まない"
+    },
+    {
+      "name": "gemini",
+      "model": "gemini-3.8-flash",
+      "seconds": 60,
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "重大",
+          "file": "src/extension/popup/nlMainScrollGuard.js",
+          "line": 76,
+          "reason": "`outsideInput` や `markGesture` で `state.readerInput = true` に設定された後、最下部で `scroll` イベントが発生しない操作（ヘッダー等の枠外でのキー操作やホイール操作、要素のクリックなど）を行うと、`state.readerInput` を `false` に戻す処理が存在しないため永続的に `true` のままとなります。その結果、以後は 50行目の `!state.readerInput` が常に偽となり、ブラウザのスクロール位置合わせ（scroll anchoring）による巻き戻りを `automaticLayoutShiftUp` で検知できず、読み手のスクロールと誤認されて最下部貼り付き（`pinnedToBottom`）が解除されてしまいます。",
+          "handled": "直した: スクロールしなかった操作の記録は、最後の操作から1秒で切れるようにした。つまみをつかんでいる間と、続けて上へ動かしている間は読み手の操作として残す。単体テストを4件追加した。"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/popup/nlMainScrollGuard.js",
+          "line": 156,
+          "reason": "`sizeWatcher`（ResizeObserver）のコールバック内で先に `state.lastSeenScrollHeight = main.scrollHeight` を更新してしまうため、直後にブラウザの `scroll` イベントが発火した際に 89行目（`layoutShift`）や 53行目（`automaticLayoutShiftUp` の `main.scrollHeight !== state.lastSeenScrollHeight`）で高さ変化が検知できなくなり、レイアウトシフト発生時に最下部を維持できなくなる場合があります。",
+          "handled": "見送り: ResizeObserver は記録を更新する前に自動の位置合わせかを判定し、最下部を見ていて読み手の操作中でなければ、その場で最下部へ戻す。読み手の操作中（700ms以内）と最下部を見ていないときは、もともと自動の位置合わせとして扱わない。"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/popup/nlMainViewportScroll.test.js",
+          "line": 101,
+          "reason": "—",
+          "handled": "見送り: レビューの回答が途中で切れて理由がなく、101行目以降の試験は読み手が上へ動かしたときに戻さないことを確認している。"
+        }
+      ]
+    }
+  ]
+}

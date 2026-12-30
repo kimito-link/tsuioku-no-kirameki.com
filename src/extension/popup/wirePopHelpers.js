@@ -101,6 +101,25 @@ export const POP_HELPERS_CSS = `
   body:has(.nl-compose-sheet[open]) .nl-pop-top {
     display: none;
   }
+  /* 右下のボタン用に下の帯を空け、どの位置まで動かしても内容に重ならないようにする */
+  body:has(> :where(#micQuickOpenBtn, #composeQuickOpenBtn, .nl-pop-top):not([hidden])) > .nl-main {
+    margin-bottom: calc(var(--lv-dock-h, 0px) + 72px);
+  }
+  /* 会場と分担して書くボタンを隠している間は、TOPへの表示に合わせて帯を空ける */
+  html.nl-venue-split.nl-venue-split-compose:not([data-nl-video-watch="1"]) body:has(#commentInput:placeholder-shown) > .nl-main {
+    margin-bottom: 0;
+  }
+  html.nl-venue-split.nl-venue-split-compose:not([data-nl-video-watch="1"]) body:has(#commentInput:placeholder-shown):has(> .nl-pop-top:not([hidden])) > .nl-main {
+    margin-bottom: calc(var(--lv-dock-h, 0px) + 64px);
+  }
+  /* TOPへは今までどおり鉛筆の上。出ている間はその高さまで内容を避ける */
+  body:has(> .nl-pop-top:not([hidden])):has(> .nl-compose-fab) > .nl-main {
+    margin-bottom: calc(var(--lv-dock-h, 0px) + 120px);
+  }
+  /* 録画と、書く欄のない動画では書くボタンを隠す */
+  html:is([data-nl-timeshift], [data-nl-video-watch="1"]:not([data-nl-video-compose])) body:not(:has(> .nl-pop-top:not([hidden]))) > .nl-main {
+    margin-bottom: 0;
+  }
   /* 大きさ: スクロールする .nl-main ではなく中身(.nl-popup-primary)に zoom を掛ける。
      スクロールする箱そのものは等倍のままなので、どの大きさでもホイールとキーが効く。 */
   #nlPopupPrimary {

@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (447)
+- 📁 **.cross-review/** (489)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -503,16 +503,58 @@
   - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
   - `20261230-02a1588c.json`
+  - `20261230-109d2041.json`
   - `20261230-1279fda.json`
+  - `20261230-14559a29.json`
   - `20261230-147b951c.json`
+  - `20261230-1e8990dd.json`
+  - `20261230-2170-e2e.json`
+  - `20261230-2170-venue.json`
+  - `20261230-2b302dae4-muse.json`
+  - `20261230-31456f46.json`
   - `20261230-32357c21.json`
   - `20261230-33b72127.json`
+  - `20261230-380080331.json`
   - `20261230-3aa786d.json`
+  - `20261230-3df10b27e.json`
   - `20261230-42da1b5b.json`
+  - `20261230-4453b9a5.json`
+  - `20261230-45c0126c.json`
+  - `20261230-462ffd10.json`
+  - `20261230-49d451ce.json`
+  - `20261230-4d38e500.json`
   - `20261230-58f8d1ea.json`
+  - `20261230-5fcf50e2.json`
+  - `20261230-619634bc.json`
+  - `20261230-6b1bc749.json`
+  - `20261230-6d2a2328.json`
+  - `20261230-70a01017.json`
+  - `20261230-7aedc1c8.json`
+  - `20261230-832605869-muse.json`
+  - `20261230-839afd7a.json`
+  - `20261230-84ff1d535-muse.json`
+  - `20261230-89815a480.json`
+  - `20261230-8e9da4eb.json`
+  - `20261230-922698aa.json`
+  - `20261230-9d41bf51.json`
+  - `20261230-9f99d7d4.json`
+  - `20261230-ac94d8f6.json`
+  - `20261230-add8a635.json`
+  - `20261230-b07dc6f09.json`
   - `20261230-b86b250c.json`
+  - `20261230-bbd8e657.json`
+  - `20261230-bcde91bd0.json`
+  - `20261230-c42fb466.json`
   - `20261230-c83e227c.json`
   - `20261230-ce294046a.json`
+  - `20261230-d9fdda60.json`
+  - `20261230-dace7019.json`
+  - `20261230-dc2c0539.json`
+  - `20261230-e2b16f5e.json`
+  - `20261230-eb5a231d.json`
+  - `20261230-fdce57474-muse.json`
+  - `20261230-fe3fdf79.json`
+  - `20261230-ffaf98d53-muse.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1562,7 +1604,7 @@
     - `verify-extension.mjs` — global Buffer, URL, chrome, console
     - `verify-host.mjs` — global process, Buffer, setTimeout, clearTimeout, URL, console
     - `verify-setup.ps1`
-- 📁 **scripts/** (240)
+- 📁 **scripts/** (243)
   - 📁 **audit/** (4)
     - `dead-selector-baseline.json`
     - `make-dead-selector-baseline.mjs` — 静的デッドセレクタ監査(static-dead-selectors.mjs)の基準値(dead-selector-baseline.json)を作る/更新する。
@@ -1683,6 +1725,7 @@
   - `council-synth.test.js`
   - `council-trial.mjs` — 会議メンバー候補を「本番と同じ条件」で一斉に試す使い捨て計器。
   - `css-contrast-baseline.json`
+  - `cws-privacy-justifications.test.js`
   - `cws-publish.mjs` — Chrome Web Store Publish API で ZIP をアップロード(+任意で公開申請)する。
   - `cws-texts.test.js`
   - `delete-dead-lib.mjs` — scripts/delete-dead-lib.mjs — 死蔵lib実装ファイルとそのテストを削除
@@ -1757,6 +1800,7 @@
   - `open-speed-verdict.mjs` — open-speed-check.mjs の生の数字から ○ × — を決める(ブラウザを使わない部分)。
   - `open-speed-verdict.test.js`
   - `pick-live-for-check.mjs` — 検証に使う実配信を【自動で1つ選ぶ】。
+  - `privacy-share-hosts.test.js`
   - `probe-browser-voice-audio.mjs` — 新規Playwrightプロファイルで非ゼロWAVの実再生とPC音声の開始/終了を確認する。
   - `quiet-desktop.ps1`
   - `quiet-run.mjs` — 人が使っている Windows で、窓が出る物を動かしても文字入力とマウスを奪わないようにする1か所。
@@ -1784,6 +1828,7 @@
   - `stage-youtube-submission.mjs` — YouTube Live 版 Chrome ウェブストア提出用 ZIP ステージングスクリプト
   - `status-live.mjs` — 状態速報(status.html の「AI共有」全文)を、コピー&貼り付けせずにターミナルへ取得する CLI。
   - `store-shots.mjs` — Chrome ウェブストアの画像5枚(1280×800)を、見本のデータで撮る。外へはつながない(視聴者の名前・顔・コメントは出ない)。
+  - `store-shots.test.js`
   - `surfaceSymptomBisect.test.js`
   - `sync-lp-twitter-icon.mjs` — LP 右端コラボ用: src/images/icon/twitter-icon.png → extension/images/lp/twitter-icon.png
   - `update-ext.mjs` — 既存origin/masterを隔離ビルドし、配布先へ入れ替える任意起動のホスト側更新。
@@ -1832,7 +1877,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4085)
+- 📁 **src/** (4103)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1869,15 +1914,16 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (361)
-    - 📁 **popup/** (50)
+  - 📁 **extension/** (374)
+    - 📁 **popup/** (54)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
         - `devMonitorExport.test.js`
         - `devMonitorExportDoubleClick.test.js`
         - `frameTheme.js` — frameTheme — popup の「配色プリセット/枠テーマ」一式。
         - `frameTheme.test.js`
-      - 📁 **report/** (7)
+      - 📁 **report/** (8)
+        - `followListConsentCache.test.js`
         - `followingListStop.test.js`
         - `htmlReportAllCommentsCsv.test.js`
         - `htmlReportChProgram.test.js`
@@ -1894,6 +1940,8 @@
       - `nicoEstimatedSpendChip.js` — ニコ生横欄（.nl-official-nico-stats__row）へ「推定（視聴者の購入額）」チップを同期する。
       - `nicoEstimatedSpendChip.test.js`
       - `nlMainScrollGuard.js` — ⚠️ 役割コメント無し
+      - `nlMainViewportScroll.test.js`
+      - `popFloatingButtonsSpace.test.js`
       - `renderAcquisitionDashboard.js` — renderAcquisitionDashboard — 開発者モニタの「データ取得率」ダッシュボードを描く。
       - `renderAcquisitionDashboard.test.js`
       - `videoBoardScrollAnchor.js` — 動画ボード(#nlsb-viewer-behavior-board)や「▼ 続きを見る」の追記で
@@ -1913,6 +1961,7 @@
       - `wirePopKeyboardScroll.js` — 横の欄(POP)をキーボードで上下できるようにする。
       - `wirePopKeyboardScroll.test.js`
       - `wireShareCard.js` — 横の欄の「シェア」ボタンと、その窓。画面に出ている題・数字・応援者をカード画像にして、見てから配れるようにする。
+      - `wireShareCardReopen.test.js`
       - `wireVenueSplit.js` — 会場と POP を両方出している間、会場に出ているもの(順位・席・発言欄)を POP ではしまう。
       - `wireVoiceChorusToggle.js` — ポップアップの「合唱」の配線(2026-11-12)。
       - `wireVoiceGpuTip.js` — ポップアップの読み上げ欄に出す「VOICEVOX を GPU にすると速くなる」案内の配線(2026-11-03 りんく「POP とか会場モードに記載すべき」)。
@@ -1977,10 +2026,12 @@
     - `igPostFeed.test.js`
     - `influence-cache-sw-entry.js` — 影響力の人数の控え(nls_influence_v1)の書き手を裏方1人にする(lib/influenceCacheOwner.js)。
     - `influenceCacheClient.js` — 影響力の人数を、この PC の控えへ書く(書くのは裏方だけ・lib/influenceCacheOwner.js)。コメント本文は受け取らない。
+    - `influenceCacheClient.mxMovie.test.js`
     - `influenceCacheClient.test.js`
     - `influenceFaceAuditHook.js` — 画面の顔のうち「人数の控えがあるのに札が出ていない顔」「人数を取りに行けていない顔」を、場所ごとに数える計器の入口。
     - `influenceMarks.js` — 【層】L2 配線(chrome.storage を読む)
     - `influenceMarks.test.js`
+    - `influenceMuse2428.test.js`
     - `influenceVisible.test.js`
     - `ingestHeartbeatAgo.wiring.test.js`
     - `inlineHostMoveProbe.wiring.test.js`
@@ -2061,6 +2112,7 @@
     - `phoneNativeVoice.test.js`
     - `phoneOfflineMessage.test.js`
     - `phonePost.wiring.test.js`
+    - `phonePostDuplicateRows.test.js`
     - `phonePostRelay.js` — 【層】L2 拡張の配線(chrome.* と fetch。判定は src/lib/phonePost.js)
     - `phonePostRelay.test.js`
     - `phonePostRelayNoDouble.test.js`
@@ -2082,11 +2134,14 @@
     - `popupAvatarRetry.wiring.test.js`
     - `popupBackfillCompleteState.wiring.test.js`
     - `popupEscIme.wiring.test.js`
+    - `popupOpenKeepsStandaloneWindows.test.js`
     - `popupUserLaneAvatarObservedFlow.test.js`
     - `profile-cache-sw-entry.js` — 名前・顔の控えとフォロワー数の控えの書き手を裏方1人にする(lib/profileCacheOwner.js)。
     - `recordedCountTruth.wiring.test.js`
     - `recording-consent-sw-entry.js` — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
     - `recordingConsentGate.js` — global NL_YT_MERGED
+    - `recordingConsentGateReadFail.test.js`
+    - `recordingConsentGateUnknown.test.js`
     - `recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
     - `repaintLoopGuard.wiring.test.js`
     - `reputationQueryIme.wiring.test.js`
@@ -2159,6 +2214,7 @@
     - `venueMoveDrag.test.js`
     - `venueOfficialBoard.js` — 会場の「応援者トップ」の右に、そのサービス公式の応援ランキング(上位3人)を出す(DOM の配線)。
     - `venueOfficialBoard.test.js`
+    - `venuePersonPanelReadable.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
     - `venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
     - `venuePickupLayer.test.js`
@@ -2166,6 +2222,7 @@
     - `venuePickupWindow.js` — PICK UP だけの別ウィンドウ(pickup.html)の、会場側の口。全サービス共通。
     - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
     - `venueReplyAuthorInfluence.test.js`
+    - `venueReplyAuthorInfluence.wire.test.js`
     - `venueSeatDisplayOrder.wiring.test.js`
     - `venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -2178,6 +2235,7 @@
     - `venueSpeechPanelUserKey.wiring.test.js`
     - `venueTopBarMode.js` — 会場の上の帯「応援／影響力」の切り替え(2026-12-25 りんく決定: 帯の高さは変えず中身だけ入れ替える)。
     - `venueTopBarMode.test.js`
+    - `venueTopbarReadable.test.js`
     - `venueUserScale.js` — 会場の「大きさ」をボタンと Ctrl+ホイールで変え、選んだ段をこの PC に残す。
     - `venueVideoGrid.allComments2302.test.js`
     - `venueVideoGrid.influenceVisible.test.js`
@@ -2416,7 +2474,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3513)
+  - 📁 **lib/** (3518)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2728,7 +2786,7 @@
       - `twVodCommentSeed.js` — 【層】L1 小さな状態(fetch は渡された関数だけ・DOM / storage / タイマー / Observer は持たない)
       - `twVodCommentSeed2365.test.js`
       - `twVodMore2369.test.js`
-    - 📁 **videoWatch/** (109)
+    - 📁 **videoWatch/** (110)
       - 📁 **fixtures/** (2)
         - `twitcasting-movie-843232645-comment-items.slim.html`
         - `twitch-vod-2940252213-replay-chat.slim.html`
@@ -2833,6 +2891,7 @@
       - `vodCommentsFromDom.test.js`
       - `vodHandle.extra.test.js`
       - `vodHandle.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `vodInfluenceNumericLogin.test.js`
       - `vodVenueCommentFeed.js` — 【層】L1 小さな橋(DOM の属性とイベントだけ・通信/タイマー/Observer/storage は持たない)
       - `vodWatchUrl.extra.test.js`
       - `vodWatchUrl.js` — 【層】L0 判定層(純粋関数・I/O禁止)
@@ -3511,6 +3570,7 @@
     - `commentHarvest.test.js`
     - `commentIngestLog.js` — コメント取り込みの監査ログ（しおりのようにストレージへイベントが積まれる）。
     - `commentIngestLog.test.js`
+    - `commentInputInnerScrollbar.test.js`
     - `commentIntentTally.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `commentIntentTally.test.js`
     - `commentKindnessDisplayModel.js` — やさしさナッジ（コメント送信前の言い換え促し）の「表示モデル」を導出する純関数。
@@ -4053,6 +4113,7 @@
     - `influenceMomentAnalytics.test.js`
     - `influenceMomentSection.extra.test.js`
     - `influenceMomentSection.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `influenceNumericLoginKeys.test.js`
     - `influenceRanking.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `influenceRanking.test.js`
     - `influentialViewer.extra.test.js`
@@ -5370,6 +5431,7 @@
     - `supporterChikuranScore.test.js`
     - `supporterLicense.js` — 【層】L0 判定層(純粋関数 + WebCrypto の署名確認だけ)
     - `supporterLicense.test.js`
+    - `supporterLicenseBadSignature.test.js`
     - `supporterPauseWording.test.js`
     - `supporterPowerScoring.js` — 応援者パワー診断スコアリング（OSINT Phase 2-A・v0.1.609）。
     - `supporterPowerScoring.test.js`
@@ -5882,6 +5944,7 @@
     - `voiceStyleLevelTable.js` — VOICEVOX の声(styleId)ごとの素の大きさの表(v0.1.1788)。
     - `voiceStyleLevelTable.test.js`
     - `voiceSustainedBoost.integration.test.js`
+    - `voiceSwitch2377.test.js`
     - `voiceSynthFailure.js` — 読み上げの合成失敗を分類する純関数(v0.1.1213)。
     - `voiceSynthFailure.test.js`
     - `voiceSynthFailure.wiring.test.js`
@@ -6010,7 +6073,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (288)
+- 📁 **tests/** (291)
   - 📁 **contract/** (12)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6024,7 +6087,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (266)
+  - 📁 **e2e/** (269)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6167,6 +6230,7 @@
     - `phone-demo-pwa.spec.js`
     - `phone-wide-layout.spec.js`
     - `placement-narrow-hint.spec.js`
+    - `pop-floating-buttons-space.spec.js`
     - `pop-lane-pulse-pushed-rows.spec.js`
     - `pop-lane-pulse-truth.spec.js`
     - `pop-top-button.spec.js`
@@ -6254,6 +6318,7 @@
     - `venue-own-comment-nico.spec.js`
     - `venue-own-comment.spec.js`
     - `venue-person-page.spec.js`
+    - `venue-person-panel-readable.spec.js`
     - `venue-pickup-clear-of-seats.spec.js`
     - `venue-pickup-drag.spec.js`
     - `venue-pickup-hint.spec.js`
@@ -6269,6 +6334,7 @@
     - `venue-second-monitor.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-toggle-not-covered.spec.js`
+    - `venue-topbar-readable.spec.js`
     - `venue-video-late-faces.spec.js`
     - `venue-video-top-supporters.spec.js`
     - `venue-voice-person.spec.js`
