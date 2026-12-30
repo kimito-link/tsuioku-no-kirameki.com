@@ -56,4 +56,21 @@ describe('ニコ生の会場の表示をコメントとして読まない', () =
     expect(parseCommentElement(document.getElementById('wrapper'))).toBeNull();
     expect(extractCommentsFromNode(document.getElementById('wrapper')).map((r) => [r.commentNo, r.text])).toEqual([['78', '公式のコメント']]);
   });
+
+  it('公式のコメントを読むたびに文書全体から会場を探さない', () => {
+    document.body.innerHTML = venue + '<ul>' + [1, 2, 3, 4, 5].map((n) => `<li>${n} こんばんは</li>`).join('') + '</ul>';
+    const items = [...document.querySelectorAll('body > ul > li')];
+    const original = document.querySelectorAll;
+    let scans = 0;
+    document.querySelectorAll = function (selector) {
+      if (String(selector).includes('nlsb-venue-root')) scans += 1;
+      return original.call(this, selector);
+    };
+    try {
+      expect(items.map((li) => parseCommentElement(li)?.commentNo)).toEqual(['1', '2', '3', '4', '5']);
+      expect(scans).toBe(0);
+    } finally {
+      document.querySelectorAll = original;
+    }
+  });
 });

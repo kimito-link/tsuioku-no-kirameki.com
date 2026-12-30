@@ -807,19 +807,9 @@ function isInsideOwnVenue(el) {
   return Boolean(el?.closest?.('#nlsb-venue-root'));
 }
 
+/** 対象の中だけを探す。コメントを1件読むたびに文書全体を探さない。 */
 function containsOwnVenue(el) {
-  const doc = el.ownerDocument || document;
-  const first = doc.getElementById?.('nlsb-venue-root');
-  if (first && first !== el && el.contains?.(first)) return true;
-  // 文書から外れた要素と、開き直しなどで会場が重なった場合も、含む会場を読む前に除く。
-  if (el.isConnected === false) return Boolean(el.querySelector?.('#nlsb-venue-root'));
-  if (first) {
-    const venues = doc.querySelectorAll('#nlsb-venue-root');
-    for (let i = 1; i < venues.length; i++) {
-      if (venues[i] !== el && el.contains?.(venues[i])) return true;
-    }
-  }
-  return false;
+  return Boolean(el.querySelector?.('#nlsb-venue-root'));
 }
 
 /**
