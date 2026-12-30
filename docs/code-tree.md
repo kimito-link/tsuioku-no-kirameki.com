@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1913 件
+## ⚠️ 役割コメントが無いソース 24 / 1914 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (442)
+- 📁 **.cross-review/** (447)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -502,12 +502,17 @@
   - `20261229-fca5cd2b.json`
   - `20261229-fe526509.json`
   - `20261229-ff0ad213.json`
+  - `20261230-02a1588c.json`
+  - `20261230-1279fda.json`
   - `20261230-147b951c.json`
+  - `20261230-32357c21.json`
   - `20261230-33b72127.json`
   - `20261230-3aa786d.json`
   - `20261230-42da1b5b.json`
   - `20261230-58f8d1ea.json`
   - `20261230-b86b250c.json`
+  - `20261230-c83e227c.json`
+  - `20261230-ce294046a.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1827,7 +1832,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4082)
+- 📁 **src/** (4085)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2411,7 +2416,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3511)
+  - 📁 **lib/** (3513)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3346,6 +3351,8 @@
     - `buriedInstrumentCells.js` — 速報の文章に埋もれていた判定を【セル】として掘り起こす(純関数)。
     - `buriedInstrumentCells.test.js`
     - `canonicalBroadcastId.test.js`
+    - `captionMarketingSignals.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `captionMarketingSignals.test.js`
     - `captureAuditionRichviewEventScoreDiagProbe.js` — audition.nicovideo.jp `/embedded/richview/live` 向けの診断ペイロード（PR1）。
     - `captureAuditionRichviewEventScoreDiagProbe.test.js`
     - `captureErrors.js` — 「📷 スクショ」が撮れなかったときの理由コードの決まりと、利用者に出す日本語。
@@ -5950,7 +5957,7 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (36)
+  - 📁 **server/** (37)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
@@ -5974,6 +5981,7 @@
     - `liveRankingGifts.test.js`
     - `liveRankingNewGifts.test.js`
     - `liveRankingOne.test.js`
+    - `liveRecentCommentsFailure.test.js`
     - `nicoliveGuest.js` — ニコ生の「ゲスト視聴」で必要な素の I/O だけを持つ Node 側の共有部品。
     - `nicoliveGuest.test.js`
     - `partnershipCommission.js` — サポーターの支払い・返金を partnership の紹介料台帳へ送る。
