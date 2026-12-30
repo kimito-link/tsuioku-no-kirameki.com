@@ -235,6 +235,8 @@ function venueCanPostHere() {
 function postFromVenue(text) {
   const id = videoCommentTarget();
   if (id) return postVideoComment(document, id.service, text);
+  // Instagram の一覧など投稿の番号が無い住所では、前に開いていた投稿へ送らず断る
+  if (PAGE_PLATFORM?.id === 'instagram') return postVideoComment(document, 'instagram', text);
   return chrome.runtime.sendMessage({ type: 'YT_SEND_COMMENT', videoId: mountedVid, text });
 }
 // 横の欄の「コメント送信」も、動画を開いているタブではこのページの動画のコメント欄へ書く(background の relayToChatFrame が先に聞く)

@@ -469,6 +469,8 @@ function extractDomAttrAccess(text, globalConstAttr) {
    *   (消し手を書き手に数えると、書き手不在の断線を隠してしまう)。
    */
   harvest(/\.setAttribute(?:\?\.)?\(\s*(?:['"](data-[a-z0-9-]+)['"]|([A-Za-z_$][\w$]*))/g, producers);
+  // toggleAttribute も属性を付ける書き手（例: videoPanelCompose.applyVideoComposeMark）
+  harvest(/\.toggleAttribute(?:\?\.)?\(\s*(?:['"](data-[a-z0-9-]+)['"]|([A-Za-z_$][\w$]*))/g, producers);
   // 読み手: getAttribute / hasAttribute
   harvest(/\.(?:getAttribute|hasAttribute)(?:\?\.)?\(\s*(?:['"](data-[a-z0-9-]+)['"]|([A-Za-z_$][\w$]*))/g, consumers);
   /*

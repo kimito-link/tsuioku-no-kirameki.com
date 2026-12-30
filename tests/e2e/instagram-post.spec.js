@@ -22,7 +22,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Instagram<
   const main = document.getElementById('main');
   // ログインしたときの入力欄。送ると欄が空になり、送った文が window.__sent に残る
   window.__sent = [];
-  const composer = (code) => '<form data-code="' + code + '"><textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea><div role="button" tabindex="0">投稿する</div></form>';
+  const composer = (code) => '<div><form data-code="' + code + '"><textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea><div role="button" tabindex="0">投稿する</div></form><a href="/p/' + code + '/"><time>1日前</time></a></div>';
   document.addEventListener('click', (ev) => {
     const form = ev.target.matches('form [role="button"]') && ev.target.closest('form');
     if (!form) return;

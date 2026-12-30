@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "14559a297daedf7089a2722e7259df5da7b533e0",
+  "base": "8d5a41ef8e8bff08900393cc193c8e87b7843e0a",
+  "at": "2026-12-30T10:31:44.184Z",
+  "fixedBy": "grok",
+  "what": "Instagram の送信先の根拠を、見えている日時リンクに限り、押した同じ欄が空になったら送れたとする",
+  "why": "内側の関連リンクだけで外側の別投稿を見落とさない。相対・隠れた・form 内のリンクを根拠にしない。送信後の関連リンクで二重投稿しない",
+  "focus": "ライブの会場が開くか、29ページが送れるままか、作り直した欄は厳しい判定のままか",
+  "files": [
+    "src/lib/videoWatch/videoCommentPost.js",
+    "src/lib/videoWatch/videoCommentPost.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "source": "https://muse.ai/thread/b1f1b62e-688e-4892-947e-9f02456af128",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "high",
+          "summary": "Instagram のライブでも会場からの送信を断ってしまう疑い。",
+          "file": "extension-youtube/src/venue-inline-entry.js",
+          "line": 240,
+          "handled": "見送り: ライブの会場は開かないため、送信経路は変えず試験で固定した。コードで確認した: Instagram のライブは投稿の鍵も配信の鍵も無く、currentVideoId が空のとき sync は setRootShown(false) で会場の根をすぐ隠す。ライブの会場から送る経路は開かない。横取りは戻さず、ライブの住所では会場の対象にならず、前の投稿へも YT_SEND_COMMENT しないことを試験で固定した。/reels/ で mountedVid が igpost: のときは今までどおり断る。"
+        },
+        {
+          "severity": "medium",
+          "summary": "内側のまとまりに関連リンクだけがあると、外側の別投稿の日時リンクが見えなくなる。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 246,
+          "handled": "直した: 保存済み27ページと記録済み2ページの計29ページで、入力の位置から届く日時リンクは開いている投稿のものだけで、関連・おすすめの別投稿リンクには日時が無かった。根拠を日時リンクに限り、内側の関連リンクでは止まらず外側の別投稿の日時リンクまで見て断るようにした。29ページとも、まとまりの日時リンクは開いている投稿1件だけだった。"
+        },
+        {
+          "severity": "medium",
+          "summary": "先頭に / の無い相対リンク、隠れたリンク、コメント form の中のリンクも根拠にする。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 207,
+          "handled": "直した: 先頭が / でも http(s):// でもない相対リンクは数えない。隠れたリンクと form の中のリンクも根拠から外した。保存済み27ページでは、相対リンク・隠れたリンク・form の中の投稿リンクは0件で、日時リンクは先頭が / の見えている form の外のリンクだった。記録済み2ページの自分の投稿リンクも先頭が / で日時付きだった。この2ページの隠れ・form 内は記録に無く、未確認。"
+        },
+        {
+          "severity": "medium",
+          "summary": "押したあとに関連リンクが読み込まれると、同じ欄が空でも送れたとしない。",
+          "file": "src/lib/videoWatch/videoCommentPost.js",
+          "line": 487,
+          "handled": "直した: 押した同じ欄が残り、住所の投稿が変わらず、欄が空なら送れたとする。欄が作り直されたときは、日時の無い関連リンクも含めて同じ投稿1件だけかを見る厳しい判定のままにした。"
+        }
+      ]
+    }
+  ],
+  "note": "2026-12-30 の Muse 4回目レビュー（head 14559a297）は「要修正」。前回の3件は「直った」。ログインしての実送信はしていない。"
+}
