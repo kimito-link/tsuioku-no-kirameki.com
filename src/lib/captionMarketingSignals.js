@@ -23,8 +23,17 @@ const MENTION_RE = /(?<![A-Za-z0-9_%+-]\.?)@([A-Za-z0-9._]{1,60})/g;
 /** @param {unknown} rawText */
 function captionBody(rawText) {
   return String(rawText || '').normalize('NFKC').replace(URL_RE, (url, offset, text) => {
+    // URLの構成要素そのものは除く。最後の要素（guide商品提供…）に直結した後ろの本文だけを戻す。
     for (const marker of url.matchAll(AFTER_URL_DISCLOSURE)) {
-      if (/[#?=&]/.test(url[marker.index - 1])) continue;
+      const before = url.slice(0, marker.index);
+      const start = Math.max(...['/', '?', '#', '=', '&'].map((c) => before.lastIndexOf(c))) + 1;
+      const segment = before.slice(start);
+      if (!segment) continue;
+      const tail = url.slice(marker.index);
+      // 受け取り表記の直後に次のパス要素が続くならURL内。後ろに続く #PR などは本文に残す。
+      if (/^(?:商品[のを]?ご?提供|ご提供)(?:を受け(?:ました|た|ています)|いただきました|いただいた)[/]/.test(tail)) continue;
+      // 日本語のクエリ・断片はURL内の値として扱う。ASCIIの動画IDなどの直後は本文の可能性がある。
+      if (/[?#]/.test(before) && [...segment].some((c) => c.charCodeAt(0) > 127)) continue;
       // 空白の後ろに「：」が来ることもあるので、後続は元の本文で確認する。
       const rest = text.slice(offset + marker.index + marker[0].length);
       if (/^\s*(?::|を受け|いただ)/.test(rest)) return ' ' + url.slice(marker.index);
@@ -50,7 +59,11 @@ function englishDisclosure(label) {
 // 「提供：」は「商品提供」か、行頭・空白・記号の直後だけ。「ランチ提供：11:00〜」「お料理の提供：約15分」のような案内は除く。
 const PROVISION_COLON = /(?:商品提供|(?<![^\s\p{P}])ご?提供)\s*:/u;
 // 「情報をご提供」「写真をご提供」と「商品をご提供」を区別し、受け取ったことを示す活用だけを拾う。
-const PROVISION_RECEIVED = /(?:商品[をの]?ご?提供|(?<!情報|資料|[をの])ご提供|(?<![をのご\p{Script=Han}])提供)\s*(?:いただ(?:きました|いた)|を受け(?:た|ました)|(?:いただい|を受け)て(?!は?(?:い?な[いか]|いません|おりません)))/u;
+const PROVISION_SUBJECT = /(?:商品[をの]?ご?提供|(?<!情報|資料|[をの])ご提供|(?<![をのご\p{Script=Han}])提供)/u;
+// 「受けたことはありません」「受けてません」など、直後の否定だけを各活用で除く。
+const RECEIVED_PAST = /(?:いただ(?:きました|いた)|を受け(?:た|ました))(?!\s*(?:こと|事|わけ|訳)(?:[はがも]|では?|じゃ)?(?:な[いか]|ありません|ございません))/;
+const RECEIVED_TE = /(?:いただい|を受け)て(?!\s*は?(?:い?な[いか]|(?:い|おり)?ません))/;
+const PROVISION_RECEIVED = new RegExp(String.raw`${PROVISION_SUBJECT.source}\s*(?:${RECEIVED_PAST.source}|${RECEIVED_TE.source})`, 'u');
 
 /** PR・タイアップ表記の定型フレーズ(問い合わせ案内「PRのご相談はDMへ」などは含めない) */
 const PR_PHRASE_PATTERNS = Object.freeze([

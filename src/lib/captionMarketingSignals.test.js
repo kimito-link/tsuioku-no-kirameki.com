@@ -22,6 +22,14 @@ describe('detectPrDisclosures', () => {
     expect(detectPrDisclosures(text)).toEqual({ hasCandidate: false, matches: [] });
   });
 
+  it.each([
+    '商品提供を受けてません', '商品提供を受けたことはありません', '商品の提供を受けたことがない',
+    '商品をご提供いただいたことはありません', 'ご提供いただいてません', '商品提供を受けたわけではない',
+  ])('受け取りを否定する語尾まで見て候補から除く（%s）', (text) => {
+    expect(detectPrDisclosures(text)).toEqual({ hasCandidate: false, matches: [] });
+    expect(detectPrDisclosures(text + 'が、別の商品提供を受けました').matches).toEqual(['提供表記']);
+  });
+
   it('除外した箇所と別の提供表記やPR見出しは残す', () => {
     expect(detectPrDisclosures('PR/お仕事のご依頼はDMへ\nPR/新商品を紹介します').matches).toEqual(['PR']);
     expect(detectPrDisclosures('No paid promotion. Includes paid promotion.').matches).toEqual(['Paid promotion']);
@@ -127,12 +135,25 @@ describe('extractHashtagsAndMentions', () => {
       expect(extractHashtagsAndMentions(text)).toEqual({ hashtags: [], mentions: [] });
     });
 
+  it.each([
+    'https://example.com/商品提供を受けました/index.html',
+    'https://example.com/商品提供を受けました',
+    'https://example.com/特集商品提供を受けました/index.html',
+    'https://example.com/guide?q=特集商品提供を受けました',
+    'https://example.com/guide#特集商品提供を受けました',
+  ])('URLのパス・クエリ・断片に含まれる提供表記を本文に戻さない（%s）', (url) => {
+    expect(detectPrDisclosures(url)).toEqual({ hasCandidate: false, matches: [] });
+  });
+
   it('日本語のURLに続く本文のPR表記を残す', () => {
     const url = 'https://example.com/京都/guide';
     expect(detectPrDisclosures(url + '【PR】新作').matches).toEqual(['【PR】']);
     expect(detectPrDisclosures(url + '商品提供：サンプル社').matches).toEqual(['提供表記']);
     expect(detectPrDisclosures(url + '商品提供 ：サンプル社').matches).toEqual(['提供表記']);
     expect(detectPrDisclosures(url + '商品提供を受けました').matches).toEqual(['提供表記']);
+    expect(detectPrDisclosures('https://www.youtube.com/watch?v=abc商品提供を受けました').matches).toEqual(['提供表記']);
+    expect(detectPrDisclosures('https://example.com/guide#top商品提供：サンプル社').matches).toEqual(['提供表記']);
+    expect(detectPrDisclosures(url + '商品提供を受けました#PR').matches).toEqual(['#PR','提供表記']);
   });
 
   it('日本語に続くメンションは言語判定から外し、メールはメンションにしない', () => {

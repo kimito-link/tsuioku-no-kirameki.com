@@ -180,9 +180,12 @@ export function matchesKeywordGroup(text, group) {
     if (/^[a-z0-9_-]+$/.test(a)) {
       const re = new RegExp(`(?:^|[^a-z0-9_])${escapeRegExp(a)}(?:$|[^a-z0-9_])`, 'i');
       if (re.test(norm)) return true;
+    } else if (a === 'お店' && group.aliases.includes('店')) {
+      // 「お店番」などを部分一致で拾わないよう「店」の判定にまとめる。
+      continue;
     } else if (a === '店') {
-      // 「閉店」「店員」などの一部を除き、店を指す複合語は残す。
-      if (/(?<!\p{Script=Han})店(?!\p{Script=Han})|店[名舗]|(?:専門|飲食)店/u.test(norm)) return true;
+      // 業種や屋号を限定せず、開閉・出入りの動作や人・位置を除く。
+      if (/(?<![閉開来出入退])店(?![員長主内外頭先番休])/.test(norm)) return true;
     } else if (a === '情報') {
       if (/(?<!個人)情報(?!処理|技術|通信|化)/.test(norm)) return true;
     } else if (a === '詳細') {
