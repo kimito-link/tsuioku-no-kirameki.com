@@ -13,7 +13,7 @@ import {
   voicePersonModeMap
 } from '../lib/voicePersonMode.js';
 import { escapeHtml } from '../lib/htmlText.js';
-import { saveVoicePersonMode, showVoicePersonSaveFailed } from '../lib/voicePersonSave.js';
+import { saveVoicePersonMode, showVoicePersonSaveFailed } from './voicePersonSave.js';
 
 export const VENUE_VOICE_PERSON_CSS = `
   /* 2026-12-05 聞き分け: 発言パネルの「この人の読み上げ ふつう/読まない/先に読む」。 */

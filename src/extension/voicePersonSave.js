@@ -1,4 +1,4 @@
-import { KEY_VOICE_PERSON_MODES, setVoicePersonMode } from './voicePersonMode.js';
+import { KEY_VOICE_PERSON_MODES, setVoicePersonMode } from '../lib/voicePersonMode.js';
 
 /**
  * 「この人の読み上げ」を1人分だけ変えて保存する。

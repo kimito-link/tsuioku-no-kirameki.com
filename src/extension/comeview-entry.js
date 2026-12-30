@@ -41,7 +41,7 @@ import {
   KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
 import { KEY_VOICE_PERSON_MODES, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
-import { saveVoicePersonMode, showVoicePersonSaveFailed } from '../lib/voicePersonSave.js';
+import { saveVoicePersonMode, showVoicePersonSaveFailed } from './voicePersonSave.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
 import { escapeHtml, safeSlice } from '../lib/htmlText.js';
 import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
