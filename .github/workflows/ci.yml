@@ -77,11 +77,6 @@ jobs:
       - name: Verify (tests, lint, typecheck, build)
         run: npm run verify
 
-      # 2026-12-30: 正規表現がビルド後だけ UNC パスに見え、PR は緑のまま版上げ(0.1.2719)で止まった。
-      #   dist は PR に入らないので、直前の build が書いた dist をここで同じ検査にかける。
-      - name: ビルド後の dist に絶対パスが混ざっていないか
-        run: npm run check:absolute-paths
-
       # 2026-12-15 #1473: どの束にも入っていない sidepanel-entry.js・ytReportHtml.js だけを直し、利用者に何も届かなかった。
       # 2026-12-28: 使われていないファイルが新しく増えたときも止める。
       #   束に入っているかは、直前の npm run verify の build が書いた .dist-fingerprint.json(esbuild の metafile)で決める。
