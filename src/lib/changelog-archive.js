@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2697',
+    date: '2026-12-29',
+    summary: 'コメントがオフの投稿や動画で、オフだと分かるように',
+    platforms: Object.freeze(['instagram', 'youtube']),
+    items: Object.freeze([
+      '投稿した人がコメントをオフにしている Instagram の投稿と YouTube の動画では、「コメントはオフになっています」と出るようにしました',
+      'そのような動画の会場で、「読み込み中」や「続きを見る」が出たままになっていたのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2696',
     date: '2026-12-29',
     summary: '欠けた控えの読み直しと、二重のコメントを直しました',

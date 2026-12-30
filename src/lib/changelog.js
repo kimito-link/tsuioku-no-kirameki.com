@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2717',
+    date: '2026-12-30',
+    summary: '会場の上の「場の空気」が読みやすくなりました',
+    items: Object.freeze([
+      '会場の上の段で「場の空気」と今の空気を最後まで表示し、長い話題の文だけを省略するようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2716',
     date: '2026-12-30',
     summary: '/live/ の直近発言が読めなかったとき「なし」に見せない',
@@ -234,16 +242,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'マーケ分析の「ギフト深掘り」の「合計」カードで、「600 Bits」のすぐ下にもう一度「Bits」とだけ出ていたのを、隣の「送り主」カードと同じく「このPCの記録に残った合計」と書くようにしました（KICKs・pt・コイン・スコア・点も同じ）',
       'コメントが 2,500 件を超える配信のレポートで、全件 CSV のために足していた分を約 6 割小さくしました(3 万件で約 7.5MB → 約 5.4MB)',
       '「CSV をダウンロード」で落ちる CSV の中身は前と1バイトも変わりません。2,500 件以下のレポートは何も変わりません',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2697',
-    date: '2026-12-29',
-    summary: 'コメントがオフの投稿や動画で、オフだと分かるように',
-    platforms: Object.freeze(['instagram', 'youtube']),
-    items: Object.freeze([
-      '投稿した人がコメントをオフにしている Instagram の投稿と YouTube の動画では、「コメントはオフになっています」と出るようにしました',
-      'そのような動画の会場で、「読み込み中」や「続きを見る」が出たままになっていたのを直しました',
     ]),
   })
 ]);
