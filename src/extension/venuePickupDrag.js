@@ -88,15 +88,19 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   // サイドパネルの開閉は窓の幅を変える。resize が1回で終わることがあり、細く書いた幅が残る。
   // 窓・visualViewport・html・今の映像を見て、細くなったときも広がったときも placePickup をやり直す。
   let relayoutRaf = 0;
+  /** この描画の前に、吹き出し自身の変化でもう置き直したか。 */
+  let placedBeforePaint = false;
   /** 次に描く直前に1回だけ置き直す。席を書いた直後にその場で測ると、会場全体の並べ直しを待つことになる(遅いPC)。 */
   const placeSoon = () => {
     if (relayoutRaf) return;
-    relayoutRaf = requestAnimationFrame(() => { relayoutRaf = 0; relayout(); });
+    relayoutRaf = requestAnimationFrame(() => {
+      relayoutRaf = 0;
+      if (placedBeforePaint) { placedBeforePaint = false; return; }
+      relayout();
+    });
   };
-  const relayoutSoon = () => {
-    relayout();
-    placeSoon();
-  };
+  // 窓・会場・映像の大きさの変化は、次に描く直前の1回にまとめる。その場で置くと、予約した置き直しと二重になる。
+  const relayoutSoon = () => { placeSoon(); };
   /** 右端はスクロールバーを除いた幅で見る(innerWidth だと、縦に長いページで枠の右がスクロールバーに隠れる)。 */
   const viewportBounds = (/** @type {DOMRect} */ L) => venuePickupViewportBounds(L, { width: document.documentElement.clientWidth, height: window.innerHeight });
   void safeStorageLocalGet(KEY_VENUE_PICKUP_POS).then((bag) => {
@@ -114,7 +118,13 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (root.ownerDocument?.documentElement) boxObserver.observe(root.ownerDocument.documentElement);
     boxObserver.observe(layoutEl);
     // 発言が替わって吹き出しが高くなったら、描く前にその場で置き直す(次のコマまで待つと、伸びた分が1コマだけ会場に重なって見える)
-    new ResizeObserver(relayout).observe(root);
+    new ResizeObserver(() => {
+      // 窓の変更ですでに次の描画前の置き直しが予約されていれば、そこで1回にする
+      if (relayoutRaf) return;
+      relayout();
+      placedBeforePaint = true;
+      requestAnimationFrame(() => { placedBeforePaint = false; });
+    }).observe(root);
   }
 
   // ★りんく「ドラッグでうごかせますとユーザーがわかるようにしてほしい」: つまみ(⠿)を常に出し、
@@ -151,7 +161,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     b.textContent = label;
     b.title = title;
     Object.assign(b.style, {
-      font: 'inherit', fontSize: 'min(0.75em, 22px)', fontWeight: '700', lineHeight: '1', padding: '0.3em 0.55em', borderRadius: '999px',
+      font: 'inherit', fontSize: 'max(12px, min(0.75em, 22px))', fontWeight: '700', lineHeight: '1', padding: '0.3em 0.55em', minHeight: '24px', borderRadius: '999px',
       border: '1px solid rgb(31 35 40 / 30%)', background: '#fff', color: '#1f2328', cursor: 'pointer', whiteSpace: 'nowrap'
     });
     return b;
@@ -179,6 +189,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   let wide = null;
   /** 同じ中身・同じ窓なら測り直さない。 */
   let fittedFor = '';
+  /** @type {{ target:number, scale:number, tight:boolean, pad:string, tightWidth:string, extra:number, overflow:boolean } | null} */
+  let lastFit = null;
   /** fit の中の relayout が place をまた呼ぶので、入れ子にしない。 */
   let fitting = false;
   /** place() の中から fit を呼んだときは、そのあとに place() が位置を書く。 */
@@ -282,6 +294,60 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const key = venuePickupFitKey();
     if (key === fittedFor) return;
     fittedFor = key;
+    const targetNow = Math.max(1, Math.min(VENUE_PICKUP_SCALE_MAX, Math.round(desired * winScale() * 100) / 100));
+    // 目標の倍率が同じなら、前回の大きさがまだ収まり、それより大きくできないときだけ測り直しを省く
+    if (lastFit && lastFit.target === targetNow) {
+      const state0 = () => [scale, root.style.width, root.hasAttribute('data-tight'), root.style.getPropertyValue('--nlsb-pickup-px')].join('|');
+      const before0 = state0();
+      root.style.removeProperty('--nlsb-pickup-px');
+      root.style.removeProperty('--nlsb-pickup-tight-width');
+      root.removeAttribute('data-tight');
+      root.removeAttribute('data-overflow');
+      tightExtra = 0;
+      trySize(lastFit.scale);
+      if (lastFit.tight) {
+        tightExtra = lastFit.extra;
+        if (lastFit.pad) root.style.setProperty('--nlsb-pickup-px', lastFit.pad);
+        if (lastFit.tightWidth) root.style.setProperty('--nlsb-pickup-tight-width', lastFit.tightWidth);
+        root.setAttribute('data-tight', '');
+        trySize(lastFit.scale);
+      }
+      const kept = fits() || lastFit.overflow;
+      let biggerFits = false;
+      if (kept && lastFit.scale < targetNow - 0.01) {
+        const probe = Math.min(targetNow, Math.round((lastFit.scale + 0.02) * 100) / 100);
+        trySize(probe);
+        biggerFits = fits();
+        trySize(lastFit.scale);
+      }
+      // 前回 tight だったなら、今の窓では通常の余白で足りるかを見てから残す
+      let tightStillNeeded = true;
+      if (kept && !biggerFits && lastFit.tight) {
+        const pad = root.style.getPropertyValue('--nlsb-pickup-px');
+        const tightWidth = root.style.getPropertyValue('--nlsb-pickup-tight-width');
+        const extra = tightExtra;
+        root.removeAttribute('data-tight');
+        root.style.removeProperty('--nlsb-pickup-px');
+        root.style.removeProperty('--nlsb-pickup-tight-width');
+        tightExtra = 0;
+        trySize(lastFit.scale);
+        tightStillNeeded = !(fits() && readable());
+        if (tightStillNeeded) {
+          tightExtra = extra;
+          if (pad) root.style.setProperty('--nlsb-pickup-px', pad);
+          if (tightWidth) root.style.setProperty('--nlsb-pickup-tight-width', tightWidth);
+          root.setAttribute('data-tight', '');
+          trySize(lastFit.scale);
+        }
+      }
+      if (kept && !biggerFits && tightStillNeeded) {
+        if (lastFit.overflow) root.setAttribute('data-overflow', '');
+        if (!readable()) roomForLines();
+        if (!fitFromPlace || before0 !== state0()) relayout();
+        paintButtons();
+        return;
+      }
+    }
     const state = () => [scale, root.style.width, root.hasAttribute('data-tight'), root.style.getPropertyValue('--nlsb-pickup-px')].join('|');
     const before = state();
     // 自分で小さくした大きさを覚えていても、ふつうは 18px より小さくしない
@@ -304,7 +370,9 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     // いつもの余白のまま窓に収まる大きさを先に決め、それでも1行が細い狭い窓だけ余白を詰める
     if (!readable()) roomForLines();
     // とても低い窓・狭い窓で、18px でも全文が入らないときだけ一時的に小さくする(覚えた大きさは変えない)
+    let shrunkForHeight = false;
     if (!fits()) {
+      shrunkForHeight = true;
       let lo = 0.4;
       let hi = scale;
       trySize(lo);
@@ -317,6 +385,25 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       trySize(Math.floor(lo * 100) / 100);
       root.toggleAttribute('data-overflow', !fitsWindow());
     }
+    // 高さに合わせて縮めたあと、通常の余白でも収まるなら tight を外す
+    if (shrunkForHeight && root.hasAttribute('data-tight')) {
+      const pad = root.style.getPropertyValue('--nlsb-pickup-px');
+      const tightWidth = root.style.getPropertyValue('--nlsb-pickup-tight-width');
+      const extra = tightExtra;
+      root.removeAttribute('data-tight');
+      root.style.removeProperty('--nlsb-pickup-px');
+      root.style.removeProperty('--nlsb-pickup-tight-width');
+      tightExtra = 0;
+      trySize(scale);
+      if (!(fits() && readable())) {
+        tightExtra = extra;
+        if (pad) root.style.setProperty('--nlsb-pickup-px', pad);
+        if (tightWidth) root.style.setProperty('--nlsb-pickup-tight-width', tightWidth);
+        root.setAttribute('data-tight', '');
+        trySize(scale);
+      }
+    }
+    lastFit = { target, scale, tight: root.hasAttribute('data-tight'), pad: root.style.getPropertyValue('--nlsb-pickup-px'), tightWidth: root.style.getPropertyValue('--nlsb-pickup-tight-width'), extra: tightExtra, overflow: root.hasAttribute('data-overflow') };
     // 会場全体の置き直しは、大きさが変わったとき最後に1回だけ(place の中からなら、そのあとも place が置く)
     if (!fitFromPlace || before !== state()) relayout();
     paintButtons();
@@ -333,6 +420,14 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     // すでに 18px なら、覚えていた大きい値だけをいつもの大きさへ戻す
     if (by < 1 && scale <= 1 && desired > 1) {
       choose(1, null);
+      return;
+    }
+    // 映像の幅で表示が抑えられているときは、表示中の倍率から覚えると desired が下がる。
+    // 覚えた大きさは下げず、幅だけを1段広げて、表示が1段大きくなるようにする。
+    if (by > 1 && scale < desired * winScale() - 0.01 && (videoArea() || wide !== null)) {
+      const shown = root.getBoundingClientRect().width;
+      const nextWide = baseWidth > 0 ? Math.round((shown * by / baseWidth) * 10000) / 10000 : (wide === null ? null : wide * by);
+      choose(desired, nextWide);
       return;
     }
     const next = Math.max(1, scale * by);

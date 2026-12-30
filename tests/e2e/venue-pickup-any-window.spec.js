@@ -403,3 +403,113 @@ test('PICK UP はスクロールバーだけで使える幅が変わっても、
   const want = 18 * venuePickupWindowScale(sizes.client, 1080);
   expect(Math.abs((await geometry(page)).font - want)).toBeLessThanOrEqual(0.1);
 });
+
+test('PICK UP は大きい窓で映像が細くても A＋ と矢印で1段ずつ大きくなり、覚えた大きさを下げない', async ({ context }) => {
+  const page = await openReviewPage(context, [3840, 2160], true);
+  await page.evaluate(() => { /** @type {HTMLElement} */ (document.querySelector('#pickup-review-video')).style.width = '500px'; /** @type {HTMLElement} */ (document.querySelector('#pickup-review-video')).style.height = '281px'; });
+  await fixedSay(page);
+  const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || await context.waitForEvent('serviceworker');
+  const stored = () => sw.evaluate(async () => (await chrome.storage.local.get('nls_venue_pickup_scale_v1')).nls_venue_pickup_scale_v1 ?? 1);
+  const bigger = page.locator('.nlsb-pickup__size button').nth(1);
+  let previous = await geometry(page);
+  let saved = await stored();
+  expect(previous.font).toBeLessThan(18 * venuePickupWindowScale(3840, 2160) - 1);
+  for (let i = 0; i < 2; i += 1) {
+    await page.locator('.nlsb-pickup').hover();
+    await expect(bigger).toBeEnabled();
+    await bigger.click();
+    await page.waitForTimeout(250);
+    const now = await geometry(page);
+    const nextSaved = await stored();
+    expect(now.font, 'A＋ ' + (i + 1) + ' 回目 ' + JSON.stringify(now)).toBeGreaterThan(previous.font + 0.5);
+    expect(nextSaved, 'A＋ ' + (i + 1) + ' 回目の保存').toBeGreaterThanOrEqual(saved - 0.0001);
+    previous = now;
+    saved = nextSaved;
+  }
+  await page.locator('.nlsb-pickup').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(250);
+  expect((await geometry(page)).font).toBeGreaterThan(previous.font + 0.5);
+  expect(await stored()).toBeGreaterThanOrEqual(saved - 0.0001);
+});
+
+const buttonHits = (page) => page.evaluate(() => {
+  const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+  return [...root.querySelectorAll('.nlsb-pickup__size button')].map((btn) => {
+    const q = btn.getBoundingClientRect();
+    const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+    return { label: btn.textContent, height: q.height, width: q.width, centerHits: !!(hit && (hit === btn || btn.contains(hit))), disabled: /** @type {HTMLButtonElement} */ (btn).disabled };
+  });
+});
+
+test('PICK UP は低い窓で縮めても大きさのボタンが押しやすい高さで、枠内スクロールでも中心を押せる', async ({ context }) => {
+  const page = await openReviewPage(context, [240, 200]);
+  const name = 'とても長い名前のひとです ・ ID:123456789012345';
+  await fixedSay(page, LONG, name);
+  await page.locator('.nlsb-pickup').hover();
+  await page.waitForTimeout(150);
+  const low = await buttonHits(page);
+  const bigger = low[1];
+  expect(bigger.height, JSON.stringify(low)).toBeGreaterThanOrEqual(20);
+  expect(bigger.centerHits, JSON.stringify(low)).toBe(true);
+
+  await page.setViewportSize({ width: 240, height: 90 });
+  await fixedSay(page, LONG + LONG, name);
+  await page.locator('.nlsb-pickup').hover();
+  await page.waitForTimeout(200);
+  const overflow = await page.locator('.nlsb-pickup').evaluate((el) => el.hasAttribute('data-overflow'));
+  expect(overflow).toBe(true);
+  const clipped = await buttonHits(page);
+  for (const b of clipped) {
+    expect(b.height, JSON.stringify(clipped)).toBeGreaterThanOrEqual(20);
+    expect(b.centerHits, b.label + ' ' + JSON.stringify(clipped)).toBe(true);
+  }
+  const max = page.locator('.nlsb-pickup__size button').nth(2);
+  await max.click();
+  await page.waitForTimeout(250);
+  const after = await page.evaluate(async () => (await chrome.storage.local.get('nls_venue_pickup_scale_v1')).nls_venue_pickup_scale_v1);
+  expect(after).toBeGreaterThan(1);
+});
+
+test('PICK UP は 320x140 で高さに合わせて縮めたあと、尻尾まで収めるために余白詰めを残す', async ({ context }) => {
+  const page = await openReviewPage(context, [320, 140]);
+  const name = 'とても長い名前のひとです ・ ID:123456789012345';
+  await fixedSay(page, LONG, name);
+  const m = await geometry(page);
+  expect(m.font).toBeLessThan(18);
+  expect(m.text).toBe(LONG);
+  expect(m.name).toBe(name);
+  expect(m.inside).toBe(true);
+  expect(m.contentInside).toBe(true);
+  expect(m.chars).toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
+  expect(m.tight, JSON.stringify(m)).toBe(true);
+  const withoutTight = await page.evaluate(() => {
+    const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    root.removeAttribute('data-tight');
+    root.style.removeProperty('--nlsb-pickup-px');
+    root.style.removeProperty('--nlsb-pickup-tight-width');
+    const height = root.getBoundingClientRect().height;
+    return { height, tailFits: height + 20 <= window.innerHeight - 8 };
+  });
+  expect(withoutTight.tailFits, JSON.stringify(withoutTight)).toBe(false);
+});
+
+test('PICK UP は窓の1px変更で置き直しを重ねず、目標が同じなら測り直しを増やさない', async ({ context }) => {
+  const page = await openReviewPage(context, [320, 200]);
+  await fixedSay(page, LONG, 'とても長い名前のひとです ・ ID:123456789012345');
+  await page.evaluate(() => {
+    const root = /** @type {HTMLElement} */ (document.querySelector('.nlsb-pickup'));
+    const w = window;
+    w.__pickupWrites = 0;
+    w.__pickupScaleWrites = 0;
+    const left = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'left');
+    Object.defineProperty(root.style, 'left', { configurable: true, get() { return left.get.call(this); }, set(v) { w.__pickupWrites += 1; (w.__stacks ||= []).push(new Error().stack.split('\n').slice(1,6).join(' | ')); left.set.call(this, v); } });
+    const setProp = CSSStyleDeclaration.prototype.setProperty;
+    root.style.setProperty = function(name, value, priority) { if (name === '--nlsb-pickup-s') w.__pickupScaleWrites += 1; return setProp.call(this, name, value, priority); };
+  });
+  await page.setViewportSize({ width: 319, height: 200 });
+  await page.waitForTimeout(300);
+  const counts = await page.evaluate(() => ({ writes: window.__pickupWrites, scale: window.__pickupScaleWrites }));
+    expect(counts.writes, JSON.stringify(counts)).toBeLessThanOrEqual(2);
+  expect(counts.scale, JSON.stringify(counts)).toBeLessThanOrEqual(6);
+});

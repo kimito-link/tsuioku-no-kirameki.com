@@ -170,6 +170,18 @@ export const VENUE_PICKUP_CSS = `
     max-height: calc(100vh - 28px);
     overflow-y: auto !important;
     align-content: flex-start;
+    padding-bottom: 56px;
+  }
+  /* 枠内スクロールでは、下の縁からはみ出した大きさボタンが切れるので、枠の内側へ寄せる */
+  html .nlsb-root .nlsb-pickup[data-overflow] .nlsb-pickup__size {
+    position: absolute;
+    left: 4px;
+    right: 28px;
+    bottom: 4px;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-left: 0;
   }
   @media (width <= 720px) and (hover: none) {
     .nlsb-pickup__size { order: 1; flex: 0 0 100% !important; justify-content: flex-end; opacity: 1 !important; }
