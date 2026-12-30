@@ -19,3 +19,21 @@ describe('privacy.html 4-4d の任意のホスト権限', () => {
     expect([...hosts].sort()).toEqual([...(manifest.optional_host_permissions || [])].sort());
   });
 });
+
+describe('privacy.html の送信と削除の書き方', () => {
+  it('要約と説明は、共有機能を使ったときだけ送る、とは言い切らない', () => {
+    expect(privacy).not.toContain('サーバーへ送るのは、「スマホで見る」などの共有機能やサポーターの契約確認を利用者が使ったときだけです');
+    expect(privacy).not.toContain('サーバーへ送るのは利用者が共有機能などを使ったときだけです');
+    expect(privacy).toContain('イベントの番号だけをサーバーへ送ります');
+  });
+
+  it('アンインストールで消えるのは端末の中の記録で、サーバーに残る物は別に書く', () => {
+    expect(privacy).not.toContain('拡張をアンインストールすると、保存したデータはすべて消えます');
+    expect(privacy).toContain('この端末に保存したデータは消えます');
+  });
+
+  it('外部のサービスに渡る範囲を、4-3 を使ったときだけに限らない', () => {
+    expect(privacy).not.toContain('外部のサービスに渡るのは、利用者が 4-3 の機能を使ったときに');
+    expect(privacy).toContain('4-3 と 4-4 以降に書いた機能を動かすために必要な分だけです');
+  });
+});
