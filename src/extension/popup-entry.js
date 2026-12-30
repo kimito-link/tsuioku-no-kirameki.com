@@ -29,7 +29,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wirePopHelpers } from './popup/wirePopHelpers.js'; import { wireVenueSplit } from './popup/wireVenueSplit.js'; import { sendStatCards } from './statCardsLive.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wireSupportTimelineOpen } from './popup/supportTimelineOpen.js'; import { wirePopHelpers } from './popup/wirePopHelpers.js'; import { wireVenueSplit } from './popup/wireVenueSplit.js'; import { sendStatCards } from './statCardsLive.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -13226,44 +13226,19 @@ async function refreshSupportActivityTimeline(liveId) {
   if (details instanceof HTMLElement) details.hidden = false;
 }
 
-/**
- * v0.1.343: 応援タイムラインの開閉状態を永続化(既定閉じ・手動開で保存)。load 時1回 hydrate+配線。
- */
-let supportTimelineOpenWired = false;
-let suppressSupportTimelineTogglePersist = false;
+/** 応援タイムラインの開閉を戻す。別ウィンドウは、人が閉じていなければ開いて始める。 */
 async function wireSupportTimelineOpenPersistence() {
-  const details = /** @type {HTMLDetailsElement|null} */ ($('supportTimelineDetails'));
+  const details = $('supportTimelineDetails');
   if (!(details instanceof HTMLDetailsElement)) return;
-  // v0.1.345: 別ウィンドウ(nl-popup-window)はキー未設定なら既定オープン(下の空白埋め・storage非書込)。
-  //   明示 false/true は最優先(手動操作尊重)。
-  try {
-    const bag = await storageGetSafe(KEY_SUPPORT_TIMELINE_OPEN, {});
-    const raw = bag[KEY_SUPPORT_TIMELINE_OPEN];
-    const isStandaloneWindow = document.documentElement.classList.contains('nl-popup-window');
-    // 明示保存(手動開閉)を最優先・未設定は別ウィンドウだけ既定オープン(書き込まない)。
-    const want = raw === true || raw === false ? raw : isStandaloneWindow;
-    if (details.open !== want) {
-      suppressSupportTimelineTogglePersist = true;
-      try {
-        details.open = want;
-      } finally {
-        suppressSupportTimelineTogglePersist = false;
-      }
+  const bag = await storageGetSafe(KEY_SUPPORT_TIMELINE_OPEN, {}).catch(() => /** @type {Record<string, unknown>} */ ({}));
+  wireSupportTimelineOpen(details, {
+    saved: bag[KEY_SUPPORT_TIMELINE_OPEN],
+    defaultOpen: document.documentElement.classList.contains('nl-popup-window'),
+    save: (open) => { void storageSetSafe({ [KEY_SUPPORT_TIMELINE_OPEN]: open }).catch(() => {}); },
+    onToggle: (open) => {
+      if (open) void refreshSupportActivityTimeline(watchPopupLastPaintedLiveId).catch(() => {});
+      else supportTimelineRefreshEpoch += 1;
     }
-  } catch {
-    /* best-effort: 既定のまま */
-  }
-  if (supportTimelineOpenWired) return;
-  supportTimelineOpenWired = true;
-  details.addEventListener('toggle', () => {
-    if (suppressSupportTimelineTogglePersist) return;
-    const open = Boolean(details.open);
-    if (open) {
-      void refreshSupportActivityTimeline(watchPopupLastPaintedLiveId).catch(() => {});
-    } else {
-      supportTimelineRefreshEpoch += 1;
-    }
-    void storageSetSafe({ [KEY_SUPPORT_TIMELINE_OPEN]: open }).catch(() => {});
   });
 }
 
