@@ -15,7 +15,6 @@ describe('シェアのカード: 読み込みを待つ間に配信が替わっ�
     expect(src).toMatch(/return open\((true)?\);/);
   });
 });
-import { afterEach, beforeEach, vi } from 'vitest';
 import { wireShareCard } from './wireShareCard.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
