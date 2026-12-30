@@ -159,13 +159,20 @@ export function videoCardExportSnapshot(wrap) {
   const platform = String(card.platform || '').trim() || (card.kind === 'video' ? 'youtube' : '');
   const head = card.head && typeof card.head === 'object' ? card.head : null;
   const title = String(head?.title || card.title || '').trim();
+  const ownerName = String(head?.channelName || card.ownerName || '').trim();
+  const cardDesc = String(card.description || '').trim();
+  const videoHead = head
+    ? { channelName: String(head.channelName || ''), channelUrl: String(head.channelUrl || ''), subscribersText: String(head.subscribersText || ''), description: String(head.description || cardDesc) }
+    : cardDesc
+      ? { channelName: ownerName, channelUrl: '', subscribersText: '', description: cardDesc }
+      : null;
   return {
     platform,
     title,
     broadcastTitle: title,
-    broadcasterName: String(head?.channelName || card.ownerName || '').trim(),
+    broadcasterName: ownerName,
     // v0.1.2309: 動画の頭(チャンネル・登録者数・概要)と関連動画。ライブの章と同じ「配信の情報」に並べる(marketingVideoChapter.js)
-    ...(head ? { videoHead: { channelName: String(head.channelName || ''), channelUrl: String(head.channelUrl || ''), subscribersText: String(head.subscribersText || ''), description: String(head.description || '') } } : {}),
+    ...(videoHead ? { videoHead } : {}),
     ...(Array.isArray(card.related) && card.related.length ? { relatedVideos: card.related } : {}),
     broadcasterUserId: String(card.ownerId || '').trim(),
     platformFacts: {
@@ -261,7 +268,7 @@ export function alignVideoReportWithCard(snapshot, wrap) {
     ...(channelName ? { broadcasterName: channelName } : {}),
     ...(channelUrl ? { broadcasterPageUrl: channelUrl } : {}),
     ...(/^https:\/\//.test(channelIcon) ? { broadcasterIconUrl: channelIcon } : {}),
-    ...(head ? { videoHead: { channelName: String(head.channelName || ''), channelUrl, subscribersText: String(head.subscribersText || ''), description: String(head.description || '') } } : {}),
+    ...(head || (cardIsVideo && String(card.description || '').trim() && !snap.videoHead?.description) ? { videoHead: { channelName: String(head?.channelName || snap.videoHead?.channelName || channelName), channelUrl: channelUrl || String(snap.videoHead?.channelUrl || ''), subscribersText: String(head?.subscribersText || snap.videoHead?.subscribersText || ''), description: String(head?.description || (cardIsVideo ? card.description : '') || snap.videoHead?.description || '').trim() } } : {}),
     ...(Array.isArray(cardIsVideo ? card.related : null) && card.related.length && !Array.isArray(snap.relatedVideos) ? { relatedVideos: card.related } : {}),
     platformFacts: {
       ...(snap.platformFacts && typeof snap.platformFacts === 'object' ? snap.platformFacts : {}),
