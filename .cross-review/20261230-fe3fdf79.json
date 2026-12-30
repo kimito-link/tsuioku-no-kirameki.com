@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "fe3fdf7959a99c0a7ccc1c65c6fa7f9f172d948a",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T09:16:23.549Z",
+  "fixedBy": "grok",
+  "what": "声の切り替え検査で前のコメントの再生終了を待ち、失敗時に診断を出す (#2377)",
+  "why": "前のコメントが残ったまま次々送ると、混雑や待ち時間切れで声14のコメントが読まれなかったため",
+  "focus": "設定変更と直後のコメントの間が0msのままか。75秒の抑制を壊していないか。",
+  "files": [
+    "src/lib/voiceSwitch2377.test.js",
+    "tests/e2e/venue-voice-switch-1281.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse.ai",
+      "status": "ran",
+      "findings": [],
+      "url": "https://muse.ai/thread/bff5abeb-46ed-400c-b3b3-0f966663daf3"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "枠切れ（5時間枠を100%使用、21:01 JST に回復）"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ（Gemini の5時間枠残り0%、19:59 JST に回復）"
+    }
+  ],
+  "note": "Muse は fe3fdf795 を「承認・指摘なし」とした。追加の課金は使っていない。"
+}
