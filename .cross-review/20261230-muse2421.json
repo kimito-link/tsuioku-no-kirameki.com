@@ -1,0 +1,93 @@
+{
+  "reviewedSha": "9d31d59fa",
+  "base": "4cc20e439",
+  "at": "2026-12-30T09:31:08Z",
+  "fixedBy": "grok",
+  "source": "https://muse.ai/thread/7dcb101b-9e98-473d-a608-3806d01dfd30",
+  "what": "会場の PICK UP をどの窓の大きさでも見やすくする",
+  "why": "Muse のレビュー8件を最新版で確かめ、再現した問題を直すため",
+  "files": [
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse.ai",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 183,
+          "reason": "大きい窓では「いつもの大きさ」より小さくできない。ふちドラッグで小さくしても戻る",
+          "handled": "直した: Muse のレビュー後の 80eaeaa5b（リモート c0b2e7d99）と 0658291ec（リモート 51ef411d4）で解消済み。normalizeVenuePickupChoice が1未満を保存する。3840x2160 で54pxから A− で43.2pxになり、矢印キー・ふちドラッグ・再読み込み後の保存を検査した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 292,
+          "reason": "窓が大きくても会場・映像が小さいと、帯が映像幅を超えてチャット側へはみ出す",
+          "handled": "直した: いつもの大きさでは、幅と自動位置を本編映像の内側（左右12px）に収める。A＋・最大・ふちで自分で大きくする操作は、窓いっぱいまで広げられるまま残した"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 263,
+          "reason": "低い窓・とても狭い窓では倍率の下限1が壁になり、名前の折り返しで高さが溢れる／1行14文字に届かない",
+          "handled": "直した: 18pxでも全文や14文字ぶんが入らないときだけ一時的に縮小し、低い窓では尻尾まで窓の内側に位置を戻す。縮小は保存せず、窓を広げると元の大きさに戻る。最小まで縮めても入らない場合は枠内でスクロールできる"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 233,
+          "reason": "tight 化の overshoot で、窓を狭めたのに帯が急に広がる（位置が跳ぶ）",
+          "handled": "直した: planVenuePickupTight で不足分だけ左右の余白を詰め、余白が下限になっても足りない分だけ帯を広げる"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 268,
+          "reason": "二分探索で縮めた後も tight 状態が残り、不要な全幅・余白8px・つまみ角寄せのままになる",
+          "handled": "直した: dc2d1176d（リモート 585fb2ad9）で、窓に収まる大きさを先に決め、そのあと必要なら余白を詰める順序に変更済み。480x320 で拡大しても通常の余白のままで、試験を追加した"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 243,
+          "reason": "tight 時の幅拡張が条件で効いたり効かなかったりする",
+          "handled": "直した: 現在は縮小後に tight を判定するため、800x800 の指摘は再現しない。venueBar も通常は幅を渡す。どの窓でも同じ規則になるよう、tight の幅と max-width を 720px の media query の外に出し、baseWidth がない場合にも同じ計画の幅を CSS 変数で渡す"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 178,
+          "reason": "遅い PC での描画の重さ。窓のリサイズ中に fit と会場全体の置き直しが繰り返される",
+          "handled": "直した: resize を描画前の1回にまとめ、fit の途中は幅だけを書いて会場全体の置き直しを最後の1回以下にした。1280x720 の1pxリサイズで getBoundingClientRect の呼び出しが96回から59回になった"
+        },
+        {
+          "severity": "中",
+          "file": "tests/e2e/venue-pickup-any-window.spec.js",
+          "line": 66,
+          "reason": "試験が見逃す条件: 同じ発言のままの窓変更を測っていない",
+          "handled": "直した: clientWidth は以前の修正で fit の条件に入っていた。baseWidth と映像の寸法を追加し、同じ発言のままリサイズして描画直後と落ち着いた後を測る試験、低い窓・狭い窓・長い名前・映像・縮小操作の試験を追加した"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "21:01 JST まで利用枠が戻らないため",
+      "findings": []
+    },
+    {
+      "name": "antigravity",
+      "status": "unavailable",
+      "reason": "20時ごろ JST まで利用枠が戻らないため",
+      "findings": []
+    }
+  ],
+  "note": "Muse が読んだのは 9d31d59fa の差分。今回の追加修正を Muse が再レビューしたものではなく、各指摘への対応を記録した。"
+}
