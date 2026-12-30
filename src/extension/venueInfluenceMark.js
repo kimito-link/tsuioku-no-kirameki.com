@@ -12,7 +12,7 @@ import { influenceFaceAttr, noteInfluenceFace, syncPersonTileInfluence } from '.
 import { influenceMarks } from './influenceMarks.js';
 import { createInfluenceBadge, influenceBadgeHtml, syncInfluenceBadge, syncNameInfluenceBadge } from '../lib/influenceBadge.js';
 import { installInfluenceFaceAudit } from './influenceFaceAuditHook.js';
-import { refreshVideoAuthorInfluence } from '../lib/videoWatch/videoReplyAuthor.js';
+import { refreshVideoAuthorInfluence, setVideoInfluenceOf } from '../lib/videoWatch/videoReplyAuthor.js';
 
 export const VENUE_INFLUENCE_CSS = `
   .nlsb-influence-tag {
@@ -468,6 +468,9 @@ function ensureInfluenceStyle() {
  */
 export function wireVenueInfluence(opts) {
   installInfluenceFaceAudit();
+  // 2026-12-30: 会場は動画の返信した人の札の人数を引く関数を登録していなかった。行を描くときも付け直すときも札が付かず、YouTube 動画の会場で返信した人の札が出なかった
+  setVideoInfluenceOf((person) => influenceMarks().markFor(person));
+  if (typeof document !== 'undefined' && typeof document.querySelector === 'function') refreshVideoAuthorInfluence(document.querySelector('.nlsb-root') || document);
   if (typeof opts.getVoicePlayer === 'function') influenceHooks.getVoicePlayer = opts.getVoicePlayer;
   if (typeof opts.getLiveId === 'function') influenceHooks.getLiveId = opts.getLiveId;
   influenceHooks.speechPanel = opts.speechPanel || null;
