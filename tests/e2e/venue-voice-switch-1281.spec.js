@@ -144,15 +144,23 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
         });
       }, { lv: LV, rows });
 
-      // 前のコメントを実際に読み終えたことを数える（#2377）。
+      // 前のコメントの合成結果が、会場かコメビュに届いたことを数える（#2377）。
+      // この試験は合成の依頼を確かめるので、CI の音声再生の終了には依存しない。
       await context.addInitScript(() => {
-        const state = { ended: 0 };
+        const state = { received: 0, played: 0, ended: 0, errors: 0 };
         Object.defineProperty(window, '__voiceSwitchPlayback', { value: state });
+        const create = URL.createObjectURL;
+        URL.createObjectURL = function (obj) {
+          if (obj instanceof Blob && obj.type === 'audio/wav') state.received += 1;
+          return create.call(URL, obj);
+        };
         const original = HTMLMediaElement.prototype.play;
         HTMLMediaElement.prototype.play = function () {
           const audio = this;
           if (audio.src.startsWith('blob:')) {
+            state.played += 1;
             audio.addEventListener('ended', () => { state.ended += 1; }, { once: true });
+            audio.addEventListener('error', () => { state.errors += 1; }, { once: true });
           }
           return original.call(this);
         };
@@ -178,21 +186,41 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
         }, { lv: LV, rows });
       };
 
-      // 合成の依頼が来ただけでは、前のコメントはまだ読み終わっていない。
-      // 続けて送ると混雑で読まずに捨てられるため、前の再生が終わってから次の設定を変える。
+      // 合成の依頼が来ただけでは、前のコメントの合成はまだ終わっていない。
+      // 続けて送ると混雑で読まずに捨てられるため、前の合成結果が届いてから次の設定を変える。
       // 設定の変更と、その直後のコメントの間（0ms）は変えない。
-      let playedCount = 0;
-      const diagnostics = async () => JSON.stringify(await venue.evaluate(() => ({
-        bubble: globalThis.__venueBubbleVoiceHoldDiag,
-        playback: /** @type {any} */ (window).__voiceSwitchPlayback
-      })).catch(() => null)) + ' requests=' + JSON.stringify(audioQueries);
-      const waitForPlayback = async () => {
-        playedCount += 1;
-        await expect.poll(
-          async () => venue.evaluate(() => /** @type {any} */ (window).__voiceSwitchPlayback.ended),
-          { timeout: 10_000, message: `Run ${run}: previous audio finished (${playedCount})` }
-        ).toBeGreaterThanOrEqual(playedCount);
-        // ended の処理で読み上げの列が進むまで待つ。
+      let synthesizedCount = 0;
+      const pageState = async (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => ({
+        bubble: /** @type {any} */ (globalThis).__venueBubbleVoiceHoldDiag || null,
+        playback: /** @type {any} */ (window).__voiceSwitchPlayback || null
+      })).catch(() => null);
+      const diagnostics = async () => {
+        const stored = await sw.evaluate(async () => {
+          const d = (await chrome.storage.local.get('nls_voice_diag_v1')).nls_voice_diag_v1;
+          if (!d) return null;
+          return {
+            source: d.source, enabled: d.enabled, spokenTotal: d.spokenTotal, queueNow: d.queueNow,
+            busySkipTotal: d.busySkipTotal, synthNullTotal: d.synthNullTotal,
+            audioBlockedTotal: d.audioBlockedTotal, playbackTimeoutTotal: d.playbackTimeoutTotal,
+            readerYieldTotal: d.readerYieldTotal, pipelineBlockedUntil: d.pipelineBlockedUntil,
+            lastPlayIssue: d.lastPlayIssue, venueGate: d.venueGate
+          };
+        }).catch(() => null);
+        return JSON.stringify({ venue: await pageState(venue), comeview: await pageState(comeview), stored })
+          + ' requests=' + JSON.stringify(audioQueries)
+          + ' paths=' + JSON.stringify(hits.map((h) => h.path).filter((p) => p === '/audio_query' || p === '/synthesis'));
+      };
+      const waitForSynthesis = async () => {
+        synthesizedCount += 1;
+        try {
+          await expect.poll(async () => {
+            const states = await Promise.all([pageState(venue), pageState(comeview)]);
+            return states.reduce((sum, st) => sum + (st?.playback?.received || 0), 0);
+          }, { timeout: 10_000 }).toBeGreaterThanOrEqual(synthesizedCount);
+        } catch {
+          throw new Error('Run ' + run + ': 前のコメントの合成結果が届きませんでした (' + synthesizedCount + ')。' + await diagnostics());
+        }
+        // 合成結果を受け取る処理が進むまで待つ。
         await venue.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
       };
       const expectQuery = async (/** @type {{text:string,speaker:number}|null} */ q, /** @type {string} */ label) => {
@@ -205,7 +233,7 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
       const qBase = await waitQuery(audioQueries, `基準R${run}`, qIdx);
       await expectQuery(qBase, `Run ${run} baseline`);
       expect(qBase, `Run ${run} baseline`).toMatchObject({ speaker: 3 });
-      await waitForPlayback();
+      await waitForSynthesis();
 
       // 名前読み ON → 0ms で1件目
       qIdx = audioQueries.length;
@@ -214,7 +242,7 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
       const qNameOn = await waitQuery(audioQueries, `名前オン直後R${run}`, qIdx);
       await expectQuery(qNameOn, `Run ${run} name ON`);
       expect(qNameOn?.text, `Run ${run} name ON`).toBe(`たろう、名前オン直後R${run}`);
-      await waitForPlayback();
+      await waitForSynthesis();
 
       // 名前読み OFF → 0ms で1件目
       qIdx = audioQueries.length;
@@ -223,7 +251,7 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
       const qNameOff = await waitQuery(audioQueries, `名前オフ直後R${run}`, qIdx);
       await expectQuery(qNameOff, `Run ${run} name OFF`);
       expect(qNameOff?.text, `Run ${run} name OFF`).toBe(`名前オフ直後R${run}`);
-      await waitForPlayback();
+      await waitForSynthesis();
 
       // 人ごとの声 3→8 → 0ms で1件目
       qIdx = audioQueries.length;
@@ -234,7 +262,7 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
       const qSpk8 = await waitQuery(audioQueries, `声八直後R${run}`, qIdx);
       await expectQuery(qSpk8, `Run ${run} speaker 8`);
       expect(qSpk8, `Run ${run} speaker 8`).toMatchObject({ speaker: 8 });
-      await waitForPlayback();
+      await waitForSynthesis();
 
       // 人ごとの声 8→14(未温めの声) → 0ms で1件目
       qIdx = audioQueries.length;
@@ -245,7 +273,7 @@ base('未温めの声へ切り替えた直後(0ms)の1件目が指定の声(8→
       const qSpk14 = await waitQuery(audioQueries, `声十四直後R${run}`, qIdx);
       await expectQuery(qSpk14, `Run ${run} speaker 14 (unwarmed)`);
       expect(qSpk14, `Run ${run} speaker 14 (unwarmed)`).toMatchObject({ speaker: 14 });
-      await waitForPlayback();
+      await waitForSynthesis();
     } finally {
       await context.close();
       fs.rmSync(userData, { recursive: true, force: true });
