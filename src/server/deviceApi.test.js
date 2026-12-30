@@ -166,6 +166,32 @@ describe('api/device + api/status: 利用者ごとの鍵(v0.1.1730)', () => {
     expect((await view(r.body.viewToken)).body.data).toEqual({ a: 2 });
   });
 
+  it('★照合のあと、作り直しが終わってから保存する送信でも、古いURLは見えるようにならない', async () => {
+    const c = (await register()).body;
+    await postAs(c, { a: 1 });
+    const upstash = globalThis.fetch;
+    let release;
+    const gate = new Promise((r) => { release = r; });
+    let held = false;
+    vi.stubGlobal('fetch', async (url, init) => {
+      const cmd = JSON.parse(init.body);
+      if (!held && cmd[0] === 'SET' && cmd[1] === `status:latest:${c.viewToken}` && String(cmd[2]).includes('"a":2')) {
+        held = true;
+        await gate;
+      }
+      return upstash(url, init);
+    });
+    const inflight = postAs(c, { a: 2 });
+    for (let i = 0; i < 200 && !held; i++) await new Promise((r) => setTimeout(r, 5));
+    const r = await call(deviceHandler, { method: 'POST', query: { action: 'rotate' }, headers: auth(c) });
+    release();
+    await inflight;
+    expect(held).toBe(true);
+    expect((await view(c.viewToken)).code).toBe(404);
+    // 遅れた送信の中身は、新しいURLの次の送信で置き換わるまで新しいURLに残る今の画面とは別に、古いURLへは出さない
+    expect((await view(r.body.viewToken)).code).toBe(200);
+  });
+
   it('作り直しが途中で失敗したら、今までのURLがそのまま見える', async () => {
     const c = (await register()).body;
     await postAs(c, { a: 1 });
