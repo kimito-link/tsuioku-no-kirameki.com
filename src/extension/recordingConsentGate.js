@@ -19,7 +19,7 @@ const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
  * 動画・録画のコメントを記録してよいか。
  *   同意がまだなら記録しない。横の欄の記録のスイッチが OFF なら記録しない(ライブの保存と同じ判定)。
  *   ニコニコ動画はニコ生の横の欄のスイッチ(nls_recording_enabled)、ほかのサービスは他サービス版の横の欄のスイッチを見る。
- *   スイッチを読めなかったときは ON に倒す(readYtRecordingEnabled と同じ)。
+ *   スイッチを読めなかった・読み出しが失敗したときは記録しない側に倒す(返ってこないときと同じ)。
  * @param {string} platform 動画のサービス('niconico' など)
  * @param {(keys: string[]) => Promise<Record<string, unknown>>} [get]
  */
@@ -39,6 +39,7 @@ export async function isVideoRecordingAllowed(platform, get = (keys) => chrome.s
     if (bag[KEY_RECORDING_CONSENT] === 'pending') return false;
     return isRecordingEnabled(bag?.[switchKey]);
   } catch {
-    return true;
+    // 読めなかったときは控えない(同意の前か・OFF かどうか分からないまま書かない)。返ってこないときと同じ側に倒す
+    return false;
   }
 }
