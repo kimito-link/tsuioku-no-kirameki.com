@@ -9,7 +9,6 @@ import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 function setup() {
   const bag = {};
   const queued = [];
-  const owner = createRecordingConsentOwner(storage);
   let getDelay = 0;
   let releaseGet = () => {};
   let failGets = 0;
@@ -37,6 +36,7 @@ function setup() {
       if (Object.keys(changes).length) queued.push(changes);
     }
   };
+  const owner = createRecordingConsentOwner(storage);
   return {
     bag, owner, queued,
     user: (items) => storage.set(items),
