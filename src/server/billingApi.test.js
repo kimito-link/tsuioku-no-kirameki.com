@@ -26,6 +26,13 @@ function memUpstash() {
       store.set(key, rest[0]);
       return 'OK';
     }
+    if (op === 'EVAL') {
+      // ['EVAL', script, '1', key, expected, next] 読んだときの中身のままなら書く
+      const [, , , casKey, expected, next] = [op, key, ...rest];
+      const cur = store.has(casKey) ? store.get(casKey) : null;
+      if (cur === expected || (expected === '' && cur === null)) { store.set(casKey, next); return 1; }
+      return 0;
+    }
     if (op === 'DEL') return store.delete(key) ? 1 : 0;
     if (op === 'INCR') { const n = Number(store.get(key) || 0) + 1; store.set(key, String(n)); return n; }
     if (op === 'EXPIRE') return 1;

@@ -18,6 +18,13 @@ function mem() {
       map.set(key, val);
       return 'OK';
     }
+    if (op === 'EVAL') {
+      // ['EVAL', script, '1', key, expected, next] 読んだときの中身のままなら書く
+      const [, , , casKey, expected, next] = [op, key, val, ...rest];
+      const cur = map.has(casKey) ? map.get(casKey) : null;
+      if (cur === expected || (expected === '' && cur === null)) { map.set(casKey, next); return 1; }
+      return 0;
+    }
     if (op === 'DEL') return map.delete(key) ? 1 : 0;
     return null;
   };

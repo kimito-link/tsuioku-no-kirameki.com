@@ -360,8 +360,30 @@ export function createBillingService(deps) {
   async function loadAccount(acctId) {
     return parseAccount(await upstash(['GET', billingKeys.account(acctId)]));
   }
-  async function saveAccount(acct) {
-    await upstash(['SET', billingKeys.account(acct.acctId), JSON.stringify(acct)]);
+
+  // 読んだときの中身のままなら書く(比べて書く)。読んでから書くまでの間に支払いの知らせなどが書いていたら書かずに 0 を返す。
+  //   版番号は足さないので、版番号の無い古い台帳でもそのまま動く。
+  const CAS_SCRIPT = "if (redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end if ARGV[1] == '' and redis.call('EXISTS', KEYS[1]) == 0 then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
+  async function loadAccountRaw(acctId) {
+    const raw = await upstash(['GET', billingKeys.account(acctId)]);
+    return typeof raw === 'string' && raw ? raw : null;
+  }
+  /**
+   * 台帳を読み、change で作った新しい台帳を、読んだときから変わっていなければ書く。変わっていたら読み直して作り直す。
+   * @param {string} acctId
+   * @param {(latest: any) => any} change 最新の台帳(無ければ null)から、書く台帳を返す。書かないときは null
+   */
+  async function updateAccount(acctId, change) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const raw = await loadAccountRaw(acctId);
+      const latest = parseAccount(raw);
+      const next = change(latest);
+      if (!next) return latest;
+      const ok = await upstash(['EVAL', CAS_SCRIPT, '1', billingKeys.account(acctId), raw ?? '', JSON.stringify(next)]);
+      if (Number(ok) === 1) return next;
+      if (typeof change.conflict === 'function') await change.conflict();
+    }
+    throw new Error('account_busy');
   }
   async function accountByCode(code) {
     if (!isValidSupporterCode(code)) return null;
@@ -429,31 +451,39 @@ export function createBillingService(deps) {
       acct = { acctId, provider: 'stripe', customerId, createdAtMs: t, codeHash: '', email: '' };
       await upstash(['SET', custKey, acctId]);
     }
-    const priceId = ourItem.price.id;
-    const periodEnd = sub.current_period_end ?? ourItem.current_period_end;
     const email = extra.email || acct.email || '';
     const gift = isGiftSubscription(sub) && sub.id ? await checkGiftUse(sub, acct, email) : null;
     // 上で Stripe に聞いている間に、支払いの知らせや PC の登録が台帳を書き換えていることがある。古い写しで戻さないよう読み直して重ねる
-    const latest = { ...acct, ...(await loadAccount(acct.acctId)) };
-    // ギフトパスは1人1回。有料の支払いが一度でもあれば止めない(払った人を止めない)。
-    const giftPaid = Boolean(latest.giftPaid) || extra.paid === true;
-    const giftHold = !giftPaid && (Boolean(latest.giftHold) || gift?.repeat === true);
-    const giftKinds = gift ? [...new Set([...(latest.giftKinds || []), ...gift.kinds])] : latest.giftKinds;
-    acct = {
-      ...latest,
-      ...(giftKinds ? { giftKinds } : {}),
-      giftHold,
-      giftPaid,
-      subscriptionId: sub.id || acct.subscriptionId || '',
-      status: String(sub.status || acct.status || ''),
-      priceId,
-      plan: planFromPriceId(priceId, env),
-      currentPeriodEndMs: Number.isFinite(periodEnd) ? periodEnd * 1000 : acct.currentPeriodEndMs || 0,
-      email: extra.email || latest.email || '',
-      updatedAtMs: t
+    // 読んでから書くまでの間に書き換わっていたら、読み直して重ね直す(比べて書く)。
+    //   そのときは Stripe にもう一度契約を聞き、解約など新しい状態を古い写しで戻さない。
+    let current = sub;
+    const build = (stored) => {
+      const latest = { ...acct, ...(stored || {}) };
+      const item = (current?.items?.data || []).find((it) => planFromPriceId(it?.price?.id, env) !== 'supporter') || ourItem;
+      const pid = item.price.id;
+      const end = current.current_period_end ?? item.current_period_end;
+      // ギフトパスは1人1回。有料の支払いが一度でもあれば止めない(払った人を止めない)。
+      const giftPaid = Boolean(latest.giftPaid) || extra.paid === true;
+      const giftHold = !giftPaid && (Boolean(latest.giftHold) || gift?.repeat === true);
+      const giftKinds = gift ? [...new Set([...(latest.giftKinds || []), ...gift.kinds])] : latest.giftKinds;
+      return {
+        ...latest,
+        ...(giftKinds ? { giftKinds } : {}),
+        giftHold,
+        giftPaid,
+        subscriptionId: current.id || acct.subscriptionId || '',
+        status: String(current.status || latest.status || ''),
+        priceId: pid,
+        plan: planFromPriceId(pid, env),
+        currentPeriodEndMs: Number.isFinite(end) ? end * 1000 : latest.currentPeriodEndMs || 0,
+        email: extra.email || latest.email || '',
+        updatedAtMs: t
+      };
     };
-    await saveAccount(acct);
-    return acct;
+    build.conflict = async () => {
+      if (sub.id && typeof stripe.getSubscription === 'function') current = (await stripe.getSubscription(sub.id)) || current;
+    };
+    return updateAccount(acct.acctId, build);
   }
 
   /** 2回目のギフトパスのとき、画面に「いつから使えるか」を出すための材料。 */
@@ -590,8 +620,11 @@ export function createBillingService(deps) {
         // まだどの PC にも登録していないコードへ2台が同時に来ても、登録できるのは SET NX で確保できた1台だけ。
         const reserved = await upstash(['SET', bindKey, tag, 'NX']);
         if (reserved === null) {
+          // 確保できなかった側は、登録されている PC が自分だと読めたときだけ先へ進む。
+          //   読む前に「この PC に移す」で登録が消えて空になっていたときも 409(勝った側がもう証明書を受け取っているため)。
+          //   登録が空なら、次に取りに来たときに登録できる
           const held = await upstash(['GET', bindKey]);
-          if (held && held !== tag) return { status: 409, body: { ok: false, error: 'device_limit' } };
+          if (held !== tag) return { status: 409, body: { ok: false, error: 'device_limit' } };
         }
         // 確保している間に台帳が書き換わっていることがあるので読み直す
         const latest = (await loadAccount(acct.acctId)) || acct;
@@ -623,8 +656,9 @@ export function createBillingService(deps) {
       }
       await upstash(['DEL', bindKey]);
       // 書き換える直前の台帳に重ねる(同じころに届いた解約を古い写しで戻さない)
-      const latest = { ...acct, ...((await loadAccount(acct.acctId)) || {}) };
-      await saveAccount({ ...latest, deviceTag: '', deviceBoundAtMs: 0, deviceResetAtMs: t });
+      // 変える項目(PC の登録と入れ替えの時刻)だけを、書く直前の最新の台帳に重ねる。
+      //   読んでから書くまでの間に解約などが書かれていたら、読み直して重ね直す(比べて書く)
+      await updateAccount(acct.acctId, (latest) => (latest ? { ...latest, deviceTag: '', deviceBoundAtMs: 0, deviceResetAtMs: t } : null));
       return { status: 200, body: { ok: true } };
     },
 
