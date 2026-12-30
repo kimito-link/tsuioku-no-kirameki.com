@@ -257,15 +257,14 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 選んだ大きさを、窓に収まるいちばん大きいところまでで出す(実際に置いて測る)。 */
   const fit = () => {
     if (root.hasAttribute('data-empty')) return;
-    const key = `${desired}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}`;
+    const key = `${desired}|${wide}|${root.dataset.nlPickupKey || ''}|${window.innerWidth}x${window.innerHeight}|${document.documentElement.clientWidth}`;
     if (key === fittedFor) return;
     fittedFor = key;
-    const target = desired >= VENUE_PICKUP_SCALE_MAX ? VENUE_PICKUP_SCALE_MAX : Math.round(desired * winScale() * 100) / 100;
+    const target = Math.min(VENUE_PICKUP_SCALE_MAX, Math.round(desired * winScale() * 100) / 100);
     root.style.removeProperty('--nlsb-pickup-px');
     root.removeAttribute('data-tight');
     applyScale(target);
     relayout();
-    if (!readable()) roomForLines();
     if (target > 1 && !fits()) {
       let lo = 1;
       let hi = target;
@@ -276,6 +275,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       applyScale(Math.floor(lo * 100) / 100);
       relayout();
     }
+    // いつもの余白のまま窓に収まる大きさを先に決め、それでも1行が細い狭い窓だけ余白を詰める
+    if (!readable()) roomForLines();
     paintButtons();
   };
   const choose = (/** @type {number} */ next, /** @type {number | null} */ nextWide = null) => {
@@ -290,7 +291,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   /** 映像に合わせた幅(大きさ 1 のときの幅)。venueBar の placePickup が scaleWidth に渡す値。 */
   let baseWidth = 0;
   const widthNow = () => {
-    const w = venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide);
+    // ふちで決めた幅も、文字と同じく窓に合わせた「いつもの大きさ」の何倍かで覚える
+    const w = venuePickupScaledWidth(baseWidth, scale, window.innerWidth, wide === null ? null : wide * winScale());
     // 余白を詰めても1行が細いとても狭い窓では、窓の左右のすき間(32px)も本文に回す(8px まで)
     if (!root.hasAttribute('data-tight') || !(w > 0)) return w;
     const vw = document.documentElement.clientWidth;
@@ -346,7 +348,7 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const byWidth = normalizeVenuePickupScale(scale0 * width / box.width);
     cancelAnimationFrame(resizeRaf);
     clearTimeout(settleTimer);
-    const widen = () => { wide = normalizeVenuePickupWide(width / baseWidth) ?? wide; };
+    const widen = () => { wide = normalizeVenuePickupWide(width / baseWidth / winScale()) ?? wide; };
     settle = () => {
       cancelAnimationFrame(resizeRaf);
       clearTimeout(settleTimer);

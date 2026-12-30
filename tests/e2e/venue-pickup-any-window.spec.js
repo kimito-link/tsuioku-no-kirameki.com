@@ -47,6 +47,7 @@ const measure = (page) => page.evaluate(() => {
   const font = parseFloat(getComputedStyle(body).fontSize);
   return {
     lines: lines.map((l) => l.text),
+    tight: root.hasAttribute('data-tight'),
     font,
     chars: b.width / font,
     cut: Math.max(root.scrollWidth - root.clientWidth, body.scrollWidth - body.clientWidth),
@@ -89,6 +90,7 @@ test('PICK UP は、小さい窓・縦長・横長・大きいモニターのど
         expect(m.cut, at).toBeLessThanOrEqual(1);
         expect(m.inside, at).toBe(true);
         expect(m.nameCut, `${at}: 名前が切れた`).toBeLessThanOrEqual(1);
+        if (width > 720) expect(m.tight, `${at}: 広い窓で余白が詰まった`).toBe(false);
         expect(m.name, at).toBe(NAME);
         expect(m.gripOverText, `${at}: つまみが本文に重なった`).toBe(false);
         if (m.lines.length > 1) expect(m.chars, `${at}: 1行が細い`).toBeGreaterThanOrEqual(LINE_CHARS - 0.1);
