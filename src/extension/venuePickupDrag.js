@@ -218,7 +218,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     const atMax = desired >= VENUE_PICKUP_SCALE_MAX;
     maxBtn.textContent = atMax ? '戻す' : '最大';
     maxBtn.title = atMax ? 'いつもの大きさへ戻す' : '画面いっぱいにする';
-    smallerBtn.disabled = scale <= 1 && !atMax && wide === null;
+    // 窓に合わせて 18px に縮んでいても、覚えた大きさが大きいなら A− で戻せる
+    smallerBtn.disabled = scale <= 1 && desired * winScale() <= 1.01 && !atMax && wide === null;
     biggerBtn.disabled = atMax || scale < desired * winScale() - 0.01;
   };
   /** 大きさを試す。置き直しはしない(試すたびに映像や会場の箱まで測ることになる)。 */
@@ -290,6 +291,11 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
   };
   /** 1段変える。ふちで決めた幅も同じだけ変え、いちばん小さい文字(18px)まで戻ったら幅も戻す。 */
   const stepBy = (/** @type {number} */ by) => {
+    // すでに 18px なら、覚えていた大きい値だけをいつもの大きさへ戻す
+    if (by < 1 && scale <= 1 && desired > 1) {
+      choose(1, null);
+      return;
+    }
     const next = Math.max(1, scale * by);
     choose(toDesired(next), wide === null || (by < 1 && scale * by < 1) ? null : wide * by);
   };
