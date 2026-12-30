@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "d9fdda60f058c18f80b9fb1340481a70785ddbdf",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:34:13.438Z",
+  "fixedBy": "grok",
+  "what": "test: CIで直す前後を確かめる単体テストを追加する",
+  "why": "ストア画像の試し撮りで気づいた表示の問題と、その退行を検知するテストを確認するため",
+  "focus": "共通部品と全サービスでの表示、追加した単体テスト",
+  "files": [
+    ".pending-changelog/venue-person-panel-1230.md",
+    "src/extension/venuePersonPanelReadable.test.js",
+    "src/extension/venueSpeechGiftsCss.js",
+    "tests/e2e/venue-person-panel-readable.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}

@@ -17,7 +17,20 @@
       "model": "codex-cli",
       "status": "ran",
       "findings": [
-        "狭い画面でも元のボタン操作ができ、多い発言はスクロールできることを確認。現状の重なりは最小限の表示拡大として維持。"
+        {
+          "severity": "low",
+          "file": "src/extension/venueSpeechGiftsCss.js",
+          "line": 10,
+          "reason": "高さを広げると、狭い画面や会場を移動した場合に操作欄を覆う範囲が広がる。",
+          "handled": "見送り: 一度に多くの発言を読むための最小限の拡大で、閉じるボタンのある重ね表示。通常画面の撮影では下部の数字と発言欄が残っていることを確認した。"
+        },
+        {
+          "severity": "low",
+          "file": "tests/e2e/venue-person-panel-readable.spec.js",
+          "line": 42,
+          "reason": "E2Eテストはダミー要素で高さと背景を確認しており、実際の発言や操作欄との重なりは確認しない。",
+          "handled": "見送り: 追加テストは共通CSSの背景と高さの退行を全サービスで検知する用途。実際の12件の発言は撮影で確認した。"
+        }
       ]
     },
     {
