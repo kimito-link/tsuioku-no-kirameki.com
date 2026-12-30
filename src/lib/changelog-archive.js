@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2704',
+    date: '2026-12-29',
+    summary: '会場の数字が消えるのを直しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '動画や投稿の会場を開いたまま別のタブで動画を開くと、会場の再生・いいね・コメントなどの数字が消えて戻らなかったのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2703',
     date: '2026-12-29',
     summary: 'スクロールしなくてもコメントが続けて入るように',
