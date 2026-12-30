@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (529)
+- 📁 **.cross-review/** (530)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -585,6 +585,7 @@
   - `20261230-e2b16f5e.json`
   - `20261230-e80141754.json`
   - `20261230-eb5a231d.json`
+  - `20261230-f75f6eec6.json`
   - `20261230-fdce57474-muse.json`
   - `20261230-fe3fdf79.json`
   - `20261230-ffaf98d53-muse.json`
@@ -1917,7 +1918,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4125)
+- 📁 **src/** (4126)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1954,7 +1955,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (382)
+  - 📁 **extension/** (383)
     - 📁 **popup/** (54)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2289,6 +2290,7 @@
     - `venueVideoGrid.js` — 会場モードの「動画のページ」だけに出す、席+吹き出し(DOM の配線)。
     - `venueVideoGrid.review2271.test.js`
     - `venueVideoGrid.review2275.test.js`
+    - `venueVideoGrid.stuckRead.test.js`
     - `venueVideoTopicBar2365.test.js`
     - `venueVoiceOnOpen.wiring.test.js`
     - `venueVoicePerson.js` — 会場の発言パネル(席のアイコンを押すと開く)の「この人の読み上げ ふつう/読まない/先に読む」。
