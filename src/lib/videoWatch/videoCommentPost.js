@@ -203,6 +203,8 @@ function igCodeFromPath(path) {
 function igShortcodeOf(href) {
   const h = String(href || '').trim();
   if (!h) return '';
+  // 先頭に / の無い相対リンクは、今のページからの相対になるので根拠にしない
+  if (!h.startsWith('/') && !/^https?:\/\//i.test(h)) return '';
   try {
     const u = new URL(h, 'https://www.instagram.com/');
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
@@ -251,12 +253,16 @@ function igPostContainer(box) {
  * @param {Element} container
  * @returns {Set<string>}
  */
-function igContainerCodes(container) {
+function igContainerCodes(container, includeUntimed = false) {
   /** @type {Set<string>} */
   const codes = new Set();
   for (const a of container.querySelectorAll('a[href]')) {
     // 追憶自身の会場にあるリンクは、どの投稿の欄かの根拠にしない
     if (a.closest('#nlsb-venue-root')) continue;
+    // 投稿自身の日時リンクだけを根拠にする。隠れたリンクとコメント form の中のリンクは数えない
+    if (!includeUntimed && !a.querySelector('time')) continue;
+    if (a.closest('form')) continue;
+    if (!igShown(a)) continue;
     const c = igShortcodeOf(a.getAttribute('href'));
     if (c) codes.add(c);
   }
@@ -270,10 +276,10 @@ function igContainerCodes(container) {
  * @param {string} code
  * @returns {boolean}
  */
-function igIsOpenPostBox(el, code) {
+function igIsOpenPostBox(el, code, includeUntimed = false) {
   if (!code || !el.isConnected) return false;
   if (igPageCode(el.ownerDocument) !== code) return false;
-  const codes = igContainerCodes(igPostContainer(el));
+  const codes = igContainerCodes(igPostContainer(el), includeUntimed);
   return codes.size === 1 && codes.has(code);
 }
 
@@ -479,14 +485,16 @@ async function postInstagram(doc, text, sleep) {
       await sleep(200);
       if (moved()) return { ok: false, reason: 'video-send-unconfirmed' };
       if (box.isConnected) {
-        if (!igIsOpenPostBox(box, startCode)) return { ok: false, reason: 'video-send-unconfirmed' };
+        // 押した同じ欄が残り、住所の投稿も変わらず、欄が空なら送れたとする。
+        // 関連リンクが後から増えても、同じ欄が空になったことは送信の証拠として扱う
         if (!igNorm(readText())) return { ok: true };
+        if (!igIsOpenPostBox(box, startCode)) return { ok: false, reason: 'video-send-unconfirmed' };
       } else {
         // Instagram が送信後に同じ投稿の欄を作り直すことがある。
         // 同じ投稿1件だけだと確かめられる欄だけを見る
         const next = findInstagramBox(doc).box;
         if (next) {
-          if (igIsOpenPostBox(next, startCode) && !igNorm(igReadText(next))) return { ok: true };
+          if (igIsOpenPostBox(next, startCode, true) && !igNorm(igReadText(next))) return { ok: true };
         }
       }
     }

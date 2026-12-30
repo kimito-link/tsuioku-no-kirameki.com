@@ -171,7 +171,7 @@ describe('postVideoComment Instagram', () => {
     const wrap = document.createElement(opts.tag || 'div');
     if (opts.role) wrap.setAttribute('role', opts.role);
     if (opts.hidden) wrap.style.display = 'none';
-    wrap.innerHTML = (code ? '<a href="/p/' + code + '/">投稿</a>' : '')
+    wrap.innerHTML = (code ? '<a href="/p/' + code + '/"><time>1日前</time></a>' : '')
       + '<form><textarea aria-label="コメントを追加…" placeholder="コメントを追加…"></textarea><div role="button" tabindex="0">投稿</div></form>';
     if (opts.noForm) wrap.querySelector('form').replaceWith(...wrap.querySelector('form').childNodes);
     document.body.appendChild(wrap);
@@ -242,7 +242,7 @@ describe('postVideoComment Instagram', () => {
 describe('postVideoComment Instagram 送信の途中の変化', () => {
   function mount(onClick = null) {
     window.history.replaceState({}, '', '/reels/OPEN123/');
-    document.body.innerHTML = '<article><a href="/reel/OPEN123/">投稿</a><form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></article>';
+    document.body.innerHTML = '<article><a href="/reel/OPEN123/"><time>1日前</time></a><form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></article>';
     const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
     const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
     /** @type {string[]} */
@@ -346,7 +346,7 @@ describe('postVideoComment Instagram 送信の途中の変化', () => {
     mount((ta) => {
       ta.value = '';
       ta.closest('article')?.remove();
-      document.body.innerHTML = '<article><a href="/p/OTHER456/">別</a><form><textarea aria-label="コメントを追加…"></textarea></form></article>';
+      document.body.innerHTML = '<article><a href="/p/OTHER456/"><time>1日前</time></a><form><textarea aria-label="コメントを追加…"></textarea></form></article>';
     });
     expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
   });
@@ -356,7 +356,7 @@ describe('postVideoComment Instagram 送信の途中の変化', () => {
 describe('postVideoComment Instagram Muse レビューの確認', () => {
   function mount(url = '/p/OPEN123/', code = 'OPEN123') {
     window.history.replaceState({}, '', url);
-    document.body.innerHTML = '<main><article>' + (code ? '<a href="/p/' + code + '/">投稿</a>' : '')
+    document.body.innerHTML = '<main><article>' + (code ? '<a href="/p/' + code + '/"><time>1日前</time></a>' : '')
       + '<form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></article></main>';
     const article = /** @type {HTMLElement} */ (document.querySelector('article'));
     const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
@@ -455,7 +455,7 @@ describe('postVideoComment Instagram Muse レビューの確認', () => {
 
   it('contenteditable の欄でも、押す前に止めたら自分の文を消す', async () => {
     window.history.replaceState({}, '', '/p/OPEN123/');
-    document.body.innerHTML = '<article><a href="/p/OPEN123/">投稿</a><form><div contenteditable="true" role="textbox" aria-label="コメントを追加…"></div><div role="button" aria-disabled="true">投稿する</div></form></article>';
+    document.body.innerHTML = '<article><a href="/p/OPEN123/"><time>1日前</time></a><form><div contenteditable="true" role="textbox" aria-label="コメントを追加…"></div><div role="button" aria-disabled="true">投稿する</div></form></article>';
     const ed = /** @type {HTMLElement} */ (document.querySelector('[contenteditable]'));
     const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
     document.execCommand = vi.fn((cmd, _ui, value) => {
@@ -474,7 +474,7 @@ describe('postVideoComment Instagram Muse レビューの確認', () => {
   it('contenteditable に最初から同じ文の下書きがあれば、押す前に止めても消したり入れ直したりしない', async () => {
     for (const hidden of [false, true]) {
       window.history.replaceState({}, '', '/p/OPEN123/');
-      document.body.innerHTML = '<article><a href="/p/OPEN123/">投稿</a><form><div contenteditable="true" role="textbox" aria-label="コメントを追加…"><p><a href="/someone/">@someone</a> こんにちは</p></div><div role="button" aria-disabled="true">投稿する</div></form></article>';
+      document.body.innerHTML = '<article><a href="/p/OPEN123/"><time>1日前</time></a><form><div contenteditable="true" role="textbox" aria-label="コメントを追加…"><p><a href="/someone/">@someone</a> こんにちは</p></div><div role="button" aria-disabled="true">投稿する</div></form></article>';
       const ed = /** @type {HTMLElement} */ (document.querySelector('[contenteditable]'));
       const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
       const originalHtml = ed.innerHTML;
@@ -665,14 +665,14 @@ describe('postVideoComment Instagram 送信先の共通判定', () => {
 
   it('押したあとに別の投稿のリンクが混ざったら、欄が作り直されても送れたとしない', async () => {
     for (const rebuild of [false, true]) {
-      const { clicked, state, root } = mount('<a href="/p/OPEN123/">投稿</a>' + form);
+      const { clicked, state, root } = mount('<a href="/p/OPEN123/"><time>1日前</time></a>' + form);
       state.onClick = () => {
         root.insertAdjacentHTML('beforeend', '<a href="/p/OTHER456/">関連</a>');
         if (rebuild) root.querySelector('form')?.remove();
         if (rebuild) root.insertAdjacentHTML('afterbegin', form);
         else /** @type {HTMLTextAreaElement} */ (root.querySelector('textarea')).value = '';
       };
-      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
+      expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual(rebuild ? { ok: false, reason: 'video-send-unconfirmed' } : { ok: true });
       expect(clicked).toEqual(['こんにちは']);
     }
   });
@@ -687,7 +687,7 @@ describe('postVideoComment Instagram 送信先の共通判定', () => {
       'https://www.instagram.com.example.com/p/OPEN123/',
       'https://example.com/?next=https://www.instagram.com/p/OPEN123/',
     ]) {
-      const { ta, clicked } = mount('<div><a href="' + href + '">リンク</a>' + form + '</div>');
+      const { ta, clicked } = mount('<div><a href="' + href + '"><time>1日前</time></a>' + form + '</div>');
       expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep }), href).toEqual({ ok: false, reason: 'no-input' });
       expect(ta.value).toBe('');
       expect(clicked).toEqual([]);
@@ -701,7 +701,7 @@ describe('postVideoComment Instagram 送信先の共通判定', () => {
       '/p/OPEN123/c/17946890711661377/',
       '//instagram.com/reels/OPEN123/',
     ]) {
-      const { clicked } = mount('<div><a href="' + href + '">リンク</a><a href="https://example.com/p/OTHER456/">外部</a>' + form + '</div>');
+      const { clicked } = mount('<div><a href="' + href + '"><time>1日前</time></a><a href="https://example.com/p/OTHER456/">外部</a>' + form + '</div>');
       expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep }), href).toEqual({ ok: true });
       expect(clicked).toEqual(['こんにちは']);
     }
@@ -709,7 +709,7 @@ describe('postVideoComment Instagram 送信先の共通判定', () => {
 
   it('住所に投稿の番号が無ければ、欄が1つでも書かず送らず、既存の案内を出す', async () => {
     for (const url of ['/reels/', '/', '/owner/', '/reels/?next=/p/OPEN123/']) {
-      for (const link of ['', '<a href="/p/OPEN123/">投稿</a>']) {
+      for (const link of ['', '<a href="/p/OPEN123/"><time>1日前</time></a>']) {
         const { ta, clicked } = mount('<div>' + link + form + '</div>', url);
         const r = await postVideoComment(document, 'instagram', 'こんにちは', { sleep });
         expect(r, url).toEqual({ ok: false, reason: 'no-input' });
@@ -742,7 +742,7 @@ describe('postVideoComment Instagram 送信先の共通判定', () => {
     } };
     const fn = new Function('chrome', 'document', 'videoIdentityFromUrl', 'watchPageUrl', 'postVideoComment', 'isCurrentWatchLiveNow', 'mountedVid', 'PAGE_PLATFORM',
       js + '; return postFromVenue;')(chrome, document, videoIdentityFromUrl, () => href, postVideoComment, () => false, 'igpost:OPEN123', { id: 'instagram' });
-    const { ta, clicked } = mount('<div><a href="/p/OPEN123/">投稿</a>' + form + '</div>', '/reels/');
+    const { ta, clicked } = mount('<div><a href="/p/OPEN123/"><time>1日前</time></a>' + form + '</div>', '/reels/');
     expect(await fn('こんにちは')).toEqual({ ok: false, reason: 'no-input' });
     expect(messages).toEqual([]);
     /** @type {any[]} */
@@ -755,6 +755,102 @@ describe('postVideoComment Instagram 送信先の共通判定', () => {
     href = 'https://www.instagram.com/p/OPEN123/';
     window.history.replaceState({}, '', '/p/OPEN123/');
     expect(await fn('こんにちは')).toEqual({ ok: true });
+    expect(clicked).toEqual(['こんにちは']);
+  });
+});
+
+
+describe('postVideoComment Instagram 4回目のレビュー', () => {
+  const form = '<form><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form>';
+  function mount(inner, url = '/p/OPEN123/') {
+    window.history.replaceState({}, '', url);
+    document.body.innerHTML = '<main id="post">' + inner + '</main>';
+    const ta = /** @type {HTMLTextAreaElement} */ (document.querySelector('textarea'));
+    const btn = /** @type {HTMLElement} */ (document.querySelector('[role="button"]'));
+    const clicked = [];
+    const state = { onClick: null };
+    btn.addEventListener('click', () => {
+      clicked.push(ta.value);
+      if (state.onClick) state.onClick();
+      else ta.value = '';
+    });
+    return { ta, btn, clicked, state, root: /** @type {HTMLElement} */ (document.getElementById('post')) };
+  }
+  afterEach(() => { window.history.replaceState({}, '', '/'); });
+
+  it('Instagram のライブは会場の対象にならず、会場からの送信も前の投稿へ送らない', async () => {
+    const { venueVideoPageFromUrl } = await import('./vodWatchUrl.js');
+    for (const url of [
+      'https://www.instagram.com/owner/live/',
+      'https://www.instagram.com/owner/live/123/',
+      'https://www.instagram.com/live/owner/',
+    ]) {
+      expect(videoIdentityFromUrl(url), url).toBeNull();
+      expect(venueVideoPageFromUrl(url), url).toBeNull();
+    }
+    const src = readFileSync('extension-youtube/src/venue-inline-entry.js', 'utf8');
+    expect(src).toContain('if (!vid) {');
+    expect(src).toContain('setRootShown(false);');
+    const a = src.indexOf('function videoCommentTarget(');
+    const start = src.indexOf('function postFromVenue(');
+    const end = src.indexOf('/** スーパーチャットボタンはライブ中だけ出す', start);
+    const ts = await import('typescript');
+    const js = ts.default.transpileModule(src.slice(a, end), { compilerOptions: { target: ts.default.ScriptTarget.ES2020 } }).outputText;
+    const messages = [];
+    const chrome = { runtime: {
+      sendMessage: (m) => { messages.push(m); return Promise.resolve({ ok: true }); },
+      onMessage: { addListener: () => {} },
+    } };
+    const href = 'https://www.instagram.com/owner/live/';
+    const fn = new Function('chrome', 'document', 'videoIdentityFromUrl', 'watchPageUrl', 'postVideoComment', 'isCurrentWatchLiveNow', 'mountedVid', 'PAGE_PLATFORM',
+      js + '; return postFromVenue;')(chrome, document, videoIdentityFromUrl, () => href, postVideoComment, () => false, 'igpost:OPEN123', { id: 'instagram' });
+    const { clicked } = mount('<div><a href="/p/OPEN123/"><time>1日前</time></a>' + form + '</div>', '/owner/live/');
+    const r = await fn('こんにちは');
+    expect(r.ok).toBe(false);
+    expect(messages).toEqual([]);
+    expect(clicked).toEqual([]);
+  });
+
+  it('内側に関連リンクだけがあり、外側の日時リンクが別の投稿なら書かず送らない', async () => {
+    const { ta, clicked } = mount('<div><div><a href="/p/OPEN123/">関連</a>' + form + '</div><a href="/p/OTHER456/"><time>2日前</time></a></div>');
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'no-input' });
+    expect(ta.value).toBe('');
+    expect(clicked).toEqual([]);
+  });
+
+  it('先頭に / の無い相対リンク、隠れたリンク、form の中のリンクだけでは書かず送らない', async () => {
+    const cases = [
+      '<div><a href="p/OPEN123/"><time>1日前</time></a>' + form + '</div>',
+      '<div><a href="/p/OPEN123/" style="display:none"><time>1日前</time></a>' + form + '</div>',
+      '<div><a href="/p/OPEN123/" hidden><time>1日前</time></a>' + form + '</div>',
+      '<div><form><a href="/p/OPEN123/"><time>1日前</time></a><textarea aria-label="コメントを追加…"></textarea><div role="button">投稿する</div></form></div>',
+    ];
+    for (const inner of cases) {
+      const { ta, clicked } = mount(inner);
+      const r = await postVideoComment(document, 'instagram', 'こんにちは', { sleep });
+      expect(r.ok, inner).toBe(false);
+      expect(ta.value, inner).toBe('');
+      expect(clicked, inner).toEqual([]);
+    }
+  });
+
+  it('押したあと同じ欄が空になり、住所の投稿が変わっていなければ、関連リンクが増えても送れたとする', async () => {
+    const { clicked, state, root } = mount('<div><a href="/p/OPEN123/"><time>1日前</time></a>' + form + '</div>');
+    state.onClick = () => {
+      root.querySelector('textarea').value = '';
+      root.querySelector('div').insertAdjacentHTML('beforeend', '<a href="/p/OTHER456/">関連</a>');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: true });
+    expect(clicked).toEqual(['こんにちは']);
+  });
+
+  it('押したあとに欄が作り直され、関連リンクが混ざったときは送れたとしない', async () => {
+    const { clicked, state, root } = mount('<div><a href="/p/OPEN123/"><time>1日前</time></a>' + form + '</div>');
+    state.onClick = () => {
+      root.querySelector('form')?.remove();
+      root.insertAdjacentHTML('beforeend', form + '<a href="/p/OTHER456/">関連</a>');
+    };
+    expect(await postVideoComment(document, 'instagram', 'こんにちは', { sleep })).toEqual({ ok: false, reason: 'video-send-unconfirmed' });
     expect(clicked).toEqual(['こんにちは']);
   });
 });
