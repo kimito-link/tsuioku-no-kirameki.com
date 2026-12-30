@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "42da1b5bbf176ea500cfd8de655d0e62c92dcbad",
+  "base": "38c17c743de59feb47b16bbaefe9aa47ad234e48",
+  "at": "2026-12-30T02:40:41+00:00",
+  "fixedBy": "claude",
+  "what": "記録を OFF にしている間は、動画・録画のコメントを記録の箱に残さない",
+  "why": "動画の保存口が横の欄の記録のスイッチを見ていなかった",
+  "focus": "ON のときに記録が抜けないか",
+  "files": [
+    ".cross-review/20261230-147b951c.json",
+    ".pending-changelog/video-recording-off.md",
+    "extension-youtube/src/background-entry.js",
+    "extension-youtube/src/videoRecordedCardStore.js",
+    "extension-youtube/src/ytVideoCommentArchive.js",
+    "src/extension/nico-video-watch-entry.js",
+    "src/extension/recordingConsentGate.js",
+    "src/lib/videoWatch/videoCommentArchive.js",
+    "src/lib/videoWatch/videoRecordingOffAllServices.test.js",
+    "tests/e2e/video-recording-off.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
