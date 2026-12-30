@@ -208,10 +208,12 @@ export function wireShareCard(doc, deps) {
     canvas.setAttribute('aria-label', shareCardSpoken(m));
   };
 
-  const open = async () => {
+  /** @param {boolean} reopen 配信が替わって読み直している途中か */
+  const open = async (reopen = false) => {
     const turn = ++opened;
     model = await readShareCard(doc, deps);
-    if (turn !== opened) return;
+    // 読み直している間に利用者が窓を閉じたら、閉じた窓を開き直さない
+    if (turn !== opened || (reopen && !dialog.open)) return;
     status.textContent = model ? '' : NO_PAGE_TEXT;
     canvas.hidden = true;
     wait.hidden = !model;
@@ -219,7 +221,8 @@ export function wireShareCard(doc, deps) {
     form.hidden = !model;
     text.value = model ? shareCardText(model) : '';
     el('shareCardLink').textContent = model ? `${model.url} #${SHARE_CARD_HASHTAG}` : '';
-    dialog.showModal();
+    // 読み込みを待つ間に配信が替わって読み直すとき、すでに開いている窓をもう一度開くと例外で止まる
+    if (!dialog.open) dialog.showModal();
     if (!model) return;
     const m = model;
     const saved = await chrome.storage.local.get(KEY_SHARE_CARD_PREFS);
@@ -235,7 +238,7 @@ export function wireShareCard(doc, deps) {
     // 待つ間に横の欄が別の配信へ替わったら、前の配信の物と混ぜず、最初から読み直す
     const now = await readShareCard(doc, deps);
     if (turn !== opened || !dialog.open) return;
-    if (now?.url !== m.url || now.title !== m.title || now.caster.name !== m.caster.name) return open();
+    if (now?.url !== m.url || now.title !== m.title || now.caster.name !== m.caster.name) return open(true);
     pics = { frame, ...faces, mascots: mascots.filter((x) => x !== null) };
     /** @type {HTMLElement} */ (useFrame.closest('label')).hidden = !frame;
     /** @type {HTMLElement} */ (useNames.closest('label')).hidden = !m.supporters.length;
