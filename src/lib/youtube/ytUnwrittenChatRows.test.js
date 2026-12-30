@@ -150,8 +150,11 @@ describe('配線: 裏方(background-entry.js)は書けなかった束を覚え�
   });
 
   it('保存の仕事は、記録が ON と分かってから覚えている行を先頭にして束を組む', () => {
-    const on = bg.indexOf('if (!(await ytRecordingOn())) {');
-    const start = bg.indexOf('const enrichedIncoming = ytUnwrittenChatRows.take(videoId);');
+    // 書き直し(retryUnwrittenYtChatRows)にも同じ判定があるので、保存の仕事(YT_CHAT_ITEMS)の中だけで順番を見る
+    const job = bg.indexOf("if (message.type === 'YT_CHAT_ITEMS') {");
+    expect(job).toBeGreaterThan(0);
+    const on = bg.indexOf('if (!(await ytRecordingOn())) {', job);
+    const start = bg.indexOf('const enrichedIncoming = ytUnwrittenChatRows.take(videoId);', job);
     const loop = bg.indexOf('for (const rawItem of incoming) {', start);
     expect(on).toBeGreaterThan(0);
     expect(start).toBeGreaterThan(on);
@@ -166,7 +169,7 @@ describe('配線: 裏方(background-entry.js)は書けなかった束を覚え�
     const write = body.indexOf('appendYtStreamCommentsIdb(');
     expect(off).toBeGreaterThan(0);
     expect(write).toBeGreaterThan(off);
-    expect(body.slice(off, write)).toMatch(/ytUnwrittenChatRows\.keep\(videoId, rows,/);
+    expect(body.slice(off, write)).toMatch(/ytUnwrittenChatRows\.keep\(videoId, rows, \(\) => retryUnwrittenYtChatRows\(videoId\)\);\s*return;/);
   });
 
   it('書き直しは保存の列に並び、通ったら帯を消し、失敗したら覚え直す', () => {
