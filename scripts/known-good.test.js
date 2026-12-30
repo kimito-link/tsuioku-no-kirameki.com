@@ -12,6 +12,8 @@ const feel = (over = {}) => ({
     videoScrollMiss: { value: 0, runs: [0, 0, 0] },
     marketingRepaints: { value: 0, runs: [0, 0, 0] },
     receiveDropped: { value: 0, runs: [0, 0, 0] },
+    venueOpenMs: { value: 90, runs: [90, 90, 90] },
+    popOpenMs: { value: 1200, runs: [1200, 1200, 1200] },
     ...over,
   },
 });
