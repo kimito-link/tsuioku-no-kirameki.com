@@ -1202,6 +1202,7 @@
 | `src/lib/commenterSurvivalCurve.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/commentFatigue.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/commentHarvest.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/commentIntentTally.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/commentKindnessDisplayModel.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/commentMirrorPublishGate.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/commentObservabilityDiag.js` | 1 | 記録エンジン(watchページ常駐) |

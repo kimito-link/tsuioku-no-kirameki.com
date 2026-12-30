@@ -10900,6 +10900,16 @@
       ]
     },
     {
+      "file": "src/lib/commentIntentTally.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/commentKindnessDisplayModel.js",
       "featureCount": 1,
       "features": [
