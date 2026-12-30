@@ -7,7 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 describe('repro duplicate rows', () => {
   it('overlapping polls do not add the same unsure post twice', async () => {
-    let release = [];
+    const release = [];
     let postId = '';
     let holdGet = false;
     globalThis.fetch = vi.fn(async (url, init) => {
