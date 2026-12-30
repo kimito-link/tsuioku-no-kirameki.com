@@ -234,11 +234,12 @@ async function checkNumbers(report, view, gifts) {
     await expect(top.nth(i)).toContainText(String(n));
   }
 
-  // 応援者の一覧。コメントとギフトの両方がある人も1行
+  // 応援者の一覧。コメントとギフトの両方がある人も1行。ギフトの無い Instagram の投稿には出さず、よく書いてくれた人の表だけにする
   const cheer = await report.locator('#mkt-supporter-chikuran tbody tr').evaluateAll((trs) => trs.map((tr) => ({
     name: tr.querySelector('[data-label="応援者"]')?.textContent.trim() || '',
     comments: Number(tr.querySelector('[data-label="コメント"]')?.textContent),
   })));
+  if (view?.id === 'instagram') { expect(cheer.length, '投稿には応援者の一覧を出さない').toBe(0); return; }
   expect(cheer.length, '応援者の人数').toBe(people);
   for (const [i, n] of COUNTS.entries()) expect(cheer.filter((r) => r.name.includes(`応援${i + 1}`)).map((r) => r.comments)).toEqual([n]);
 

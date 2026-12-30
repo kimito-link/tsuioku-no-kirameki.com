@@ -6,6 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { reportPageKindOf, hiddenChaptersFor } from './marketingPlatformPlan.js';
 import { aggregateMarketingReport } from '../marketingAggregate.js';
 import { buildMarketingDashboardHtml } from '../marketingChartsHtml.js';
+import { buildBroadcasterProfileMarketingCardHtml } from '../broadcasterProfileCard.js';
+import { buildOperatorReportModel } from '../marketingOperatorReport.js';
+import { renderOperatorReportHtml } from '../marketingOperatorReportHtml.js';
 
 const T0 = Date.UTC(2026, 11, 20, 3, 0, 0);
 const comments = Array.from({ length: 60 }, (_, i) => ({
@@ -63,6 +66,40 @@ describe('Instagram の投稿のレポート', () => {
   it('コメントの章は残る', () => {
     for (const id of ['mkt-kpi', 'mkt-top-users', 'mkt-video-page', 'mkt-unique-words']) expect(html, id).toContain(`id="${id}"`);
   });
+});
+
+describe('運営者向けの章の言葉', () => {
+  /** @param {string} platformId @param {string} contentKind @param {boolean} withPast */
+  const op = (platformId, contentKind, withPast, pageKey = '') => {
+    const prefix = platformId === 'mixch' ? 'mx' : 'ig';
+    const rows = comments.map((c) => ({ ...c, userId: `${prefix}:10${c.userId.slice(1)}` }));
+    return visible(renderOperatorReportHtml(buildOperatorReportModel({
+    platformId, contentKind, pageKind: reportPageKindOf(platformId, contentKind, pageKey), liveId: 'lv900000001', comments: rows,
+    pastBroadcasts: withPast ? [{ liveId: 'lv900000002', comments: rows.slice(0, 5) }] : [],
+    followerSamples: [{ at: T0, count: 1000 }],
+    influenceCache: Object.fromEntries(rows.map((c) => [c.userId, { count: 20_000, at: Date.now() }])),
+    }))).join('\n');
+  };
+  it.each([true, false])('投稿には、過去の記録が有っても無くても配信の言葉が出ない(過去=%s)', (withPast) => {
+    expect(op('instagram', 'video', withPast).split('\n').filter((s) => LIVE_WORDS.test(s))).toEqual([]);
+  });
+  it('配信の録画と見逃しは、配信の言葉のまま', () => {
+    for (const [p, k] of [['twitch', 'video'], ['niconico', 'live_replay'], ['youtube', 'live_replay']]) {
+      const text = op(p, k, true);
+      expect(text, p).toContain('以前の配信で');
+      expect(text, p).not.toContain('以前の記録');
+    }
+  });
+  it('ミクチャの投稿動画は、録画と同じ扱いにしない', () => {
+    expect(op('mixch', 'video', true, 'mxmov:123')).toContain('投稿者の1割以上');
+    expect(op('mixch', 'video', true, 'mxlive:123')).toContain('配信者の1割以上');
+  });
+});
+
+it('顔の無い人の丸に、呼び方の1文字目が入る', () => {
+  const card = (creatorNoun) => buildBroadcasterProfileMarketingCardHtml(/** @type {any} */ ({ name: '合成の人', userId: 'u9', sns: [] }), { platformId: 'instagram', creatorNoun });
+  expect(card('投稿者')).toContain('aria-hidden="true">投</span>');
+  expect(card(undefined)).toContain('aria-hidden="true">配</span>');
 });
 
 describe('ほかのサービス', () => {
