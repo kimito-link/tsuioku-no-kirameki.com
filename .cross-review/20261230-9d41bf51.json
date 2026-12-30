@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "9d41bf5117355001ae172e681629f5e619d971bf",
+  "base": "589a4b9245f143741576bc1eb6b1847ed5f2fe8c",
+  "at": "2026-12-30T06:16:18+00:00",
+  "fixedBy": "claude",
+  "what": "0.1.2714 の申請の文書",
+  "why": "審査で見られる文を今の動きに合わせる",
+  "focus": "事実と違う文",
+  "files": [
+    ".cross-review/20261230-bbd8e657.json",
+    "AGENTS.md",
+    "docs/releases/cws-next-submission.md",
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/cws-submission-texts.md",
+    "docs/releases/privacy-justifications-ja.txt",
+    "scripts/cws-texts.test.js",
+    "tsuioku-no-kirameki/privacy.html",
+    "tsuioku-no-kirameki/update-notes.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
