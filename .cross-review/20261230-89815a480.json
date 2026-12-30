@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "89815a480",
+  "base": "8d5a41ef8",
+  "at": "2026-12-30T09:15:03+00:00",
+  "fixedBy": "grok",
+  "what": "記録係が書けなかったコメントの書き直しでも、横の欄で記録を OFF にしている間は保存しない",
+  "why": "保存に失敗したあと記録を OFF にすると、書き直しが OFF の間にコメントを保存することがあったため",
+  "files": [
+    "extension-youtube/src/background-entry.js",
+    "src/lib/youtube/ytUnwrittenChatRows.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 157,
+          "reason": "確認事項: ytRecordingOn() が例外を投げると、take した行が覚え直されずに消える",
+          "handled": "見送り: コードで確かめた。ytRecordingOn は readYtRecordingEnabled を呼び、その中で storage の読み取りを try/catch して、読めなければ true を返す (src/lib/youtube/ytRecordingSetting.js:34-42)。isRecordingEnabled は値を比べるだけなので投げない。行が消える形にはならない"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は承認。確認事項の ytRecordingOn() は例外を投げないことをコードで確かめた。"
+}
