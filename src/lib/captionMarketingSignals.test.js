@@ -136,6 +136,21 @@ describe('extractHashtagsAndMentions', () => {
     });
 
   it.each([
+    '商品提供を受けたわけではなく、自腹です', '商品提供を受けたことはなく、自腹レビューです',
+    '商品提供を受けてなくて、自分で買いました', '商品提供を受けたわけでもありません',
+    '商品提供を受けてもいません', '商品提供を受けておらず、自腹レビューです',
+    '商品提供を受けたのではなく、自腹です',
+    'https://example.com/特集商品をご提供いただいています/index.html',
+    'https://example.com/特集商品提供：サンプル/index.html',
+    'https://example.com/特集商品提供を受けました?utm_source=ig',
+    'https://example.com/guide?q=abc商品提供を受けました&page=2',
+    'https://example.com/guide情報をご提供いただきました',
+    'https://example.com/guide写真をご提供いただきました',
+  ])('否定の語尾・URLの続き・情報の提供をPR候補にしない（%s）', (text) => {
+    expect(detectPrDisclosures(text)).toEqual({ hasCandidate: false, matches: [] });
+  });
+
+  it.each([
     'https://example.com/商品提供を受けました/index.html',
     'https://example.com/商品提供を受けました',
     'https://example.com/特集商品提供を受けました/index.html',

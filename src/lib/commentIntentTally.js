@@ -185,7 +185,7 @@ export function matchesKeywordGroup(text, group) {
       continue;
     } else if (a === '店') {
       // 業種や屋号を限定せず、開閉・出入りの動作や人・位置を除く。
-      if (/(?<![閉開来出入退])店(?![員長主内外頭先番休])/.test(norm)) return true;
+      if (/(?:購入|輸入|貸出)店(?![員長主内外頭先番])|(?<![閉開来出入退休廃])店(?![員長主内外頭先番])/u.test(norm)) return true;
     } else if (a === '情報') {
       if (/(?<!個人)情報(?!処理|技術|通信|化)/.test(norm)) return true;
     } else if (a === '詳細') {

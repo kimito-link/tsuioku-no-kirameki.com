@@ -101,10 +101,10 @@ describe('isLocationQuestionText と matchesKeywordGroup の区別', () => {
 
   it('業種や屋号に続く店を拾い、動作や役職だけなら数えない', () => {
     const shop = expandKeywordGroup('shop');
-    for (const text of ['喫茶店', '書店', '雑貨店', '本店', '新店舗', '飲食店', '星雲文具店', '閉店した書店']) {
+    for (const text of ['喫茶店', '書店', '雑貨店', '本店', '購入店を教えてください', '輸入店', 'この店休み？', '新店舗', '飲食店', '星雲文具店', '閉店した書店']) {
       expect(matchesKeywordGroup(text, shop), text).toBe(true);
     }
-    for (const text of ['閉店', '開店', '来店', '出店', '開店準備', '入店待ち', '退店', '店員', '店長', '副店長', '書店員', 'お店番']) {
+    for (const text of ['閉店', '開店', '来店', '休店中', '廃店', '出店', '開店準備', '入店待ち', '退店', '店員', '店長', '副店長', '書店員', 'お店番']) {
       expect(matchesKeywordGroup(text, shop), text).toBe(false);
     }
   });

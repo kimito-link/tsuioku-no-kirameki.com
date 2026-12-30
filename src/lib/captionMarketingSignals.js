@@ -30,8 +30,10 @@ function captionBody(rawText) {
       const segment = before.slice(start);
       if (!segment) continue;
       const tail = url.slice(marker.index);
-      // 受け取り表記の直後に次のパス要素が続くならURL内。後ろに続く #PR などは本文に残す。
-      if (/^(?:商品[のを]?ご?提供|ご提供)(?:を受け(?:ました|た|ています)|いただきました|いただいた)[/]/.test(tail)) continue;
+      // 後ろに別のパスやクエリが続くものはURL内。直後が #PR や文末の ? なら本文として残す。
+      if (tail.includes('/') || /[?][A-Za-z0-9_-]+=|&[A-Za-z0-9_-]+=/.test(tail)) continue;
+      // 情報や写真の提供は、URLの直後でも商品提供に数えない。
+      if (marker[0] === 'ご提供' && /(?:情報|資料|[をの])$/.test(before)) continue;
       // 日本語のクエリ・断片はURL内の値として扱う。ASCIIの動画IDなどの直後は本文の可能性がある。
       if (/[?#]/.test(before) && [...segment].some((c) => c.charCodeAt(0) > 127)) continue;
       // 空白の後ろに「：」が来ることもあるので、後続は元の本文で確認する。
@@ -61,8 +63,9 @@ const PROVISION_COLON = /(?:商品提供|(?<![^\s\p{P}])ご?提供)\s*:/u;
 // 「情報をご提供」「写真をご提供」と「商品をご提供」を区別し、受け取ったことを示す活用だけを拾う。
 const PROVISION_SUBJECT = /(?:商品[をの]?ご?提供|(?<!情報|資料|[をの])ご提供|(?<![をのご\p{Script=Han}])提供)/u;
 // 「受けたことはありません」「受けてません」など、直後の否定だけを各活用で除く。
-const RECEIVED_PAST = /(?:いただ(?:きました|いた)|を受け(?:た|ました))(?!\s*(?:こと|事|わけ|訳)(?:[はがも]|では?|じゃ)?(?:な[いか]|ありません|ございません))/;
-const RECEIVED_TE = /(?:いただい|を受け)て(?!\s*は?(?:い?な[いか]|(?:い|おり)?ません))/;
+const NEGATIVE = '(?:な(?:い|く|かっ)|ありません|ございません)';
+const RECEIVED_PAST = new RegExp(String.raw`(?:いただ(?:きました|いた)|を受け(?:た|ました))(?!\s*(?:(?:こと|事|わけ|訳)(?:[はがも]|でも|では?|じゃ)?|のでは?|んじゃ)` + NEGATIVE + ')');
+const RECEIVED_TE = /(?:いただい|を受け)て(?!\s*[はも]?(?:(?:い|おり)?な(?:い|く|かっ)|(?:い|おり)?ません|おらず))/;
 const PROVISION_RECEIVED = new RegExp(String.raw`${PROVISION_SUBJECT.source}\s*(?:${RECEIVED_PAST.source}|${RECEIVED_TE.source})`, 'u');
 
 /** PR・タイアップ表記の定型フレーズ(問い合わせ案内「PRのご相談はDMへ」などは含めない) */
