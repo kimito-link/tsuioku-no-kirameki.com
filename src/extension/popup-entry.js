@@ -21701,6 +21701,7 @@ if (INLINE_SIDE_PANEL) {
       /* no-op */
     }
     window.dispatchEvent(new Event('nl-sidepanel-wired'));
+    document.documentElement.removeAttribute('data-nl-sidepanel-wiring');
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', revealSidePanelShadeAfterShellPaint, { once: true });
