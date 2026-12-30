@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "d342fc7e074ec988ef057cf97842d938e71c654f",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T09:30:00Z",
+  "fixedBy": "grok",
+  "what": "fix(consent): 同意待ちでスイッチを ON にした直後に OFF へ戻したら、同意済みにしない",
+  "why": "追憶の申請前点検(TNKC-155) 同意・契約・権限",
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/recordingConsent.js",
+          "line": 56,
+          "reason": "スイッチ ON で 'agreed' を書いたあと、同意の変更の知らせを処理する前に OFF へ戻すと、知らせの処理が無条件に両スイッチを ON にし、自分で止めた記録が再開する",
+          "handled": "直した: 実コードで再現を確認。スイッチ起点では 'agreed' と両スイッチ ON を同じ書き込みにし、その知らせ(スイッチも true を含む)では改めて ON にしない。さらにその知らせの時点で片方でも OFF なら、同意のために ON にしたもう一方も OFF に戻す。知らせは1つずつ順に処理する。最終的に両スイッチ [false,false] になることを recordingConsentLateOff.test.js で確認(直しを外すと落ちる)。「同意して始める」は今までどおり両方始まる"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 60,
+          "reason": "storage.get が例外を投げると伝わり、null を返すと bag[...] で例外になる。スイッチは ON なのに同意待ちのまま残る",
+          "handled": "直した: 実コードで再現を確認(例外はそのまま、null は TypeError)。読み出しは失敗したら1回だけ読み直し、2回とも失敗か null なら例外にせず同意待ちのままにする。1回失敗して2回目に読めたら同意済みになること、null でも例外にならないことを追加テストで確認"
+        }
+      ]
+    }
+  ],
+  "note": "Muse のレビュー(2026-12-30 18:30 JST 台、/workspace/muse/m1830/out)の結果をそのまま記録し、各指摘を実コードで確かめた結果を handled に書いた"
+}
