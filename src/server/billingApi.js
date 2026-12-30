@@ -615,7 +615,7 @@ export function createBillingService(deps) {
       // 登録した PC は devbind を正本にする(台帳を書き換えない=同じころに届いた解約を古い写しで戻さない)。
       //   この直しより前に登録した PC は台帳の deviceTag にだけあるので、それも見る。
       const bindKey = billingKeys.deviceBind(acct.acctId);
-      let bound = acct.deviceTag || (await upstash(['GET', bindKey])) || '';
+      const bound = acct.deviceTag || (await upstash(['GET', bindKey])) || '';
       if (bound && bound !== tag) {
         return { status: 409, body: { ok: false, error: 'device_limit' } };
       }

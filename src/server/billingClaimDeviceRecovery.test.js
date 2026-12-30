@@ -40,7 +40,6 @@ const stripe = {
   getCheckout: async () => ({ status: 'complete', payment_status: 'paid', subscription: sub, customer_details: {} }),
   getSubscription: async () => sub
 };
-const acctId = sha256Hex('stripe:cus_1').slice(0, 32);
 const DEV1 = 'device-aaaa-1111';
 const DEV2 = 'device-bbbb-2222';
 
