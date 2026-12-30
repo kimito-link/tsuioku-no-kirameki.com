@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
+  instagrammerDateText,
   instagrammerEngagementText,
   instagrammerProfileFromCard,
   instagrammerProfileHtml,
@@ -98,6 +99,13 @@ describe('インスタグラマーのレポート', () => {
     const html = render({ likeCount: 40, commentCount: 10, followerCount: 12000, broadcasterCount: { count: 12000, rounded: true } });
     expect(profilePart(html)).toContain('<th>反応率</th><td>未取得</td>');
     expect(html).toMatch(/<th>フォロワー<\/th><td>約1.2万人/);
+  });
+
+  it('投稿の日時を出し、投稿のページに出ない項目は確認できずと書く', () => {
+    const p = profilePart(render({}, make({ facts: { publishDate: '2026-12-20T03:00:00.000Z' } })));
+    expect(p).toContain(`<th>この投稿の日時</th><td>${instagrammerDateText(Date.UTC(2026, 11, 20, 3))}</td>`);
+    expect(p).toContain('<th>自己紹介・連絡先・投稿の頻度</th><td>確認できず');
+    expect(profilePart(render({}, make()))).toContain('<th>この投稿の日時</th><td>未取得</td>');
   });
 
   it('プロフィールは表を先に出し、計算の説明は表の後ろに置く', () => {
