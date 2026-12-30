@@ -52,6 +52,19 @@ export const SUPPORTER_PAGE_URL = 'https://app.tsuioku-no-kirameki.com/supporter
  * }} StorageLike
  */
 
+const LICENSE_LOCK = 'nls-supporter-license';
+
+/**
+ * コードと証明書の読み書きを、開いている画面どうしで1つずつ行う(返事を待つ間に、別の画面の保存と混ざらない)。
+ * @template T
+ * @param {() => Promise<T>} run
+ * @returns {Promise<T>}
+ */
+function oneAtATime(run) {
+  const locks = globalThis.navigator?.locks;
+  return locks ? locks.request(LICENSE_LOCK, run) : run();
+}
+
 /**
  * この PC の印を読む(無ければ作って保存する)。保存できない環境でもその場の印は返す。
  * @param {StorageLike} storage
@@ -128,7 +141,12 @@ export async function fetchSupporterLicense(code, opts = {}) {
  *   publicKeys?: Readonly<Record<string, string>>
  * }} deps
  */
-export async function checkMarketingAccess(deps) {
+export function checkMarketingAccess(deps) {
+  return oneAtATime(() => checkMarketingAccessNow(deps));
+}
+
+/** @param {Parameters<typeof checkMarketingAccess>[0]} deps */
+async function checkMarketingAccessNow(deps) {
   const nowMs = deps.nowMs ?? Date.now();
   const enforced = deps.enforced ?? SUPPORTER_GATE_ENFORCED;
   const devUnlock = deps.devUnlock ?? isDevMarketingUnlock();
@@ -247,18 +265,29 @@ export async function checkCreditBadge(deps) {
  * @param {{ storage: StorageLike, code: string, fetchImpl?: typeof fetch }} p
  * @returns {Promise<'ok' | 'inactive' | 'unknown' | 'bad_format' | 'offline' | 'device_limit'>}
  */
-export async function saveSupporterCode(p) {
+export function saveSupporterCode(p) {
+  return oneAtATime(() => saveSupporterCodeNow(p));
+}
+
+/**
+ * @param {Parameters<typeof saveSupporterCode>[0]} p
+ * @returns {ReturnType<typeof saveSupporterCode>}
+ */
+async function saveSupporterCodeNow(p) {
   const code = String(p.code || '').trim();
   if (!isValidSupporterCode(code)) return 'bad_format';
-  const deviceId = await getOrCreateDeviceId(p.storage);
+  // 読めないときはここで止まる(呼び出し側は通信できないときと同じ扱い)
+  const bag = await p.storage.get([KEY_SUPPORTER_CODE, KEY_SUPPORTER_DEVICE]);
+  const deviceId = isValidDeviceId(bag[KEY_SUPPORTER_DEVICE]) ? bag[KEY_SUPPORTER_DEVICE] : await getOrCreateDeviceId(p.storage);
   const got = await fetchSupporterLicense(code, { fetchImpl: p.fetchImpl, deviceId });
   if (got && 'unknownCode' in got) return 'unknown';
-  if (got && 'deviceLimit' in got) {
-    await p.storage.set({ [KEY_SUPPORTER_CODE]: code });
-    return 'device_limit';
-  }
-  const lic = got && 'license' in got ? got.license : null;
-  await p.storage.set({ [KEY_SUPPORTER_CODE]: code, ...(lic ? { [KEY_SUPPORTER_LICENSE]: lic } : {}) });
-  if (!got || !('active' in got)) return 'offline';
-  return got.active ? 'ok' : 'inactive';
+  const answer = got && 'active' in got ? got : null;
+  const license = answer?.license || '';
+  const refused = Boolean(got) && !answer?.active;
+  // 前の証明書を残すのは、同じコードで断られていないときだけ。コードと証明書は1回で保存する
+  const keepOld = !license && !refused && bag[KEY_SUPPORTER_CODE] === code;
+  await p.storage.set({ [KEY_SUPPORTER_CODE]: code, ...(keepOld ? {} : { [KEY_SUPPORTER_LICENSE]: license }) });
+  if (!got) return 'offline';
+  if (!answer) return 'device_limit';
+  return answer.active ? 'ok' : 'inactive';
 }
