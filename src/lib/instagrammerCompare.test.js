@@ -135,7 +135,9 @@ describe('インスタグラマー比較の並び・重複・伏せ字', () => {
     const html = instagrammerCompareHtml(instagrammerCompareData([
       card('igpost:PostAAA', 'alpha', 'アルファ', { likes: 10, publishDate: new Date(posted).toISOString() }, 10),
       card('igpost:PostBBB', 'beta', 'ベータ', { likes: 4 }, 20),
+      card('igpost:PostCCC', 'gamma', 'ガンマ', { likes: 5, publishedText: '2017/04/12' }, 30),
     ], { unreadable: 3 }));
+    expect(html).toContain('投稿: 2017/04/12');
     expect(html).toContain(`投稿: ${instagrammerDateText(posted)}`);
     expect(html).toContain('投稿: 未取得');
     expect(html).toContain('読めなかった記録が 3 件');

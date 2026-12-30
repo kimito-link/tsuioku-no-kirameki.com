@@ -12,6 +12,7 @@ import { vodPageHrefFromPageKey } from './videoWatch/vodWatchUrl.js';
 import {
   INSTAGRAMMER_MISSING,
   instagrammerDateText,
+  instagrammerPostedText,
   instagrammerEngagementRate,
   instagrammerEngagementText,
   instagrammerProfileFromCard,
@@ -25,7 +26,7 @@ export const INSTAGRAMMER_COMPARE_LIMIT = 50;
  *   username: string, name: string, iconUrl: string, profileUrl: string, postUrl: string,
  *   followers: number | null, followersAt: number | null, followersSource: string, followersRounded: boolean,
  *   likes: number | null, comments: number | null, views: number | null,
- *   engagement: number | null, savedPosts: number, latestAt: number, postedAt: number | null
+ *   engagement: number | null, savedPosts: number, latestAt: number, postedAt: number | null, postedText: string
  * }} InstagrammerCompareRow
  * @typedef {{ status: 'ok' | 'error', rows: InstagrammerCompareRow[], unknownAccountPosts: number, unidentifiedPosts: number, unreadable: number }} InstagrammerCompareData
  */
@@ -133,6 +134,7 @@ export function instagrammerCompareData(wraps, opts = {}) {
       savedPosts: group.count,
       latestAt: latest.savedAt || 0,
       postedAt: latest.postedAt,
+      postedText: latest.postedText,
     });
   }
   rows.sort((a, b) => (b.latestAt || 0) - (a.latestAt || 0) || a.username.toLowerCase().localeCompare(b.username.toLowerCase(), 'en'));
@@ -187,7 +189,7 @@ export function instagrammerCompareHtml(input, opts = {}) {
       const icon = safeIgImageUrl(row.iconUrl);
       if (icon) nameHtml = '<img src="' + escapeHtml(icon) + '" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer" style="border-radius:50%;vertical-align:middle;margin-right:6px">' + nameHtml;
     }
-    const date = `${escapeHtml(instagrammerDateText(row.latestAt))}<br><small>投稿: ${escapeHtml(instagrammerDateText(row.postedAt))}</small>`;
+    const date = `${escapeHtml(instagrammerDateText(row.latestAt))}<br><small>投稿: ${escapeHtml(instagrammerPostedText(row))}</small>`;
     const post = !masked && row.postUrl && row.postUrl === vodPageHrefFromPageKey(`igpost:${row.postUrl.replace(/^https:\/\/www\.instagram\.com\/p\//, '').replace(/\/$/, '')}`)
       ? `<br><a href="${escapeHtml(row.postUrl)}" target="_blank" rel="noopener noreferrer">投稿を開く</a>`
       : '';
