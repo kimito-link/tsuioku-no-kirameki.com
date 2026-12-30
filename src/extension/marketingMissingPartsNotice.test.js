@@ -33,9 +33,23 @@ describe('マーケ分析レポートの欠けを完了の画面で知らせる'
     expect(src).toContain("missingParts.push('配信のまとめ');");
     expect(src).toContain("missingParts.push('過去の配信との比較');");
     expect(src).toContain("missingParts.push('イベント順位');");
-    expect(src).toContain("if (officialEventReadFailed) missingParts.push('公式イベント');");
+    expect(src).toContain("officialEventStatus.failed && isBroadcastId(lid)");
+    expect(src).not.toContain('officialEventReadFailed');
     expect(src).toContain("missingParts.push('フォロワーの推移');");
     expect(src).toContain('followerSamplesReadFailed && !(Array.isArray(followerReadResult.samples) && followerReadResult.samples.length)');
+  });
+
+  it('公式イベントの失敗は、その読み込みの結果と一緒に返す', () => {
+    expect(src).toContain('async function readOfficialEventDomBundleFromStorage(liveId, status)');
+    expect(src).toContain('if (status) status.failed = true;');
+    const html = src.indexOf("setWaitStageText('コメント記録をまとめています…'");
+    expect(html).toBeGreaterThan(0);
+    expect(src.indexOf("missingParts.push('公式イベント')", html)).toBeGreaterThan(html);
+  });
+
+  it('配信者プロフィールは、数値IDがあって取得に失敗したときだけ知らせる', () => {
+    expect(src).toContain('if (!api && status) status.fetchFailed = true;');
+    expect(src).toContain("if (status.fetchFailed) missingParts.push('配信者プロフィール');");
   });
 
   it('欠けがある完了画面では作り直しボタンを出す', () => {

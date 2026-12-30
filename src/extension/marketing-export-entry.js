@@ -238,10 +238,7 @@ async function resolveCommentsForHtmlExport(liveId) {
 }
 
 /** @param {string} liveId @returns {Promise<import('../lib/officialEventDomBundle.js').OfficialEventDomBundle|null>} */
-let officialEventReadFailed = false;
-
-async function readOfficialEventDomBundleFromStorage(liveId) {
-  officialEventReadFailed = false;
+async function readOfficialEventDomBundleFromStorage(liveId, status) {
   const lid = String(liveId || '').trim().toLowerCase();
   if (!lid) return null;
   try {
@@ -276,7 +273,7 @@ async function readOfficialEventDomBundleFromStorage(liveId) {
     }
     return bundle;
   } catch {
-    officialEventReadFailed = true;
+    if (status) status.failed = true;
     return null;
   }
 }
@@ -319,7 +316,7 @@ function fetchBroadcasterProfileFresh(uid) {
 }
 
 /** @param {WatchMetaSnapshot|null} snapshot @param {string} liveId */
-async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = false) {
+async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = false, status) {
   const lid = String(liveId || '').trim().toLowerCase();
   let stored = null;
   try {
@@ -347,6 +344,7 @@ async function resolveBroadcasterProfileModel(snapshot, liveId, isVideoReport = 
   const uid = String(raw.broadcasterUserId || '').trim();
   if (/^\d{1,18}$/.test(uid)) {
     const api = await fetchBroadcasterProfileFresh(uid);
+    if (!api && status) status.fetchFailed = true;
     if (api) {
       if (api.nickname) raw.nickname = api.nickname;
       if (api.avatarUrl) raw.avatarUrl = api.avatarUrl;
@@ -971,6 +969,7 @@ async function runExport(lid, readPartOnly = false) {
     }
     /** 読めなかった・時間内に作れなかった部分(完了の画面で知らせる) */
     const missingParts = [];
+    const officialEventStatus = { failed: false };
     /** @type {Record<string, any>} */
     let data = {};
     try {
@@ -1173,7 +1172,12 @@ async function runExport(lid, readPartOnly = false) {
           return [];
         }
       })(),
-      readOfficialEventDomBundleFromStorage(lid),
+      (async () => {
+        const status = { failed: false };
+        const bundle = await readOfficialEventDomBundleFromStorage(lid, status);
+        officialEventStatus.failed = officialEventStatus.failed || status.failed;
+        return bundle;
+      })(),
       buildYukkuriImageDataUrlMap(),
       (async () => {
         try {
@@ -1211,7 +1215,12 @@ async function runExport(lid, readPartOnly = false) {
           return null;
         }
       })(),
-      resolveBroadcasterProfileModel(snapshot, lid, videoAlign.isVideo)
+      (async () => {
+        const status = { fetchFailed: false };
+        const model = await resolveBroadcasterProfileModel(snapshot, lid, videoAlign.isVideo, status);
+        if (status.fetchFailed) missingParts.push('配信者プロフィール');
+        return model;
+      })()
     ]);
     mktProf.mark('parallel_io');
 
@@ -1228,7 +1237,7 @@ async function runExport(lid, readPartOnly = false) {
     //   応援者の名前は、分析レポートと同じ「共有用に伏せる」設定に従う。
     setWaitStageText('メディアキットをまとめています…', 85);
     const followerReadResult = await followerRead;
-    if (officialEventReadFailed) missingParts.push('公式イベント');
+    if (officialEventStatus.failed && isBroadcastId(lid) && !missingParts.includes('公式イベント')) missingParts.push('公式イベント');
     if (!videoAlign.isVideo && followerSamplesReadFailed && !(Array.isArray(followerReadResult.samples) && followerReadResult.samples.length)) {
       missingParts.push('フォロワーの推移');
     }
@@ -1282,7 +1291,17 @@ async function runExport(lid, readPartOnly = false) {
             lid,
             `https://live.nicovideo.jp/watch/${lid}`,
             null,
-            { ...buildHtmlReportDeps(snapshot), watchSnapshotStorageKey, embedForMarketing: true }
+            {
+              ...buildHtmlReportDeps(snapshot),
+              readOfficialEventDomBundleFromStorage: async (liveId) => {
+                const status = { failed: false };
+                const bundle = await readOfficialEventDomBundleFromStorage(liveId, status);
+                if (status.failed) officialEventStatus.failed = true;
+                return bundle;
+              },
+              watchSnapshotStorageKey,
+              embedForMarketing: true
+            }
           ),
           resolveHtmlReportBuildTimeoutMs(comments.length),
           'html_report_build_timeout'
@@ -1292,6 +1311,7 @@ async function runExport(lid, readPartOnly = false) {
         missingParts.push('コメント記録');
       }
     }
+    if (officialEventStatus.failed && isBroadcastId(lid) && !missingParts.includes('公式イベント')) missingParts.push('公式イベント');
     mktProf.mark('html_report');
     const liveIcons = await readLiveIconMap();
     // 遅い PC で何秒も固まらないよう、分析の章ごとに手を返しながら作る(中身は同期版と同じ)。
