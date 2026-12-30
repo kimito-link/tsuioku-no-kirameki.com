@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "7aedc1c87387f56366acee3a072a570999b0ab46",
+  "base": "7cd918e1ebb841e680dfbb3a9a1a29bc21617beb",
+  "at": "2026-12-30T12:33:34Z",
+  "fixedBy": "claude",
+  "what": "指定語の正規表現をビルドと同じ設定で変換し、パスと誤認されないことを確かめる試験",
+  "why": "前のレビューの後に足した試験が、レビューに入っていなかったため",
+  "files": [
+    "src/lib/commentIntentTally.js",
+    "scripts/absolute-path-policy.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
