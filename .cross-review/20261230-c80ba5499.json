@@ -20,5 +20,5 @@
       "note": "指摘なし。コードで確認が必要: attachCommenterFollowToReport への buildHtmlReportDeps(snapshot)（1073行）と配信者プロフィール・名前（1187行・1300行付近）は元のスナップショットのまま。"
     }
   ],
-  "note": "確認した: aggregateMarketingReport は report.broadcasterUserId に reportBroadcasterUid を入れる（marketingAggregate.js:280）。resolveBroadcasterUserIdForReport は report.broadcasterUserId が数字ならそれを先に使う（htmlReportDocument.js:310-311）。フォロー一覧の配信者除外もその値を使う。配信者プロフィールは名前・アイコン・本人カードのリンク用で、コメント人数の除外には使っていない（marketingChartsHtml.js:3965-3966, 4376）。そろえる直しは不要。"
+  "note": "確認した: aggregateMarketingReport は report.broadcasterUserId に reportBroadcasterUid を入れる（marketingAggregate.js:280）。resolveBroadcasterUserIdForReport は report.broadcasterUserId が数字ならそれを先に使う（htmlReportDocument.js:310-311）。フォロー一覧の配信者除外もその値を使う。配信者プロフィールは名前・アイコン・本人カードのリンク用で、コメント人数の除外には使っていない（marketingChartsHtml.js:3965-3966, 4376）。そろえる直しは不要。 Muse が承認したのは c80ba5499 です。その後 #2441（355b1204b、Muse 承認済み）を merge で取り込み、f2cd6290e でコメント記録の章に #2440 の配信者 ID と #2441 の読み込み失敗の記録を両方渡す形にしました。メディアキット内の追加コメント1行は動作を変えずに削除し、配信者 ID が食い違う場合の試験を追加しました。この取り込み後のコード自体を別の AI が改めてレビューした記録はありません。実ページは取り込み前の #2440（871cc7817）で、Twitch ライブ・Twitch 録画・YouTube 動画・ニコニコ動画の各1本を確認しました。"
 }
