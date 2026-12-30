@@ -1,0 +1,99 @@
+{
+  "reviewedSha": "9d31d59fa",
+  "base": "4cc20e439",
+  "at": "2026-12-30T08:00:00+00:00",
+  "fixedBy": "grok",
+  "what": "会場の PICK UP をどの窓の大きさでも見やすくする",
+  "why": "狭い窓では本文と名前が欠け、大きい窓では文字が 18px のままだったため",
+  "files": [
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "antigravity",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 258,
+          "reason": "広い窓でも最大や拡大で余白が 8px に詰まる",
+          "handled": "直した: いつもの余白で窓に収まる大きさを先に決め、それでも細いときだけ余白を詰める(dc2d1176d)。e2e に広い窓では詰まらない確認を追加"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 263,
+          "reason": "18px のときは、さらに低い・狭い窓でも縮小されない",
+          "handled": "見送り: 18px より小さくしないのは従来からの下限で、読める文字の大きさを保つため。今回確認した 320x480 から 3840x2160 の12サイズでは全文が収まる"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/venuePickupBanner.js",
+          "line": 139,
+          "reason": "狭い窓でつまみが名前に重なる、小さいボタン列がはみ出す",
+          "handled": "見送り: 狭い窓のつまみは右上の角へ移した。320x480 の画面で本文・名前とも重ならず全文が読めることを確認。ボタン列の配置は今回の変更前と同じで、今の見た目を保つ"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/venuePickupBanner.js",
+          "line": 62,
+          "reason": "スクロールバー幅の扱いが不統一、初回 baseWidth が 0 のとき幅が広がらない",
+          "handled": "見送り: キャッシュキーに clientWidth を追加した(dc2d1176d)。残りの差は最大でスクロールバー1本分で、venueBar は幅を決めて書き込むため、既存の表示では支障を確認していない"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 320,
+          "reason": "文字倍率は窓基準なのに、ふちで決めた幅は固定幅基準で保存される",
+          "handled": "直した: ふちで決めた幅も窓の倍率で割って保存し、表示時に掛け戻す(dc2d1176d)"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 195,
+          "reason": "大きい窓で、その窓のいつもの大きさより小さくできない",
+          "handled": "見送り: 以前もいつもの大きさ(18px)が下限だった。いつもの大きさを窓に合わせたことに合わせた同じ制限で、大きい画面でも読める文字を保つ"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 255,
+          "reason": "倍率の上限 16 がなく、キャッシュキーが不足",
+          "handled": "直した: 上限を 16 にし、キャッシュキーに wide と clientWidth を追加(dc2d1176d)"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 201,
+          "reason": "発言切り替えや窓の変更で再配置が繰り返され、遅い PC で重くなる",
+          "handled": "見送り: 二分探索と監視は今回以前からある仕組み。CPU を4倍遅くした測定で通常の更新は約 11〜21ms で、同じ内容・同じ窓では再計算しない"
+        },
+        {
+          "severity": "低",
+          "file": "tests/e2e/venue-pickup-any-window.spec.js",
+          "line": 36,
+          "reason": "テストが広い窓の余白、つまみと名前の重なりなどを見ていない",
+          "handled": "直した: 幅 720px 超では余白を詰めないことを e2e で確認する(dc2d1176d)。名前の欠けも従来から検査している"
+        }
+      ]
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の利用枠が切れているため",
+      "findings": []
+    },
+    {
+      "name": "claude",
+      "status": "unavailable",
+      "reason": "Antigravity 経由の Claude が5時間枠の上限に達したため",
+      "findings": []
+    }
+  ],
+  "note": "Antigravity の Gemini Neon によるレビューをコードと headless 画面で確認し、該当箇所を修正した"
+}
