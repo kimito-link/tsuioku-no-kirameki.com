@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "c42fb466661a748fb7b1172310d4fee2f09b62df",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T08:20:24.101Z",
+  "fixedBy": "grok",
+  "what": "fix(venue): 人物の発言パネルを不透明にし、一度に多く読めるようにする",
+  "why": "ストア画像の試し撮りで気づいた表示の問題を直すため",
+  "focus": "共通部品と全サービスでの表示",
+  "files": [
+    "src/extension/venueSpeechGiftsCss.js",
+    "tests/e2e/venue-person-panel-readable.spec.js",
+    ".pending-changelog/venue-person-panel-1230.md"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        "狭い画面でも元のボタン操作ができ、多い発言はスクロールできることを確認。現状の重なりは最小限の表示拡大として維持。"
+      ]
+    },
+    {
+      "name": "agy",
+      "model": "gemini-4-neon-medium",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}
