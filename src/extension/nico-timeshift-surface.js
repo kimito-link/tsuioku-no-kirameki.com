@@ -28,13 +28,13 @@ export function nicoTimeshiftHtml(m) {
   const commentHtml = (/** @type {any} */ c) => `<div class="nls-ts-emotion" style="border-left:5px solid ${escapeHtml(c.emotion.color)};padding-left:8px" data-timeshift-comment-id="${escapeHtml(c.id)}" data-emotion="${escapeHtml(c.emotion.kind)}"><span>${escapeHtml(c.emotion.icon)} ${escapeHtml(c.emotion.label)}</span>${videoCommentsDetailHtml([c]).replace('この動画で書いたこと', 'このタイムシフトで書いたこと')}</div>`;
   const people = m.people.map((p) => `<section class="nls-ts-person"><header>${personHtml(p)}</header>` +
     p.comments.slice(0, 3).map(commentHtml).join('') +
-    (p.comments.length > 3 ? `<details><summary>ほか ${p.comments.length - 3} 行</summary>${p.comments.slice(3).map(commentHtml).join('')}</details>` : '') + '</section>').join('');
+    (p.comments.length > 3 ? `<details data-ts-fold="person:${escapeHtml(p.key)}"><summary>ほか ${p.comments.length - 3} 行</summary>${p.comments.slice(3).map(commentHtml).join('')}</details>` : '') + '</section>').join('');
   const refs = m.comments.filter((c) => c.referenceNo).map((c) => `<li>${escapeHtml(c.text)} → ${escapeHtml(`>>${c.referenceNo}`)}${c.referenceResolved ? '（取得済み本文への参照）' : '（参照先の本文は未取得）'}</li>`).join('');
   const support = m.support.map((g) => `<li>${personHtml(g.person)} ${escapeHtml(g.name)} ${number(g.points, 'pt')}</li>`).join('');
   return `<h3>このタイムシフトのデータ</h3><p>${facts}</p>` +
     `<p>表示対象は直近200行・最大24人です。全件取得の完了を意味しません。返信欄は本文中の番号参照です。</p>` +
     (!m.known ? '<p role="status">本文は未計測です。既存の記録が取得できると表示します。</p>' : !people ? '<p>取得済み範囲に表示できる本文はありません。</p>' : people) +
-    (refs ? `<details><summary>本文の番号参照</summary><ul>${refs}</ul></details>` : '') +
+    (refs ? `<details data-ts-fold="refs"><summary>本文の番号参照</summary><ul>${refs}</ul></details>` : '') +
     (support ? `<section><h4>取得済みのギフト</h4><ul>${support}</ul></section>` : '') +
     (m.ads.length ? `<section><h4>取得済みの広告ランキング</h4><ul>${m.ads.map((a) => `<li>${personHtml(a.person)} ${number(a.points, 'pt')}</li>`).join('')}</ul></section>` : '') +
     emotionHeatmapLegendInnerHtml() + pageCaptureGaugeInnerHtml(m.gauge);
@@ -103,10 +103,10 @@ export function createNicoTimeshiftSurface(opts) {
       }, true);
       appendPageUi(opts.parent, element, opts.before || null);
     }
-    // 操作中のdetailsを毎tick閉じない。内容に変化があるときも開閉状態を保持する。
-    const open = Array.from(element.querySelectorAll('details')).map((d) => d.open);
-    element.innerHTML = opts.venue ? `<details${venueDetailOpen ? ' open' : ''}><summary>タイムシフトの詳細（折りたたみ）</summary>${html}</details>` : html;
-    Array.from(element.querySelectorAll('details')).forEach((d, i) => { if (i < open.length) d.open = open[i]; });
+    // 描き直しても開閉を保つ。新しい順に人が並び替わるので、順番ではなく何の折りたたみかで戻す。
+    const open = new Map(Array.from(element.querySelectorAll('details')).map((d) => [d.dataset.tsFold, d.open]));
+    element.innerHTML = opts.venue ? `<details data-ts-fold="venue"${venueDetailOpen ? ' open' : ''}><summary>タイムシフトの詳細（折りたたみ）</summary>${html}</details>` : html;
+    Array.from(element.querySelectorAll('details')).forEach((d) => { d.open = open.get(d.dataset.tsFold) ?? d.open; });
     if (opts.venue) {
       const outer = element.querySelector(':scope > details');
       if (outer) {
