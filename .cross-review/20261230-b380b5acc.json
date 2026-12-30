@@ -1,0 +1,28 @@
+{
+  "reviewedSha": "b380b5acc11291760f350e2329eff2bfd1d4ad32",
+  "base": "17391e38e564ff8e40753a7d53f19f2e9353c462",
+  "at": "2026-12-30T16:48:21Z",
+  "fixedBy": "claude",
+  "what": "読み上げの設定 6 つを、触った後は保存値で上書きしない共通の読み取りにまとめる",
+  "why": "保存値の読み取りが遅れると、先に選んだ値が画面だけ前の設定に戻っていた",
+  "files": [
+    "src/extension/popup/savedControl.js",
+    "src/extension/popup/savedControl.test.js",
+    "src/extension/popup/wireInfluenceAnnounce.js",
+    "src/extension/popup/wireVoiceChorusToggle.js",
+    "src/extension/popup/wireVoiceNarrowSelect.js",
+    "src/extension/popup/wireVoiceQualitySelect.js",
+    "src/extension/popup/wireVoiceSkipSymbolsToggle.js",
+    "src/extension/popup/wireVoiceVolumeSlider.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}
