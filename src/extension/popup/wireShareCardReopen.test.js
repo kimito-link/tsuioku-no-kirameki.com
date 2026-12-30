@@ -1,8 +1,9 @@
+// @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('シェアのカード: 読み込みを待つ間に配信が替わって読み直しても止まらない', () => {
-  const src = readFileSync(new URL('./wireShareCard.js', import.meta.url), 'utf8');
+  const src = readFileSync('src/extension/popup/wireShareCard.js', 'utf8');
 
   it('窓を開くのは、まだ開いていないときだけ(開いている窓に showModal すると例外になる)', () => {
     const calls = src.match(/dialog\.showModal\(\)/g) || [];
@@ -14,9 +15,7 @@ describe('シェアのカード: 読み込みを待つ間に配信が替わっ�
     expect(src).toMatch(/return open\((true)?\);/);
   });
 });
-// @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { wireShareCard } from './wireShareCard.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
