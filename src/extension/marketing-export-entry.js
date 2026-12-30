@@ -81,6 +81,7 @@ import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/nicon
 import { isBroadcastId } from '../lib/broadcastUrl.js';
 import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId, videoCardMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { instagrammerProfileFromCard } from '../lib/instagrammerProfile.js';
+import { instagrammerCompareRows } from '../lib/instagrammerCompare.js';
 import { listSavedVideoCards } from '../lib/instagrammerSavedCards.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
@@ -1037,6 +1038,14 @@ async function runExport(lid, readPartOnly = false) {
       const savedCards = await listSavedVideoCards().catch(() => []);
       const profileWrap = videoCardWrap || savedCards.find((wrap) => videoCardMarketingId(wrap) === String(lid || '').trim().toLowerCase()) || null;
       videoReportForMkt.instagrammer = instagrammerProfileFromCard(profileWrap, { influenceCache: influenceMapFromBag(data) });
+      const slotBag = await chrome.storage.local.get([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD]).catch(() => ({}));
+      const wraps = [
+        ...savedCards,
+        slotBag?.[KEY_NICO_VIDEO_WATCH_CARD],
+        slotBag?.[KEY_VOD_VIDEO_WATCH_CARD],
+        slotBag?.[KEY_YT_VIDEO_WATCH_CARD],
+      ].filter(Boolean);
+      videoReportForMkt.instagrammerCompare = instagrammerCompareRows(wraps, { influenceCache: influenceMapFromBag(data) });
     }
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();

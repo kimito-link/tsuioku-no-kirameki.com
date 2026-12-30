@@ -14,6 +14,7 @@
 
 import { escapeHtml } from '../htmlEscape.js';
 import { instagrammerProfileHtml } from '../instagrammerProfile.js';
+import { instagrammerCompareHtml } from '../instagrammerCompare.js';
 import { safeSlice } from '../htmlText.js';
 import {
   OFFICIAL_METRIC_EXTRA_KEYS,
@@ -333,9 +334,11 @@ ${locSamplesHtml}`
     : '';
 
   const instagrammerHtml = platform === 'instagram' ? instagrammerProfileHtml(src.instagrammer) : '';
+  const instagrammerCompare = platform === 'instagram' && Array.isArray(src.instagrammerCompare) ? instagrammerCompareHtml(src.instagrammerCompare) : '';
   return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
 <h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
 ${instagrammerHtml}
+${instagrammerCompare}
 <p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
 ${headHtml}
 <h3>ページの公式の数</h3>
