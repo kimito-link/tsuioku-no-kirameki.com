@@ -206,6 +206,7 @@ import { kkVodPause } from '../lib/kick/kkVodPause.js';
 import { tcUserProfileUrl, supporterCountFromTcProfileHtml } from '../lib/twitcasting/tcPageInfo.js';
 import { isTtUniqueId, ttUserProfileUrl, parseTtUserProfileHtml } from '../lib/tiktok/ttParse.js';
 import { platformFetchTimeoutSignal } from '../lib/platform/fetchTimeout.js';
+import { isMxUserId, mxUserUrl, followerCountFromMxUser } from '../lib/mixch/mxParse.js';
 
 /**
  * 2026-12-17: ニコニコ動画のコメントした人（数字の ID の人だけ）のフォロワー数を、ライブと同じ公開プロフィールから控える。
@@ -230,6 +231,28 @@ export function scheduleNicoVideoCommenterFollowers(authors) {
       if (!p) return null;
       return Number.isInteger(p.followerCount) && p.followerCount >= 0 ? p.followerCount : null;
     });
+  }
+}
+
+/**
+ * 2026-12-30: ミクチャの投稿動画のコメントした人のファン数を、ライブと同じ公開プロフィールから本人照合のうえ控える。
+ * @param {any[]} authors
+ */
+export function scheduleMxMovieCommenterFollowers(authors) {
+  for (const a of Array.isArray(authors) ? authors : []) {
+    const id = String(a?.id || a?.channelId || '').trim();
+    const uid = /^mx:(\d{1,15})$/.exec(id)?.[1] || '';
+    if (!uid || !isMxUserId(uid)) continue;
+    const key = influenceCacheKey('mx', uid);
+    if (!key) continue;
+    scheduleInfluenceRead(key, async () => {
+      const url = mxUserUrl(uid);
+      if (!url) return null;
+      const res = await fetch(url, { credentials: 'omit', headers: { Accept: 'application/json' }, signal: platformFetchTimeoutSignal() });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error('mx_user');
+      return followerCountFromMxUser(await res.json(), uid);
+    }, { busy: () => typeof document !== 'undefined' && document.hidden === true });
   }
 }
 

@@ -154,6 +154,7 @@ export function ytAuthorsFromCommentRows(comments) {
       by.set(key, {
         channelId: String(c.channelId || ''),
         handle: String(c.handle || ''),
+        ...(String(c.login || '').trim() ? { login: String(c.login).trim() } : {}),
         name: String(c.name || ''),
         amount: null,
         currency: '',
@@ -171,6 +172,7 @@ export function ytAuthorsFromCommentRows(comments) {
     prev.commentCount = (Number(prev.commentCount) || 0) + 1;
     if (gifts) prev.giftCount = (prev.giftCount || 0) + gifts;
     if (!prev.avatarUrl && c.avatarUrl) prev.avatarUrl = String(c.avatarUrl);
+    if (!prev.login && String(c.login || '').trim()) prev.login = String(c.login).trim();
     if (c.verified === true) prev.verified = true;
     if (c.postedAtMs && (!prev.postedAtMs || c.postedAtMs > prev.postedAtMs)) prev.postedAtMs = c.postedAtMs;
     if (c.pageAgeMs != null && (prev.pageAgeMs == null || c.pageAgeMs < prev.pageAgeMs)) prev.pageAgeMs = c.pageAgeMs;

@@ -616,6 +616,12 @@ function mergeTwitchVodSeed(fromDom, fromSeed) {
   return [...seed, ...rest];
 }
 
+/** Twitch 録画の authorKey は tw:<login>（twitchVodReplayParser の buildAuthorKey）。ログイン名の形のときだけ返す。 */
+function twitchVodLoginFromKey(/** @type {unknown} */ authorKey) {
+  const m = /^tw:([^@].*)$/.exec(String(authorKey || '').trim());
+  return m ? m[1].trim().toLowerCase() : '';
+}
+
 /**
  * Twitch 録画の再生チャット。顔画像は実測 DOM に無く、バッジ画像だけがある。
  *   時刻・返信・ギフトの形は twitchVodReplayParser.js(Muse 純関数)に任せる。
@@ -628,6 +634,8 @@ function readTwitchVodReplayChat(doc, seedRows) {
   /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null, giftCount?: number, writtenAtMs?: number }[]} */
   const rows = normalized.map((it, i) => ({
     id: it.authorKey || `tw:${it.author || i}`,
+    // 2026-12-30: 数字だけのログイン名は tw:<login> だけでは tw:@<login> の控えを引けない。ログイン名を別に残す
+    ...(/^[a-z0-9_]{3,25}$/i.test(twitchVodLoginFromKey(it.authorKey)) ? { login: twitchVodLoginFromKey(it.authorKey) } : {}),
     name: it.author || it.authorKey || '',
     avatarUrl: '',
     postedAtMs: 0,
