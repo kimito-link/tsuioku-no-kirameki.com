@@ -219,7 +219,8 @@ export function wireShareCard(doc, deps) {
     form.hidden = !model;
     text.value = model ? shareCardText(model) : '';
     el('shareCardLink').textContent = model ? `${model.url} #${SHARE_CARD_HASHTAG}` : '';
-    dialog.showModal();
+    // 読み込みを待つ間に配信が替わって読み直すとき、すでに開いている窓をもう一度開くと例外で止まる
+    if (!dialog.open) dialog.showModal();
     if (!model) return;
     const m = model;
     const saved = await chrome.storage.local.get(KEY_SHARE_CARD_PREFS);
