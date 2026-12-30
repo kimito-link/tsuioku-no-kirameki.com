@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "126f427d552a42702d08b04110ca5caa202d50ec",
+  "base": "6604ee9deab5052c01c6baf546ab32f5699436a3",
+  "at": "2026-12-30T19:32:33Z",
+  "fixedBy": "claude",
+  "what": "ニコ生の自分のコメントの e2e で、保存先を移す間の重なりを2件と数えない",
+  "why": "本体を書いてからテールを空にするまでの約14msに読むと、1件が2件に見えて赤になっていた",
+  "files": [
+    "tests/contract/savedRows.test.js",
+    "tests/e2e/savedRows.js",
+    "tests/e2e/venue-own-comment-nico.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "1回目は差し戻し(本体1件とテール2件を1件に畳み、二重記録を見逃す)。本体の1行につきテールの1行だけを外す形に直し、試験を足して2回目で承認。"
+}
