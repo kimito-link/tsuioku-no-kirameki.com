@@ -43,9 +43,16 @@
           "line": 609,
           "reason": "Sentry の保存期間が確認できたら日数を書く",
           "handled": "見送り: 現在の Sentry の契約プランを確認できていない。"
+        },
+        {
+          "severity": "低",
+          "file": "scripts/forbidden-wording-allowlist.json",
+          "line": 1,
+          "reason": "許可リストの古い項目が残らないよう、現在の文と対応しているかを試験で確かめる",
+          "handled": "見送り: 後でよい改善として承認された。現在の許可リストは各項目をファイル・種類・抜粋の完全一致で判定し、追加したのはプライバシーポリシーの説明に必要な文言だけ。"
         }
       ]
     }
   ],
-  "note": "Muse は /workspace/muse/ready/2445-v4.diff（a3876b443）を承認。止める問題0。https://muse.ai/thread/061722f1-5906-4e76-9826-3c0ffae376d5"
+  "note": "Muse は /workspace/muse/ready/2445-v4.diff（a3876b443）を承認。止める問題0。https://muse.ai/thread/061722f1-5906-4e76-9826-3c0ffae376d5 Muse は許可リストの差分 2445-allowlist.diff も個別に承認（止める問題0）。"
 }
