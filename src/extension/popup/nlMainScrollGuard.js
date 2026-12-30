@@ -19,6 +19,8 @@ export function createNlMainScrollGuard() {
     lastSeenTop: 0,
     lastSeenClientHeight: 0,
     readerInput: false,
+    readerInputAt: 0,
+    readerPointerHeld: false,
   };
 
   /** @param {HTMLElement} main @param {number} nextTop */
@@ -46,11 +48,21 @@ export function createNlMainScrollGuard() {
    */
   const automaticLayoutShiftUp = (main) =>
     state.pinnedToBottom &&
-    !state.readerInput &&
+    !readerInputActive() &&
     Date.now() > state.gestureUntilMs &&
     main.scrollTop > 0 &&
     main.scrollTop < state.lastSeenTop &&
     main.scrollHeight !== state.lastSeenScrollHeight;
+
+  // クリックなど、スクロールしなかった操作をいつまでも覚えていない。
+  // つまみのドラッグ中と、続けて上へ動かしている間は読み手の操作として残す。
+  const readerInputActive = () =>
+    state.readerInput && (state.readerPointerHeld || Date.now() - state.readerInputAt <= 1000);
+
+  const rememberReaderInput = () => {
+    state.readerInput = true;
+    state.readerInputAt = Date.now();
+  };
 
   /** @param {HTMLElement|null} main */
   const attach = (main) => {
@@ -62,7 +74,7 @@ export function createNlMainScrollGuard() {
     state.lastSeenClientHeight = main.clientHeight;
     const markGesture = () => {
       state.userMoved = true;
-      state.readerInput = true;
+      rememberReaderInput();
       state.gestureUntilMs = Date.now() + 700;
     };
     main.addEventListener('wheel', markGesture, { passive: true });
@@ -73,10 +85,19 @@ export function createNlMainScrollGuard() {
     const ownerDoc = main.ownerDocument;
     const outsideInput = (/** @type {Event} */ e) => {
       if (e.target instanceof Node && main.contains(e.target)) return;
-      state.readerInput = true;
+      rememberReaderInput();
     };
     ownerDoc.addEventListener('wheel', outsideInput, { passive: true, capture: true });
     ownerDoc.addEventListener('keydown', outsideInput, { passive: true, capture: true });
+    main.addEventListener('pointerdown', () => { state.readerPointerHeld = true; }, { passive: true });
+    const releasePointer = () => {
+      if (!state.readerPointerHeld) return;
+      state.readerPointerHeld = false;
+      state.readerInputAt = Date.now();
+    };
+    ownerDoc.addEventListener('pointerup', releasePointer, { passive: true, capture: true });
+    ownerDoc.addEventListener('pointercancel', releasePointer, { passive: true, capture: true });
+    ownerDoc.defaultView?.addEventListener('blur', releasePointer);
     main.addEventListener(
       'scroll',
       () => {
@@ -88,6 +109,10 @@ export function createNlMainScrollGuard() {
         const viewportShrunk = seenClientHeight > 0 && currentClientHeight > 0 && currentClientHeight < seenClientHeight;
         const layoutShift = main.scrollHeight !== seenScrollHeight;
         const automaticShiftUp = automaticLayoutShiftUp(main);
+        // 滑らかなスクロールが続いている間は、読み手の操作として扱い続ける
+        if (!automaticShiftUp && readerInputActive() && main.scrollTop < state.lastSeenTop) {
+          state.readerInputAt = now;
+        }
         const movedUp = !automaticShiftUp && readerMovedUp(main);
         const goingUp = !automaticShiftUp && main.scrollTop < state.lastSeenTop;
         state.lastSeenScrollHeight = main.scrollHeight;

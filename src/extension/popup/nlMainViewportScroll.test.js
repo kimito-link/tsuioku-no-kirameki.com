@@ -14,6 +14,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.useRealTimers();
   document.body.replaceChildren();
   vi.unstubAllGlobals();
 });
@@ -122,5 +123,34 @@ describe('最下部を見ている間の描き直し', () => {
     t.scroll(0);
     t.resize();
     expect(t.main.scrollTop).toBe(0);
+  });
+it.each(['main', 'outside', 'touch'])('スクロールしない操作の後でも、後からブラウザが位置を合わせたら最下部を保つ（%s）', (where) => {
+    vi.useFakeTimers();
+    const t = setup();
+    t.scroll(2000 - 728);
+    if (where === 'outside') document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
+    else {
+      t.main.dispatchEvent(new Event(where === 'touch' ? 'touchstart' : 'pointerdown'));
+      document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    }
+    vi.advanceTimersByTime(1500);
+    t.shiftUp(25);
+    t.grow(48);
+    t.scroll();
+    expect(t.fromBottom()).toBe(0);
+  });
+
+  it('つまみを長くつかんで上へ動かしたときは最下部へ戻さない', () => {
+    vi.useFakeTimers();
+    const t = setup();
+    t.scroll(2000 - 728);
+    t.main.dispatchEvent(new Event('pointerdown'));
+    vi.advanceTimersByTime(3000);
+    t.shiftUp(100);
+    t.grow(48);
+    t.scroll();
+    t.resize();
+    expect(t.main.scrollTop).toBe(2000 - 728 - 100);
+    document.body.dispatchEvent(new Event('pointerup', { bubbles: true }));
   });
 });
