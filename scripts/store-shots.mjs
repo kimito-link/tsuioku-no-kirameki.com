@@ -175,11 +175,7 @@ async function shootExtension(ctx) {
       if (f) { inner = f; break; }
       await panel.waitForTimeout(250);
     }
-    await inner.waitForFunction((n) => document.getElementById('liveStatComments')?.textContent?.replace(/,/g, '') === String(n), rows.length, { timeout: 30000 });
-    await inner.waitForFunction((n) => {
-      const el = document.getElementById('liveStatCommentsOfficial');
-      return el?.textContent?.startsWith(`公式 ${n} 件`) && !el.textContent.includes('記録が先行');
-    }, rows.length, { timeout: 15000 });
+    await waitForPanelDisplay(inner, { comments: rows.length, giftPoints });
     await panel.waitForTimeout(1000);
     await captureVerified({
       verifySaved,

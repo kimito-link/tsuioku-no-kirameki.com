@@ -154,7 +154,7 @@ describe('会場の表示と撮影の順序', () => {
   it('発言一覧は、本人の見本と同じ件数と文がそろうまで待つ', async () => {
     const mine = [{ text: 'こんばんは！' }, { text: '神回' }];
     const draw = (note, texts, hidden = false) => {
-      document.body.innerHTML = '<div class="nlsb-speech-panel"' + (hidden ? ' hidden' : '') + '><div>そらいろ の発言' + note + '</div><div class="nlsb-roster-list">' +
+      document.body.innerHTML = '<div class="nlsb-speech-panel"' + (hidden ? ' style="display:none"' : '') + '><span class="nlsb-roster-title">そらいろ の発言' + note + '</span><div class="nlsb-roster-list">' +
         texts.map((t) => '<div class="nlsb-roster-row"><span class="nlsb-roster-who">' + t + '</span></div>').join('') + '</div></div>';
     };
     const wait = (options = clock()) => waitForSpeechDisplay(page, { name: 'そらいろ', rows: mine }, options);
@@ -178,14 +178,22 @@ describe('会場の表示と撮影の順序', () => {
     drawVenue();
     hide();
     await expect(waitForVenueDisplay(page, expected(), clock())).rejects.toThrow('記録');
+    for (const [selector, name] of [['.nlsb-title', '会場参加者'], ['.nlsb-seat', '席']]) {
+      drawVenue();
+      document.querySelector(selector).style.display = 'none';
+      await expect(waitForVenueDisplay(page, expected(), clock()), selector).rejects.toThrow(name);
+    }
     document.body.innerHTML = '<b id="liveStatComments">2</b><i id="liveStatCommentsOfficial">公式 2 件</i><b id="officialStatNicoComments">2</b><b id="officialStatNicoGiftPts">800</b>';
     const panel = () => waitForPanelDisplay(page, { comments: 2, giftPoints: 800 }, clock());
     await expect(panel()).resolves.toBeUndefined();
     hide();
     await expect(panel()).rejects.toThrow('記録');
-    document.body.innerHTML = '<div class="nlsb-speech-panel">そらいろ の発言（全 1 件）<div class="nlsb-roster-row"><span class="nlsb-roster-who">神回</span></div></div>';
+    document.body.innerHTML = '<div class="nlsb-speech-panel"><span class="nlsb-roster-title">そらいろ の発言（全 1 件）</span><div class="nlsb-roster-row"><span class="nlsb-roster-who">神回</span></div></div>';
     const speech = () => waitForSpeechDisplay(page, { name: 'そらいろ', rows: [{ text: '神回' }] }, clock());
     await expect(speech()).resolves.toBeUndefined();
+    document.querySelector('.nlsb-roster-title').style.display = 'none';
+    await expect(speech(), '見出しだけ隠れている').rejects.toThrow('発言');
+    document.querySelector('.nlsb-roster-title').style.display = '';
     hide();
     await expect(speech()).rejects.toThrow('発言');
   });
@@ -216,8 +224,7 @@ describe("ストア画像の撮影", () => {
     expect(first).not.toContain('panel.reload()');
     expect(first).toContain('await talk(page, rows.length, 20);');
     expect(first).toContain('viewers: 348, comments, adPoints');
-    expect(first).toContain("document.getElementById('liveStatComments')");
-    expect(first).toContain("document.getElementById('liveStatCommentsOfficial')");
+    expect(first).toContain('waitForPanelDisplay(inner, { comments: rows.length, giftPoints })');
   });
   it('コメントとギフトはページからの通常の取り込みで渡し、保存先へ直接書かない', () => {
     expect(source).toContain("type: 'NLS_INTERCEPT_CHAT_ROWS'");
