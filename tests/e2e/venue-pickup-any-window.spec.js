@@ -580,3 +580,50 @@ test('PICK UP は枠内スクロールのあいだ、余白詰めを外して中
   });
   expect(withoutTight.after, JSON.stringify(withoutTight)).toBeGreaterThan(withoutTight.before);
 });
+
+test('PICK UP は文字が抑えられていなくても、映像で詰めた幅から A＋ で幅を1段ずつ広げる', async ({ context }) => {
+  const page = await openReviewPage(context, [3840, 2160], true);
+  await page.evaluate(() => {
+    const v = /** @type {HTMLElement} */ (document.querySelector('#pickup-review-video'));
+    v.style.width = '1280px';
+    v.style.height = '720px';
+  });
+  await fixedSay(page, 'ありがとう！', 'テストさん');
+  const initial = await geometry(page);
+  expect(initial.width).toBeLessThanOrEqual(1280 - 24 + 1);
+  const clickCenter = async (index) => {
+    await page.locator('.nlsb-pickup').hover({ position: { x: 20, y: 20 } });
+    const b = page.locator('.nlsb-pickup__size button').nth(index);
+    await expect(b).toBeEnabled();
+    const q = await b.boundingBox();
+    expect(q).not.toBeNull();
+    const x = q.x + q.width / 2;
+    const y = q.y + q.height / 2;
+    expect(await b.evaluate((el, p) => { const h = document.elementFromPoint(p.x, p.y); return !!h && (h === el || el.contains(h)); }, { x, y })).toBe(true);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(250);
+  };
+  let previous = initial;
+  for (let i = 0; i < 2; i += 1) {
+    await clickCenter(1);
+    const now = await geometry(page);
+    const at = 'A＋ ' + (i + 1) + ' 回目 ' + JSON.stringify({ previous, now });
+    expect(now.font, at).toBeGreaterThan(previous.font + 0.5);
+    expect(now.font, at).toBeLessThanOrEqual(previous.font * 1.35);
+    expect(now.width, at).toBeGreaterThan(previous.width);
+    expect(now.width, at).toBeLessThanOrEqual(previous.width * 1.35);
+    previous = now;
+  }
+  const down = async () => { await clickCenter(0); return geometry(page); };
+  const smaller = await down();
+  expect(smaller.font).toBeLessThan(previous.font);
+  expect(smaller.font).toBeGreaterThanOrEqual(previous.font / 1.35 - 0.2);
+  expect(smaller.width).toBeLessThan(previous.width);
+  expect(smaller.width).toBeGreaterThanOrEqual(previous.width / 1.35 - 2);
+  await clickCenter(2);
+  await expect(page.locator('.nlsb-pickup__size button').nth(2)).toHaveText('戻す');
+  await clickCenter(2);
+  const back = await geometry(page);
+  expect(back.left).toBeGreaterThanOrEqual((back.video?.left ?? 0) - 1);
+  expect(back.right).toBeLessThanOrEqual((back.video?.right ?? 0) + 1);
+});

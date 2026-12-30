@@ -432,6 +432,19 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
       return;
     }
     const next = Math.max(1, scale * by);
+    // 文字はいつもの大きさでも、幅だけが映像に合わせて詰められていることがある。
+    // その映像の上限を外す1回目も、幅は今見えている幅から1段だけ広げる。
+    if (by > 1 && wide === null && baseWidth > 0 && automaticArea()) {
+      const shown = root.getBoundingClientRect().width;
+      const natural = venuePickupScaledWidth(baseWidth, Math.min(VENUE_PICKUP_SCALE_MAX, next), window.innerWidth);
+      if (shown > 0 && natural > shown * by + 1) {
+        const nextWide = venuePickupWideFromShown(shown, baseWidth, winScale(), by);
+        if (nextWide !== null) {
+          choose(toDesired(next), nextWide);
+          return;
+        }
+      }
+    }
     choose(toDesired(next), wide === null || (by < 1 && scale * by < 1) ? null : wide * by);
   };
   /** 映像に合わせた幅(大きさ 1 のときの幅)。venueBar の placePickup が scaleWidth に渡す値。 */
