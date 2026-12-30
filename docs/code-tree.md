@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (516)
+- 📁 **.cross-review/** (520)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -509,6 +509,7 @@
   - `20261230-14559a29.json`
   - `20261230-147b951c.json`
   - `20261230-1497484ad.json`
+  - `20261230-15800ebf4.json`
   - `20261230-1e8990dd.json`
   - `20261230-2170-e2e.json`
   - `20261230-2170-venue.json`
@@ -556,6 +557,7 @@
   - `20261230-9d41bf51.json`
   - `20261230-9f99d7d4.json`
   - `20261230-a26794569.json`
+  - `20261230-a2ce7239.json`
   - `20261230-ac94d8f6.json`
   - `20261230-add8a635.json`
   - `20261230-b07dc6f09.json`
@@ -563,8 +565,10 @@
   - `20261230-bbd8e657.json`
   - `20261230-bcde91bd0.json`
   - `20261230-bf8af980c.json`
+  - `20261230-c0845ac91.json`
   - `20261230-c42fb466.json`
   - `20261230-c7663b28.json`
+  - `20261230-c80ba5499.json`
   - `20261230-c83e227c.json`
   - `20261230-ce294046a.json`
   - `20261230-d428977b5.json`
@@ -1904,7 +1908,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4110)
+- 📁 **src/** (4112)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1941,7 +1945,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (377)
+  - 📁 **extension/** (378)
     - 📁 **popup/** (54)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2089,6 +2093,7 @@
     - `liveviewUrlCopyFallback.wiring.test.js`
     - `marketing-export-entry.js` — マーケ分析レポートの別タブ化(marketing-export.html)のエントリ。
     - `marketingAdPoints.wiring.test.js`
+    - `marketingBroadcasterSameInChapters.test.js`
     - `marketingExportTabOpen.js` — 2026-07-17(marketing-export-tab-DESIGN.md・PR2): マーケ分析タブ(marketing-export.html?lv=<lid>)を
     - `marketingExportTabOpen.test.js`
     - `marketingMissingPartsNotice.test.js`
@@ -2504,7 +2509,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3522)
+  - 📁 **lib/** (3523)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4695,6 +4700,7 @@
     - `nicoliveCommentPostArea.test.js`
     - `nicoliveDom.js` — ニコ生 watch ページのコメント一覧からの抽出（セレクタは実機で要調整）
     - `nicoliveDom.test.js`
+    - `nicoliveOwnVenue.test.js`
     - `nicoliveRankingPick.js` — 公式ランキングから【検証に使う配信を1つ選ぶ】純関数。
     - `nicoliveRankingPick.test.js`
     - `niconicoInterceptLearn.js` — page-intercept が JSON から拾う userId / nickname / avatar / commentNo の走査（純関数）
