@@ -1049,7 +1049,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 80</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1070,6 +1070,7 @@
 - `src/lib/audienceEngagementGap.js` — 来場者数は多いがコメントが少ない状態を検出するローカル分析コア。
 - `src/lib/broadcastNarrativeBuilder.js` — コメント本文だけから「配信内容の流れ」を再構成する純粋関数。
 - `src/lib/broadcastReportSummary.js` — HTML レポート / マーケ分析の双方で使う「放送全体の純粋集計」。
+- `src/lib/captionMarketingSignals.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/commentTimelineReport.js` — 状態速報に「応援コメント(最新N件・本文)」を出す整形 lib。
 - `src/lib/deepExportPolicy.js` — popup からの deep export 要求時に、仮想リスト走査を行うかを判定する。
 - `src/lib/devMarketingUnlock.js` — 【層】L0 判定層(ビルド旗と manifest を見るだけ。新しい権限は使わない)
@@ -2187,6 +2188,9 @@
 - `v0.1.2706` 2026-12-30 — 読み込みが途中のときの表示を直しました
 - `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
 
+### 📥 コメント取得 (1版)
+- `v0.1.2716` 2026-12-30 — /live/ の直近発言が読めなかったとき「なし」に見せない
+
 ### 🏟 会場・席 (10版)
 - `v0.1.2710` 2026-12-30 — ミクチャの動画で、名前の代わりに番号が出るのを直しました
 - `v0.1.2709` 2026-12-30 — 前に見たリールも、会場を開くと続きを読みます
@@ -2220,10 +2224,9 @@
 - `v0.1.2707` 2026-12-30 — インスタのコメントの続きが止まりにくくなりました
 - `v0.1.2703` 2026-12-29 — スクロールしなくてもコメントが続けて入るように
 
-### その他 (6版)
+### その他 (5版)
 - `v0.1.2715` 2026-12-30 — レポートに指定語と場所の質問の人数を追加しました
 - `v0.1.2713` 2026-12-30 — サポーターの契約の説明を直しました
 - `v0.1.2712` 2026-12-30 — 記録を OFF にすると動画・録画のコメントも記録しません
 - `v0.1.2705` 2026-12-29 — 使えない「自動巡回」の設定を画面から外す
 - `v0.1.2702` 2026-12-29 — フォロー先の集計を途中でやめられるようにしました
-- `v0.1.2696` 2026-12-29 — 欠けた控えの読み直しと、二重のコメントを直しました

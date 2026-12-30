@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2716',
+    date: '2026-12-30',
+    summary: '/live/ の直近発言が読めなかったとき「なし」に見せない',
+    items: Object.freeze([
+      '/live/ の順位表で直近発言の取得に失敗したとき、コメントなしではなく取得できなかった旨が出るようにしました',
+      'マーケレポートに、本文の PR 表記候補・言語・ハッシュタグ・メンションと、投稿日・再投稿数を出すようにしました（全サービス共通）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2715',
     date: '2026-12-30',
     summary: 'レポートに指定語と場所の質問の人数を追加しました',
@@ -235,15 +244,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '投稿した人がコメントをオフにしている Instagram の投稿と YouTube の動画では、「コメントはオフになっています」と出るようにしました',
       'そのような動画の会場で、「読み込み中」や「続きを見る」が出たままになっていたのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2696',
-    date: '2026-12-29',
-    summary: '欠けた控えの読み直しと、二重のコメントを直しました',
-    items: Object.freeze([
-      '記録の一部が読めなかったとき、自動の控えを欠けたままで終わりにせず、もう一度読み直します',
-      '同じコメントが2件並ぶことがあるのを直しました',
     ]),
   })
 ]);

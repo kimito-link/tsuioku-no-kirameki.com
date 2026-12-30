@@ -179,6 +179,7 @@
     "src/lib/bubblePlacement.js",
     "src/lib/buildNorthStarAdRankingStatsHtml.js",
     "src/lib/buildWatchMetaCardAudienceViewModel.js",
+    "src/lib/captionMarketingSignals.js",
     "src/lib/captureErrors.js",
     "src/lib/cardFreshnessNote.js",
     "src/lib/celebrationCharaAssets.js",

@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2696',
+    date: '2026-12-29',
+    summary: '欠けた控えの読み直しと、二重のコメントを直しました',
+    items: Object.freeze([
+      '記録の一部が読めなかったとき、自動の控えを欠けたままで終わりにせず、もう一度読み直します',
+      '同じコメントが2件並ぶことがあるのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2695',
     date: '2026-12-29',
     summary: '時刻の章の Bits などを「10,000 Bits」と書く',
