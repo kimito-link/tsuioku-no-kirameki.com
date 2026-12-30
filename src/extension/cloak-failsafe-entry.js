@@ -77,6 +77,11 @@ try {
     wiringRoot.setAttribute('aria-busy', 'true');
     /** @param {Event} event */
     const blockBeforeWiring = (event) => {
+      // 再読み込みだけは配線前でも止めない
+      if (event.type === 'keydown') {
+        const key = /** @type {KeyboardEvent} */ (event);
+        if (key.key === 'F5' || ((key.ctrlKey || key.metaKey) && String(key.key).toLowerCase() === 'r')) return;
+      }
       if (event.cancelable) event.preventDefault();
       event.stopImmediatePropagation();
     };
@@ -84,15 +89,31 @@ try {
     for (const type of blockedEvents) {
       window.addEventListener(type, blockBeforeWiring, { capture: true, passive: false });
     }
+    let finished = false;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let wiringTimer;
     const finishWiring = () => {
+      if (finished) return;
+      finished = true;
+      if (wiringTimer !== undefined) clearTimeout(wiringTimer);
       for (const type of blockedEvents) {
         window.removeEventListener(type, blockBeforeWiring, true);
       }
       wiringRoot.removeAttribute('data-nl-sidepanel-wiring');
       wiringRoot.removeAttribute('aria-busy');
       document.querySelector('.nl-sidepanel-wiring-loading')?.remove();
+      // 初回データがまだ無ければ、静的 HTML の仮の件数を本当の値として見せない。
+      // 実際のデータが届けば renderRoomHeatSummary が書き換える。
+      const heatMeta = document.getElementById('roomHeatMeta');
+      if (heatMeta && heatMeta.textContent === '+0件 / 0人') {
+        heatMeta.textContent = '—';
+        const heatNote = document.getElementById('roomHeatNote');
+        if (heatNote) heatNote.textContent = '';
+      }
     };
     window.addEventListener('nl-sidepanel-wired', finishWiring, { once: true });
+    // popup.js が読み込めない・途中で失敗しても、元の幕の CSS 保険と同じ 5 秒で必ず外す。
+    wiringTimer = setTimeout(finishWiring, 5000);
   }
 } catch {
   /* no-op */
