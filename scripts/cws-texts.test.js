@@ -20,7 +20,7 @@ const storeHosts = manifest.host_permissions.filter((h) => !h.includes(':3456'))
 
 describe('ストアに貼る文', () => {
   it('1欄 1,000 字に収まる', () => {
-    for (const h of ['## 1. 単一用途の説明', '### 2-8z.', ...manifest.permissions.map((p) => `. ${p} が必要な理由`)
+    for (const h of ['## 1. 単一用途の説明', '### 2-8z.', '### 2-8y.', ...manifest.permissions.map((p) => `. ${p} が必要な理由`)
       .map((s) => texts.split('\n').find((l) => l.startsWith('### ') && l.includes(s.slice(2))) ?? s)]) {
       const len = pasteText(h).length;
       expect(len, h).toBeGreaterThan(0);
@@ -50,5 +50,15 @@ describe('ストアに貼る文', () => {
     const hosts = storeHosts.map((h) => new URL(h.replace('*.', '')).host);
     expect(hosts.filter((h) => !privacy.includes(h))).toEqual([]);
     expect(privacy).toContain('Limited Use requirements');
+  });
+
+  it('任意のホスト権限の欄に、manifest の optional_host_permissions が全部ある', () => {
+    const box = pasteText('### 2-8y.');
+    expect((manifest.optional_host_permissions || []).filter((h) => !box.includes(h))).toEqual([]);
+  });
+
+  it('音声認識の説明が「ボタンを押している間」の誤記に戻らない・ストア説明に X でシェアがある', () => {
+    expect(pasteText('## 1. 単一用途の説明')).not.toContain('ボタンを押している間');
+    expect(listing).toContain('X でシェア');
   });
 });
