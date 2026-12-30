@@ -21695,14 +21695,12 @@ if (!INLINE_PASSIVE) {
  */
 if (INLINE_SIDE_PANEL) {
   const revealSidePanelShadeAfterShellPaint = () => {
-    const reveal = () => {
-      try {
-        dismissInitialLoadShade();
-      } catch {
-        /* no-op */
-      }
-    };
-    reveal();
+    try {
+      dismissInitialLoadShade();
+    } catch {
+      /* no-op */
+    }
+    window.dispatchEvent(new Event('nl-sidepanel-wired'));
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', revealSidePanelShadeAfterShellPaint, { once: true });

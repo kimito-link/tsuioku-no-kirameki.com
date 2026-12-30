@@ -215,6 +215,29 @@
       html.nl-sidepanel-no-init-shade .nl-init-shade {
         display: none;
       }
+      html[data-nl-sidepanel-wiring] :is(button, input, select, textarea, a[href], label, summary, [role='button'], [role='tab'], [role='switch'], #commentCharCounter) {
+        opacity: 0;
+        pointer-events: none !important;
+      }
+      html[data-nl-sidepanel-wiring] :is(#roomHeatMeta, #roomHeatNote, #roomHeatFill, #voiceVolumeValue) {
+        visibility: hidden;
+      }
+      .nl-sidepanel-wiring-loading {
+        display: none;
+      }
+      html[data-nl-sidepanel-wiring] .nl-sidepanel-wiring-loading {
+        display: block;
+        position: fixed;
+        top: 8px;
+        right: 8px;
+        z-index: 99998;
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: var(--nl-bg, #fffaf2);
+        color: var(--nl-text, #0f172a);
+        font-size: 12px;
+        pointer-events: none;
+      }
       .nl-init-shade--done {
         opacity: 0;
         pointer-events: none;
@@ -11227,6 +11250,7 @@
       JS の初回 render 完了時に nlInitialLoadShade.removeAttribute('hidden')
       を反転して fade-out。詳細 popup-entry.js: dismissInitialLoadShade()。
     -->
+    <div class="nl-sidepanel-wiring-loading" data-nl-loading="text" role="status">読み込み中</div>
     <div id="nlInitialLoadShade" class="nl-init-shade" aria-hidden="true">
       <div class="nl-init-shade__chars">
         <img

@@ -71,6 +71,34 @@ try {
 }
 
 try {
+  if (!shouldUseCloak(typeof window !== 'undefined' ? window.location.search : '')) {
+    const wiringRoot = document.documentElement;
+    wiringRoot.setAttribute('data-nl-sidepanel-wiring', '1');
+    wiringRoot.setAttribute('aria-busy', 'true');
+    /** @param {Event} event */
+    const blockBeforeWiring = (event) => {
+      if (event.cancelable) event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const blockedEvents = ['click', 'auxclick', 'dblclick', 'pointerdown', 'mousedown', 'touchstart', 'keydown', 'beforeinput', 'submit', 'change'];
+    for (const type of blockedEvents) {
+      window.addEventListener(type, blockBeforeWiring, { capture: true, passive: false });
+    }
+    const finishWiring = () => {
+      for (const type of blockedEvents) {
+        window.removeEventListener(type, blockBeforeWiring, true);
+      }
+      wiringRoot.removeAttribute('data-nl-sidepanel-wiring');
+      wiringRoot.removeAttribute('aria-busy');
+      document.querySelector('.nl-sidepanel-wiring-loading')?.remove();
+    };
+    window.addEventListener('nl-sidepanel-wired', finishWiring, { once: true });
+  }
+} catch {
+  /* no-op */
+}
+
+try {
   setTimeout(() => {
     try {
       document.documentElement.removeAttribute('data-nl-popup-primary-cloak');

@@ -1,3 +1,6 @@
+import { buildSync } from 'esbuild';
+import { Window } from 'happy-dom';
+import { runInNewContext } from 'node:vm';
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -39,11 +42,101 @@ describe('横の欄では読み込みの幕を最初から出さない', () => {
     expect(entry).toMatch(/if \(INLINE_SIDE_PANEL && wait === 0\) finishShadeDismiss\(\);/);
     expect(entry).toMatch(/if \(INLINE_SIDE_PANEL\) \{\s*const revealSidePanelShadeAfterShellPaint/);
     expect(entry).toContain("document.addEventListener('DOMContentLoaded', revealSidePanelShadeAfterShellPaint");
+    const start = entry.indexOf('const revealSidePanelShadeAfterShellPaint');
+    expect(entry.slice(start, start + 700)).toContain("window.dispatchEvent(new Event('nl-sidepanel-wired'))");
   });
 
   it('別窓 popup の読み込みの幕と CSS の保険は残す', () => {
     const html = read('extension/popup.html');
     expect(html).toContain('id="nlInitialLoadShade"');
     expect(html).toMatch(/@keyframes nl-init-shade-css-failsafe/);
+  });
+});
+
+describe('横の欄は popup.js の配線が終わるまで操作できない', () => {
+  const bundle = buildSync({
+    entryPoints: [join(root, 'src/extension/cloak-failsafe-entry.js')],
+    bundle: true, write: false, format: 'iife', platform: 'browser', target: 'chrome100'
+  }).outputFiles[0].text;
+  const html = read('extension/popup.html');
+  const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
+
+  /** @param {string} search */
+  function open(search) {
+    const win = new Window({ url: 'https://example.test/popup.html' + search });
+    win.document.write('<!DOCTYPE html><html><head></head><body><div class="nl-sidepanel-wiring-loading" data-nl-loading="text" role="status">読み込み中</div><div class="nl-main"><button id="shareCardBtn"><span>シェア</span></button><a id="link" href="https://example.test/">link</a><div id="roomHeatSummary"><span id="roomHeatMeta">+0件 / 0人</span></div></div></body></html>');
+    const relevant = css.replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const rules = [...relevant.matchAll(/html(?:\.nl-sidepanel-no-init-shade|\[data-nl-sidepanel-wiring[^\]]*\])[^{}]*\{[^{}]*\}/g)].map((m) => m[0]).join('\n');
+    const style = win.document.createElement('style');
+    style.textContent = rules;
+    win.document.head.appendChild(style);
+    Object.defineProperty(win.document, 'readyState', { configurable: true, get: () => ready });
+    let ready = 'loading';
+    runInNewContext(bundle, {
+      window: win, document: win.document, location: win.location,
+      setTimeout: () => 0, URLSearchParams, Event: win.Event
+    });
+    return {
+      win,
+      finish() {
+        ready = 'interactive';
+        win.document.dispatchEvent(new win.Event('DOMContentLoaded', { bubbles: true }));
+        win.dispatchEvent(new win.Event('nl-sidepanel-wired'));
+      }
+    };
+  }
+
+  it('配線前はボタンと仮の数字を見せず、押しても届かない。配線後は元に戻る', async () => {
+    const o = open('?inline=1&dock=sidepanel');
+    try {
+      const d = o.win.document;
+      const button = d.getElementById('shareCardBtn');
+      const heat = d.getElementById('roomHeatMeta');
+      const link = d.getElementById('link');
+      if (!button || !heat || !link) throw new Error('fixture');
+      let clicks = 0;
+      button.addEventListener('click', () => { clicks += 1; });
+      const click = () => {
+        const e = new o.win.Event('click', { bubbles: true, cancelable: true });
+        button.dispatchEvent(e);
+        return e;
+      };
+      expect(click().defaultPrevented).toBe(true);
+      expect(clicks).toBe(0);
+      expect(o.win.getComputedStyle(button).opacity).toBe('0');
+      expect(o.win.getComputedStyle(link).opacity).toBe('0');
+      expect(o.win.getComputedStyle(heat).visibility).toBe('hidden');
+      expect(d.documentElement.getAttribute('aria-busy')).toBe('true');
+      const loading = d.querySelector('.nl-sidepanel-wiring-loading');
+      if (!loading) throw new Error('loading fixture');
+      expect(o.win.getComputedStyle(loading).display).toBe('block');
+      expect(html).toContain('<div class="nl-sidepanel-wiring-loading" data-nl-loading="text" role="status">読み込み中</div>');
+      o.finish();
+      click();
+      expect(clicks).toBe(1);
+      expect(d.documentElement.hasAttribute('data-nl-sidepanel-wiring')).toBe(false);
+      expect(button.matches("html[data-nl-sidepanel-wiring] button")).toBe(false);
+      expect(heat.matches('html[data-nl-sidepanel-wiring] #roomHeatMeta')).toBe(false);
+      expect(d.documentElement.hasAttribute('aria-busy')).toBe(false);
+      expect(d.querySelector('.nl-sidepanel-wiring-loading')).toBeNull();
+    } finally {
+      await o.win.happyDOM.close();
+    }
+  });
+
+  it('ページ内パネルと別窓 popup の操作は従来どおり', async () => {
+    for (const search of ['', '?inline=1&lv=lv1', '?toolbar=1']) {
+      const o = open(search);
+      try {
+        const button = o.win.document.getElementById('shareCardBtn');
+        if (!button) throw new Error('fixture');
+        const e = new o.win.Event('click', { bubbles: true, cancelable: true });
+        button.dispatchEvent(e);
+        expect(e.defaultPrevented).toBe(false);
+        expect(o.win.getComputedStyle(button).opacity).not.toBe('0');
+      } finally {
+        await o.win.happyDOM.close();
+      }
+    }
   });
 });

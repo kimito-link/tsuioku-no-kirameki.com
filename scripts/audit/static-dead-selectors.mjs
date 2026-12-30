@@ -648,7 +648,7 @@ const SURFACES = [
     id: 'popup',
     label: 'popup (extension/popup.html)',
     entries: ['src/extension/popup-entry.js'],
-    extraProducerFiles: [],
+    extraProducerFiles: ['src/extension/cloak-failsafe-entry.js'],
     htmls: ['extension/popup.html'],
     cssFiles: [],
     jsCssFiles: [],
