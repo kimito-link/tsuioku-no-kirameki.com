@@ -1436,7 +1436,7 @@ try {
     if (area !== 'local') return;
     for (const k of [KEY_VOD_VIDEO_WATCH_CARD, KEY_NICO_VIDEO_WATCH_CARD]) {
       const wrap = changes?.[k]?.newValue;
-      if (!wrap || wrap.card?.recordKey) continue;
+      if (!wrap || wrap.card?.recordKey || wrap.recordingPaused === true) continue;
       const got = videoArchiveFromCardWrap(wrap, { nowMs: Date.now() });
       if (got) void queueVideoCommentArchive(got.key, got.rows);
     }

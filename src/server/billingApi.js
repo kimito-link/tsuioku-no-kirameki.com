@@ -583,7 +583,7 @@ export function createBillingService(deps) {
       return { status: 200, body: { ok: true } };
     },
 
-    /** 解約・一時停止・カード変更(Stripe の顧客ポータル)。 */
+    /** 解約・カード変更(Stripe の顧客ポータル)。 */
     async portal({ code }) {
       const acct = await accountByCode(code);
       if (!acct) return { status: 404, body: { ok: false, error: 'unknown_code' } };

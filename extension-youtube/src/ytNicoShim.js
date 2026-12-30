@@ -2572,6 +2572,17 @@ export function ytDropEmptyIdTag(text) {
   });
 }
 
+/**
+ * 文字で出ているニコニコのユーザーページの住所(疑似ID)を、その人の本当のページに戻す。
+ *   番号だけを直すと「nicovideo.jp/user/@名前」という無い住所が残った(レポートの配信者プロフィール・2026-12-30)。
+ * @param {string} text
+ */
+export function ytFixPseudoUserUrlText(text) {
+  return String(text).replace(/https?:\/\/(?:www\.)?nicovideo\.jp\/user\/(8\d{9})(?!\d)/g, (all, uid) => (
+    ytKeyForNumericUid(uid) ? ytChannelUrlForNumericUid(uid) || ytLabelForUid(uid) : all
+  ));
+}
+
 // 疑似 lv(lv9…)の放送 URL・番号は YouTube の動画に戻す(分かる配信だけ)。
 const PSEUDO_WATCH_URL_RE = /https?:\/\/live\.nicovideo\.jp\/watch\/(lv9\d{11})/g;
 const PSEUDO_LV_RE = /\blv9\d{11}\b/g;
@@ -2734,7 +2745,7 @@ function fixTextNode(node) {
   let next = screenWording(v, { rewrite: !inRecordedText(node) }); // ニコニコの言葉 → YouTube(Twitch・Kick)の言葉(決まった文言だけ)
   if (/ID[:：]\s?8\d{9}/.test(next)) next = ytDropEmptyIdTag(next);
   if (subBoardShown) next = subBoardCelebrationWording(next, subBoardShown);
-  if (/8\d{9}/.test(next)) next = next.replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) : uid));
+  if (/8\d{9}/.test(next)) next = ytFixPseudoUserUrlText(next).replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) : uid));
   if (/lv9\d{11}/.test(next)) next = ytFixPseudoLvText(next);
   // 額の pt を、そのサービスのギフトの単位に(ツイキャスは🍡スコア。YouTube のスーパーチャットは円に直した額なので円)
   if (/pt|ポイント/.test(next)) {
@@ -3103,7 +3114,7 @@ function ytFixHtmlString(html) {
     doc.querySelectorAll('[data-search]').forEach((el) => {
       const v = String(el.getAttribute('data-search') || '');
       let next = /lv9\d{11}/.test(v) ? ytFixPseudoLvText(v) : v;
-      if (/8\d{9}/.test(next)) next = next.replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) || uid : uid));
+      if (/8\d{9}/.test(next)) next = ytFixPseudoUserUrlText(next).replace(PSEUDO_UID_RE, (uid) => (ytKeyForNumericUid(uid) ? ytLabelForUid(uid) || uid : uid));
       if (next !== v) el.setAttribute('data-search', next);
     });
     const doctype = /^\s*<!doctype[^>]*>/i.exec(html);

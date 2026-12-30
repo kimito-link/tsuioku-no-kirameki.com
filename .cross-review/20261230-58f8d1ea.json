@@ -1,0 +1,37 @@
+{
+ "reviewedSha": "58f8d1ea21cbadecdb19dd051a01ea6f6db122b7",
+ "base": "38c17c743de59feb47b16bbaefe9aa47ad234e48",
+ "at": "2026-12-30T03:00:52+00:00",
+ "fixedBy": "claude",
+ "what": "サポーター画面と利用規約から、使えない「一時停止」の説明を消し、戻らないようにする検査を1つ足した",
+ "why": "サーバーに一時停止の処理が無いのに、できると書いていたため",
+ "focus": "差分は数行。ほかに同じ誤った説明が残っていないか、検査が役に立つか",
+ "files": [
+  ".pending-changelog/supporter-pause-wording.md",
+  "api/billing.js",
+  "app/supporter.html",
+  "src/lib/supporterPauseWording.test.js",
+  "src/server/billingApi.js",
+  "tsuioku-no-kirameki/terms.html"
+ ],
+ "reviewers": [
+  {
+   "name": "grok",
+   "model": "grok-build",
+   "seconds": 489,
+   "log": "20261230-115238-review-grok.log",
+   "fenced": true,
+   "status": "ran",
+   "findings": [
+    {
+     "severity": "中",
+     "file": "src/lib/supporterPauseWording.test.js",
+     "line": 12,
+     "reason": "12行目の `not.toContain('一時停止')` は、8行目で `billingApi.js` に文字列 `pause_collection` が含まれると実行されない。同ファイルの `isAccountEntitled`（98-99行）は `ENTITLED_STATUSES`（55行の `active`・`trialing`・`past_due`）だけを見て `pause_collection` を読まないので、コメントにその文字列があるだけで一時停止は未実装のまま、`app/supporter.html` と `tsuioku-no-kirameki/terms.html` に「一時停止」が戻ってもこの検査は成功する。",
+     "handled": "直した: 条件分岐をやめ、2つのページに「一時停止」があれば必ず赤になる検査にした"
+    }
+   ]
+  }
+ ],
+ "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
