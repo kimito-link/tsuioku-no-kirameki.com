@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "b86b250cc9b57bdf5ea84f35d41b6d826015942b",
+  "base": "02dd65629cdcbaa1be5a5d0b6b2424948e26d142",
+  "at": "2026-12-30T03:52:09+00:00",
+  "fixedBy": "claude",
+  "what": "レポートの配信者の住所・人の ID・記録の開始の説明を直した",
+  "why": "本物のページのレポートに、無いニコニコの住所と内部の印が文字で出ていた",
+  "focus": "ニコ生の表示が変わらないか、ID を集計やリンクに使う所が壊れないか",
+  "files": [
+    ".pending-changelog/report-person-id-url.md",
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/platform/countSinceDay.test.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/platformMetrics.test.js",
+    "src/lib/userRooms.js",
+    "src/lib/youtube/reportPersonIdText.test.js",
+    "tests/e2e/report-person-id-text.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "この環境に Antigravity (agy) が無い"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "この環境に Codex CLI が無い"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "この環境に Grok Build が無い"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
