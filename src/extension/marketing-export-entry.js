@@ -960,6 +960,8 @@ async function runExport(lid, readPartOnly = false) {
         'marketing_storage_timeout'
       );
     }
+    /** 読めなかった・時間内に作れなかった部分(完了の画面で知らせる) */
+    const missingParts = [];
     /** @type {Record<string, any>} */
     let data = {};
     try {
@@ -972,6 +974,7 @@ async function runExport(lid, readPartOnly = false) {
       );
     } catch {
       data = {};
+      missingParts.push('ギフト・広告・発言・影響力');
     }
     let comments = /** @type {import('../lib/commentRecord.js').StoredComment[]} */ (
       Array.isArray(commentsRaw) ? commentsRaw : []
@@ -1233,6 +1236,7 @@ async function runExport(lid, readPartOnly = false) {
       mediaKitHtml = kit.html;
     } catch {
       mediaKitHtml = '';
+      missingParts.push('メディアキット');
     }
     mktProf.mark('media_kit');
     // v0.1.1854: 旧「HTML」ボタンの中身(コメント全文・検索・CSV・ユーザー別など)も同じ HTML の1章に入れる(ボタンをマーケ1つにまとめる)。
@@ -1257,6 +1261,7 @@ async function runExport(lid, readPartOnly = false) {
         );
       } catch {
         htmlReportHtml = '';
+        missingParts.push('コメント記録');
       }
     }
     mktProf.mark('html_report');
@@ -1344,7 +1349,7 @@ async function runExport(lid, readPartOnly = false) {
     playReportCompleteVoiceSequence();
     showDoneStage(
       // v0.1.1668: 人数は userId のある人だけ(ID 空のコメントを別人として数えない)。
-      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
+      `${mktFilename}\n${report.totalComments}件 / ${typeof report.identifiedUsers === 'number' ? report.identifiedUsers : report.uniqueUsers}人${readPartOnly ? '(読めた分だけ)' : ''}${missingParts.length ? `\n一部（${missingParts.join('・')}）を読み込めなかったか、時間内に作れませんでした。もう一度作ると入ることがあります。` : ''}\nダウンロードしたファイルを押すと、レポートが開きます。\nこのタブは閉じて大丈夫です。`,
       followTasteEligible,
       (report.followingListCoverage?.readable ?? 0) > 0
     );
