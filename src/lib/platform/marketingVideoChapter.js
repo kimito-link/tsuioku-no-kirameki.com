@@ -37,6 +37,7 @@ import { describeCaptureDrop } from '../pageCaptureGauge.js';
 import { resolveOperatorContentKind } from '../marketingOperatorReport.js';
 import { videoPageWordFor } from './marketingPlatformPlan.js';
 import { FOLLOWER_NOUN, roundedPeopleText } from './followerCountSample.js';
+import { analyzeCaptionSignals } from '../captionMarketingSignals.js';
 
 /** 章の id(目次と同じ)。 */
 export const VIDEO_CHAPTER_ID = 'mkt-video-page';
@@ -236,7 +237,18 @@ export function sectionVideoPageChapterHtml(input) {
   if (String(src.title || '').trim()) headRows.push(['題', escapeHtml(String(src.title).trim())]);
   if (head?.channelName) {
     const url = safeYt(head.channelUrl);
-    headRows.push(['チャンネル', url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
+    const creatorNoun = platform === 'instagram' ? 'インスタグラマー' : 'チャンネル';
+    headRows.push([creatorNoun, url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
+  }
+  const captionSignals = analyzeCaptionSignals({
+    description: head?.description || '',
+    title: src.title || '',
+    publishedText: src.facts?.publishedText || '',
+    publishDate: src.facts?.publishDate || '',
+    reposts: src.facts?.reposts,
+  });
+  if (captionSignals.publishedText) {
+    headRows.push(['投稿日', escapeHtml(captionSignals.publishedText)]);
   }
   // 呼び方は同じ章の「ページの公式の数」と同じ正本(FOLLOWER_NOUN)。YouTube は今までどおり「登録者」。
   if (head?.subscribersText) {
@@ -256,13 +268,38 @@ export function sectionVideoPageChapterHtml(input) {
       .join('')}</tbody></table></div>`
     : '';
 
+  const signalRows = [];
+  if (captionSignals.hasText) {
+    signalRows.push([
+      'PR表記の候補',
+      captionSignals.pr.hasCandidate ? `候補あり（${captionSignals.pr.matches.join('、')}）` : '見当たらず',
+    ]);
+    signalRows.push(['本文の言語', captionSignals.language.summaryText]);
+    const tagPreview = captionSignals.hashtags.slice(0, 8).join(' ') + (captionSignals.hashtags.length > 8 ? ' …' : '');
+    signalRows.push([
+      'ハッシュタグ',
+      captionSignals.hashtags.length ? `${captionSignals.hashtags.length.toLocaleString('ja-JP')} 件（${tagPreview}）` : '0 件',
+    ]);
+    const mentionPreview = captionSignals.mentions.slice(0, 8).join(' ') + (captionSignals.mentions.length > 8 ? ' …' : '');
+    signalRows.push([
+      'メンション',
+      captionSignals.mentions.length ? `${captionSignals.mentions.length.toLocaleString('ja-JP')} 件（${mentionPreview}）` : '0 件',
+    ]);
+  }
+  const signalsHtml = signalRows.length
+    ? `<h3>キャプション・概要の分析（PR表記・言語・ハッシュタグ）</h3>
+<p class="mkt-note">ページの本文からローカルの規則だけで取り出しました。</p>
+<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>項目</th><th>結果</th></tr></thead><tbody>${signalRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table></div>`
+    : '';
+
   return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
 <h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
 <p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
 ${headHtml}
 <h3>ページの公式の数</h3>
 ${metricsHtml}
-${teaNote}<h3>コメントの気持ちの分布</h3>
+${teaNote}${signalsHtml}
+<h3>コメントの気持ちの分布</h3>
 ${emotionHtml}
 ${samplesHtml}
 ${relatedHtml}
