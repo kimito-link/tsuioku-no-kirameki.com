@@ -3679,7 +3679,11 @@ async function closeAllOurExtensionPopupWindows() {
           const isStandalone = 
             base === chrome.runtime.getURL('venue.html') ||
             base === chrome.runtime.getURL('comeview.html') ||
-            base === chrome.runtime.getURL('status.html');
+            base === chrome.runtime.getURL('status.html') ||
+            // PICK UP と、ニコ生以外のサービスの別窓の会場・コメビュも独立ウィンドウ(POP を開いても閉じない)
+            base === chrome.runtime.getURL('pickup.html') ||
+            base === chrome.runtime.getURL('yt-venue.html') ||
+            base === chrome.runtime.getURL('yt-comeview.html');
           if (!isStandalone) {
             ours = true;
           }
@@ -3738,7 +3742,11 @@ async function focusOurExtensionPopupOrCleanupOrphans() {
         const isStandalone = 
           base === chrome.runtime.getURL('venue.html') ||
           base === chrome.runtime.getURL('comeview.html') ||
-          base === chrome.runtime.getURL('status.html');
+          base === chrome.runtime.getURL('status.html') ||
+          // PICK UP と、ニコ生以外のサービスの別窓の会場・コメビュも独立ウィンドウ(POP を開いても閉じない)
+          base === chrome.runtime.getURL('pickup.html') ||
+          base === chrome.runtime.getURL('yt-venue.html') ||
+          base === chrome.runtime.getURL('yt-comeview.html');
         if (isStandalone) {
           hostsStandalone = true;
           break;
