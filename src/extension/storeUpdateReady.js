@@ -19,6 +19,8 @@ export async function rememberUpdateReady(details, fetchImpl = fetch) {
   await chrome.storage.local.set({ [KEY_UPDATE_READY]: { version, note: '' } });
   try {
     // 同意待ちの間は一言を読まず、一言なしで案内する。
+    const waitInitial = /** @type {any} */ (globalThis).__nlsWaitForInitialConsentWrite;
+    if (typeof waitInitial === 'function' && !(await waitInitial())) return;
     if (await isRecordingConsentPending((key) => chrome.storage.local.get([key]))) return;
     const res = await fetchImpl(NOTES_URL, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return;

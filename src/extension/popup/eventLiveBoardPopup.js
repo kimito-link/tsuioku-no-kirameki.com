@@ -78,7 +78,7 @@ function evbRequestAnnotation(key, onDone) {
       if (consentGen !== _evbConsentGen) {
         // 返事を待つ間に同意された。同じ画面のまま読み直す。
         _evbAnnotationByKey.delete(key);
-        if (_evbConsentLive) void refreshEventLiveBoardAsync(_evbConsentLive);
+        if (_evbConsentLive) void refreshEventLiveBoardAsync(_evbConsentLive, _evbGetBroadcasterName);
         return;
       }
       const ann = resp && resp.ok ? sanitizeServerAnnotation(resp.annotation) : null;
@@ -254,7 +254,7 @@ export async function refreshEventLiveBoardAsync(liveId, getBroadcasterName) {
       for (const [key, value] of _evbAnnotationByKey) {
         if (!value.ann) _evbAnnotationByKey.delete(key);
       }
-      if (_evbConsentLive) void refreshEventLiveBoardAsync(_evbConsentLive);
+      if (_evbConsentLive) void refreshEventLiveBoardAsync(_evbConsentLive, _evbGetBroadcasterName);
     });
   }
   /** @type {any[]} */

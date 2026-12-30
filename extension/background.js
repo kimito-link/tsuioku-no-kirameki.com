@@ -1226,17 +1226,29 @@ async function migrateClearStaleSelfPostedOnce(previousVersion) {
  */
 async function openWelcomeOnFirstInstall(details) {
   if (details?.reason !== 'install') return;
+  let initialized = false;
+  /** @param {boolean} ok */
+  const done = (ok) => {
+    initialized = true;
+    globalThis.__nlsEndInitialConsentWrite?.(ok);
+  };
   try {
     const self = await chrome.management.getSelf();
-    if (self.installType === 'development') return;
+    if (self.installType === 'development') { done(true); return; }
     await globalThis.__nlsRecordingConsent.begin(); // 同意をもらうまで記録しない。ページを開くより先に止める
+    done(true);
     await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   } catch {
     /* 開けなくても拡張は動く */
+  } finally {
+    // 同意待ちを書けなかったときは、自動の通信を送らない。
+    if (!initialized) done(false);
   }
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
+  // 他の処理より先に、同意待ちの書き込みを待つ約束を作る。
+  if (details?.reason === 'install') globalThis.__nlsBeginInitialConsentWrite?.();
   const welcomed = openWelcomeOnFirstInstall(details);
   if (details?.reason === 'update') void globalThis.__nlsRecordingConsent?.noticeOnUpdate().catch(() => {});
   ensureSelfUpdateAlarm();
@@ -3026,6 +3038,8 @@ async function _auditionCachedFetch(cache, key, gapMs, run) {
   return entry.pending;
 }
 
+// 全員一覧はニコニコ(audition.nicovideo.jp)から直接読む公開情報。当プロジェクトのサーバーへは送らない。
+// 画面を出すために読むものなので、同意する前も読む。
 async function fetchAuditionFullListPages(key) {
   const pages = [];
   for (let p = 1; p <= AUDITION_EVENT_FULL_LIST_MAX_PAGES; p++) {
@@ -3043,6 +3057,9 @@ async function fetchAuditionFullListPages(key) {
 
 async function _auditionConsentPending() {
   try {
+    if (typeof globalThis.__nlsWaitForInitialConsentWrite === 'function') {
+      if (!(await globalThis.__nlsWaitForInitialConsentWrite())) return true;
+    }
     const pending = globalThis.__nlsIsRecordingConsentPending;
     return typeof pending === 'function' ? await pending() : true;
   } catch {
@@ -3083,6 +3100,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   const p =
     msg.type === AUDITION_EVENT_FULL_LIST_MESSAGE_TYPE
+      // 全員一覧は配信サービスから直接読む。自社サーバーへ送らないので同意する前も読む。
       ? _auditionCachedFetch(_auditionFullListCache, key, AUDITION_EVENT_FULL_LIST_MIN_GAP_MS, () =>
           fetchAuditionFullListPages(key)
         )

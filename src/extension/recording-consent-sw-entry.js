@@ -13,3 +13,26 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 /** @type {any} */ (globalThis).__nlsRecordingConsent = owner;
 /** @type {any} */ (globalThis).__nlsIsRecordingConsentPending = isRecordingConsentPending;
+
+/** @type {any} */
+const g = globalThis;
+/** 新しく入れたとき、「同意待ち」を書き終えるまで自動の通信を待たせる。 */
+/** @type {Promise<void>} */
+let initialConsentWrite = Promise.resolve();
+let initialConsentOk = true;
+/** @type {(() => void) | null} */
+let finishInitialConsentWrite = null;
+g.__nlsBeginInitialConsentWrite = () => {
+  initialConsentOk = true;
+  initialConsentWrite = new Promise((resolve) => { finishInitialConsentWrite = resolve; });
+};
+/** @param {boolean} ok */
+g.__nlsEndInitialConsentWrite = (ok) => {
+  initialConsentOk = ok;
+  finishInitialConsentWrite?.();
+  finishInitialConsentWrite = null;
+};
+g.__nlsWaitForInitialConsentWrite = async () => {
+  await initialConsentWrite;
+  return initialConsentOk;
+};
