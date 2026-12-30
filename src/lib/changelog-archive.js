@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2701',
+    date: '2026-12-29',
+    summary: 'コメントがオフのリールで、押すよう案内しないように',
+    platforms: Object.freeze(['instagram', 'youtube']),
+    items: Object.freeze([
+      'コメントがオフのリールやショートの会場で、「右のコメントボタンを押すと並びます」と一緒に出ていたのを直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2700',
     date: '2026-12-29',
     summary: 'レポートの金額を「5,000円」の書き方にそろえました',

@@ -22,6 +22,16 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2721',
+    date: '2026-12-30',
+    summary: 'タイムシフトの詳細が会場の席を隠さなくなりました',
+    items: Object.freeze([
+      '会場の「タイムシフトの詳細」は閉じた状態で始まり、開いても席と重ならないようにしました',
+      '横の欄の写しが古くても、会場の見出しに入っている人は席にも並ぶようにしました',
+      '動画や録画のコメントを読み込んでいる間、保存が増えた分だけ会場の人数も増えるようになりました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2720',
     date: '2026-12-30',
     summary: '全部隠したときギフトの合計が残るのを直した',
@@ -251,15 +261,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     platforms: Object.freeze(['niconico']),
     items: Object.freeze([
       'ニコ生のレポートでフォロー先を調べている途中に、別のタブで「調べるのをやめる」を押すと、残りの人を読まずに止まり、そのレポートにも集計が入らないようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2701',
-    date: '2026-12-29',
-    summary: 'コメントがオフのリールで、押すよう案内しないように',
-    platforms: Object.freeze(['instagram', 'youtube']),
-    items: Object.freeze([
-      'コメントがオフのリールやショートの会場で、「右のコメントボタンを押すと並びます」と一緒に出ていたのを直しました',
     ]),
   })
 ]);

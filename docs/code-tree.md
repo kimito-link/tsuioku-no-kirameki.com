@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (500)
+- 📁 **.cross-review/** (503)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -541,6 +541,7 @@
   - `20261230-839afd7a.json`
   - `20261230-84ff1d535-muse.json`
   - `20261230-89815a480.json`
+  - `20261230-8ae9b575a.json`
   - `20261230-8e9da4eb.json`
   - `20261230-922698aa.json`
   - `20261230-9d31d59f.json`
@@ -560,7 +561,9 @@
   - `20261230-d9fdda60.json`
   - `20261230-dace7019.json`
   - `20261230-dc2c0539.json`
+  - `20261230-e1be19434.json`
   - `20261230-e2b16f5e.json`
+  - `20261230-e80141754.json`
   - `20261230-eb5a231d.json`
   - `20261230-fdce57474-muse.json`
   - `20261230-fe3fdf79.json`
@@ -1888,7 +1891,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4104)
+- 📁 **src/** (4105)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2486,7 +2489,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3518)
+  - 📁 **lib/** (3519)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -5752,6 +5755,7 @@
     - `venueSeatsDiagKey.js` — 会場モードの「座席健全度」観測値を会場(venueBar.js)が書き、status が読む storage キー。
     - `venueSeatsDiagPace.js` — 会場の席の点検結果を保存する間隔を決める。
     - `venueSeatsDiagPace.test.js`
+    - `venueSeatsFollowTitle.test.js`
     - `venueSendDoesNotClose.test.js`
     - `venueSmallScrollbar.extra.test.js`
     - `venueSpeech.js` — v0.1.711: ライブ会場モードの「発言→吹き出し」純関数。
