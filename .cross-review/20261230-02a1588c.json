@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "02a1588c2f1ef9d90c2fa5d3348b3dba327ed48c",
+  "base": "7597b815d0dbd332e9a47d07634cd1f3ad832a76",
+  "at": "2026-12-30T05:44:54Z",
+  "fixedBy": "grok",
+  "what": "CWS申請文書のコードとの食い違い（音声認識の誤記・任意ホスト16件の一覧・Instagram記載・Xシェア説明）を直し、cws-texts.test.js で再発防止する",
+  "why": "Chrome ウェブストア申請前の文書整合チェックで見つかった差分を解消するため",
+  "focus": "1欄1,000字以内か。ストア説明にサービス名羅列が増えていないか。privacy.html §4-4b/§4-4d/§14 と矛盾しないか。",
+  "files": [
+    "docs/releases/cws-store-listing.md",
+    "docs/releases/cws-submission-texts.md",
+    "scripts/cws-texts.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}
