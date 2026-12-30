@@ -3,18 +3,30 @@
  *   返信に「投稿した本人」の印を付けられるのは YouTube と Instagram だけ。ほかのサービスは 0 件と書かずに「確認できず」にする。
  */
 
-const OWNER_MARKED = new Set(['youtube', 'instagram']);
+/** 記録の行と、画面のスレッドから足した行で、返信の印の持ち方が違う。 @param {any} c */
+const isReplyRow = (c) => c?.isReply === true || Number(c?.replyLevel) > 0 || !!c?.parentId;
 
 /**
- * @param {readonly any[] | null | undefined} comments 記録の行(isReply・isCreator)
+ * 本人の返信が 1 件も無いとき、「無い」と言い切れるか。
+ *   Instagram は投稿した人のアカウントと突き合わせて印を付けるので、その人が分かれば言える。
+ *   YouTube はページの印を写すだけで、印の無い行は「本人でない」と「印を読めなかった」を区別できない。印を1つでも読めたときだけ言える。
+ * @param {readonly any[]} rows @param {{ platformId: string, ownerKnown: boolean }} opts
+ */
+function canSayNone(rows, { platformId, ownerKnown }) {
+  if (platformId === 'instagram') return ownerKnown;
+  return platformId === 'youtube' && rows.some((c) => c?.isCreator === true);
+}
+
+/**
+ * @param {readonly any[] | null | undefined} comments 記録の行(isReply か replyLevel か parentId・isCreator)
  * @param {{ platformId: string, ownerKnown: boolean }} opts ownerKnown: 投稿した人がだれか読めている
  * @returns {{ read: number, byOwner: number | null }} byOwner は数えられないとき null
  */
 export function countOwnerReplies(comments, opts) {
-  const replies = (comments || []).filter((c) => c?.isReply === true);
+  const rows = comments || [];
+  const replies = rows.filter(isReplyRow);
   const byOwner = replies.filter((c) => c.isCreator === true).length;
-  const countable = OWNER_MARKED.has(opts.platformId) && (byOwner > 0 || opts.ownerKnown);
-  return { read: replies.length, byOwner: countable ? byOwner : null };
+  return { read: replies.length, byOwner: byOwner > 0 || canSayNone(rows, opts) ? byOwner : null };
 }
 
 /** @param {{ read: number, byOwner: number | null }} count */
