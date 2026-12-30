@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRecordingConsentOwner, RECORDING_KEYS } from './recordingConsent.js';
+import { createRecordingConsentOwner, RECORDING_KEYS, recordingSwitchItems } from './recordingConsent.js';
 import { KEY_RECORDING_CONSENT as K } from './storageKeys.js';
 
 /** 保存の代わり。知らせはためて、あとで届ける。 */
@@ -27,16 +27,17 @@ describe('同意の知らせでは、裏方はスイッチを書き直さない'
     let owner = createRecordingConsentOwner(s.storage);
     await owner.begin();
     s.queued.length = 0;
-    // スイッチ A を ON。同意する場所が同意済みとスイッチを一緒に書く(新しい書き方)。古い書き方なら A だけ ON
-    await s.storage.set({ [A]: true });
-    // スイッチ ON の知らせだけ処理する。裏方が同意済みを書く
-    while (s.queued.length && s.bag[K] !== 'agreed') await owner.onChanged(s.queued.shift());
+    // スイッチ A を ON。スイッチを動かした場所が、同意済みと両方のスイッチ ON を同じ1回で書く
+    await s.storage.set(await recordingSwitchItems(s.storage.get, A, true));
+    expect(s.bag[K]).toBe('agreed');
+    expect(rec(s.bag)).toEqual([true, true]);
     // 利用者が A を OFF に戻す
-    await s.storage.set({ [A]: false, [B]: false });
-    // 同意済みの知らせが届く前に裏方が再起動
+    await s.storage.set(await recordingSwitchItems(s.storage.get, A, false));
+    // 知らせが届く前に裏方が再起動し、たまっていた知らせを処理する
     owner = createRecordingConsentOwner(s.storage);
     while (s.queued.length) await owner.onChanged(s.queued.shift());
-    expect(rec(s.bag)).toEqual([false, false]);
+    // OFF にした A は書き戻されない。B は同意したときに始まったまま
+    expect(rec(s.bag)).toEqual([false, true]);
   });
 
   it('同意済みの知らせを受けても、裏方はスイッチを書かない', async () => {
@@ -45,6 +46,19 @@ describe('同意の知らせでは、裏方はスイッチを書き直さない'
     await owner.begin();
     s.bag[K] = 'agreed';
     await owner.onChanged({ [K]: { oldValue: 'pending', newValue: 'agreed' } });
+    expect(rec(s.bag)).toEqual([false, false]);
+  });
+
+  it('スイッチで同意したあと両方 OFF にし、知らせの前に裏方が再起動しても、両方 OFF のまま', async () => {
+    const s = store();
+    let owner = createRecordingConsentOwner(s.storage);
+    await owner.begin();
+    s.queued.length = 0;
+    await s.storage.set(await recordingSwitchItems(s.storage.get, A, true));
+    await s.storage.set(await recordingSwitchItems(s.storage.get, A, false));
+    await s.storage.set(await recordingSwitchItems(s.storage.get, B, false));
+    owner = createRecordingConsentOwner(s.storage);
+    while (s.queued.length) await owner.onChanged(s.queued.shift());
     expect(rec(s.bag)).toEqual([false, false]);
   });
 });
