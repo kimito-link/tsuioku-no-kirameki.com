@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2702',
+    date: '2026-12-29',
+    summary: 'フォロー先の集計を途中でやめられるようにしました',
+    platforms: Object.freeze(['niconico']),
+    items: Object.freeze([
+      'ニコ生のレポートでフォロー先を調べている途中に、別のタブで「調べるのをやめる」を押すと、残りの人を読まずに止まり、そのレポートにも集計が入らないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2701',
     date: '2026-12-29',
     summary: 'コメントがオフのリールで、押すよう案内しないように',
