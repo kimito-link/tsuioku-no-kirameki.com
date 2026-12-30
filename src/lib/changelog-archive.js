@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2705',
+    date: '2026-12-29',
+    summary: '使えない「自動巡回」の設定を画面から外す',
+    items: Object.freeze([
+      '止めてある「自動巡回」の設定が、横の欄の設定と状態の画面に残っていたのを外しました。配信を裏のタブで開くことはありません',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2704',
     date: '2026-12-29',
     summary: '会場の数字が消えるのを直しました',

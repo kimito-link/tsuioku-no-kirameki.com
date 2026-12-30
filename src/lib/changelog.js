@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2725',
+    date: '2026-12-31',
+    summary: '動画の会場が更新されなくなることがあるのを直しました',
+    items: Object.freeze([
+      '動画のコメントの読み取りが返ってこないとき、15 秒待ってから読み直すようにしました。会場の更新が止まったままになりません。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2724',
     date: '2026-12-31',
     summary: '動画の横の欄で「読み込み中」が残らない',
@@ -247,14 +255,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       'YouTube の録画で最後まで読んだチャットが、レポートで「動画」扱いのままになる放送があったのを直しました',
       'マーケ分析レポートの合計金額に、3桁ごとの区切りを付けました',
       'YouTube で日付が出ている配信の録画やプレミア公開の動画を開いたとき、ページを離れるまでチャットの記録が始まらなかったのを直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2705',
-    date: '2026-12-29',
-    summary: '使えない「自動巡回」の設定を画面から外す',
-    items: Object.freeze([
-      '止めてある「自動巡回」の設定が、横の欄の設定と状態の画面に残っていたのを外しました。配信を裏のタブで開くことはありません',
     ]),
   })
 ]);
