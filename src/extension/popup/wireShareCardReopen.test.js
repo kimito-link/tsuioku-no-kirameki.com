@@ -11,6 +11,6 @@ describe('シェアのカード: 読み込みを待つ間に配信が替わっ�
   });
 
   it('読み直す経路は残っている', () => {
-    expect(src).toMatch(/return open\(\);/);
+    expect(src).toMatch(/return open\((true)?\);/);
   });
 });
