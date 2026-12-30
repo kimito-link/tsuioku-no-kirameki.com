@@ -14,7 +14,7 @@ import { videoCommentRowsForStore } from './videoCommentRows.js';
 import { attachRepliesToPeople, buildViewerBehaviorBoard, viewerBehaviorBoardInnerHtml } from '../viewerBehavior.js';
 import { videoPageWordFor } from '../platform/marketingPlatformPlan.js';
 import { vodHandleOfId } from './vodHandle.js';
-import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_SHORTS, videoGridEmptyHint, videoGridHintWhileFeed } from '../videoVenueGrid.js';
+import { VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_PASSCODE, VIDEO_GRID_EMPTY_HINT_SHORTS, videoGridEmptyHint, videoGridHintWhileFeed } from '../videoVenueGrid.js';
 
 export const VOD_VIDEO_WATCH_CARD_TITLE = 'この動画のデータ';
 
@@ -115,7 +115,7 @@ export function buildVodVideoWatchCardModel(input) {
   const loadedCommentCount = Math.max(Array.isArray(src.videoComments) ? src.videoComments.length : 0, videoRows.length);
   let recordedSummary = authorsSummary('いま見えている', authors.length, loadedCommentCount);
   // メンバーシップ限定の録画は「まだ読めません」でなく本当の理由(会場の空の案内も同じ言葉・videoBoardFromWatchCard が渡す)
-  const emptyHint = authors.length > 0 ? '' : src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : String(src.emptyHint || '');
+  const emptyHint = authors.length > 0 ? '' : src.access === 'members' ? VIDEO_GRID_EMPTY_HINT_MEMBERS : src.access === 'passcode' ? VIDEO_GRID_EMPTY_HINT_PASSCODE : String(src.emptyHint || '');
   if (authors.length === 0) {
     recordedSummary = videoGridEmptyHint({ platform, emptyHint });
   }
