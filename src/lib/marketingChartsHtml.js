@@ -3859,6 +3859,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     liveId: r.liveId,
     platformId: view ? view.id : 'niconico',
     contentKind,
+    pageKind,
     comments: allCommentsRaw,
     pastBroadcasts,
     // 同じ配信者の配信だと確かめられた過去の配信(「今回は見かけなかった人」はこれだけで数える)。

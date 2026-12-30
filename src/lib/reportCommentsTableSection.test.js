@@ -87,6 +87,8 @@ describe('reportCommentsTableSection', () => {
     // 横の欄の「記録」の件数と見比べられるように、先に外した本人の行の数を書く
     const own = buildReportCommentsTableSectionHtml({ comments: [text, text, { ...text, ytKind: 'paid' }], ownRowCount: 3, formatDateTime, reportCommentsCsv: '' });
     expect(own).toContain('記録した 6 件から、配信者本人の 3 件を除いた 3 件（コメント 2 件・ギフトやお知らせなど 1 件）を表示しています。');
+    const post = buildReportCommentsTableSectionHtml({ comments: [text, { ...text, ytKind: 'paid' }], ownRowCount: 3, postedBy: 'インスタグラマー', formatDateTime, reportCommentsCsv: '' });
+    expect(post).toContain('記録した 5 件から、インスタグラマー本人の 3 件を除いた 2 件（コメント 1 件・お知らせなど 1 件）を表示しています。');
   });
 
   it('80件以下なら展開ボタンなし', () => {
