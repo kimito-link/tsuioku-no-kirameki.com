@@ -61,6 +61,7 @@ import {
   normalizeMarketingExportMaskLabels
 } from '../lib/storageKeys.js';
 import { giftHistoryThrowsStorageKey } from '../lib/kokenGiftHistoryApi.js';
+import { setGiftRankingStorageIfConsented } from './consentGiftRankingWrite.js';
 import { broadcasterUserIdForRows } from '../lib/excludeBroadcasterFromCommentEntries.js';
 import { adObservationStorageKey } from '../lib/adObservationLog.js';
 import { speechStorageKey } from '../lib/platform/speechTranscript.js';
@@ -1487,7 +1488,7 @@ async function runExport(lid, readPartOnly = false) {
           const throwsRows = normalizeKokenGiftHistoryResponse(kokenGiftResp.json, { now: Date.now() });
           if (Array.isArray(throwsRows) && throwsRows.length > 0) giftPersist[giftThrowsKey] = throwsRows;
         }
-        if (Object.keys(giftPersist).length > 0) await chrome.storage.local.set(giftPersist);
+        if (Object.keys(giftPersist).length > 0) await setGiftRankingStorageIfConsented(giftPersist);
       } catch {
         /* best-effort */
       }

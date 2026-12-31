@@ -27,7 +27,7 @@ describe('ニコニ広告ランキングの控えの書き手と読み手', () =
   });
 
   it('content-entry が書く', () => {
-    expect(contentSrc).toMatch(/chrome\.storage\.local\s*\.set\(\{\s*\[nicoadContribStorageKey\(lid\)\]:/);
+    expect(contentSrc).toMatch(/setGiftRankingStorageIfConsented\(\{\s*\[nicoadContribStorageKey\(lid\)\]:/);
   });
 
   it('ポップアップが同じキーを読む', () => {
