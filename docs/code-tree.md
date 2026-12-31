@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (569)
+- 📁 **.cross-review/** (570)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -633,6 +633,7 @@
   - `20261231-eb65b1449.json`
   - `20261231-ecf578033.json`
   - `20261231-edb1361d3.json`
+  - `20270101-1b79acd50.json`
   - `20270101-96bdf9957.json`
   - `20270101-de1bd4d30.json`
 - 📁 **.pending-changelog/** (1)
@@ -1962,7 +1963,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4154)
+- 📁 **src/** (4155)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1999,7 +2000,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (394)
+  - 📁 **extension/** (395)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2204,6 +2205,7 @@
     - `phoneFit.wiring.test.js`
     - `phoneGiftMetaAllHidden.test.js`
     - `phoneLiveRanking.test.js`
+    - `phoneMicField.test.js`
     - `phoneNative.test.js`
     - `phoneNativeVoice.test.js`
     - `phoneOfflineMessage.test.js`
@@ -6209,7 +6211,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (303)
+- 📁 **tests/** (304)
   - 📁 **contract/** (13)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6224,7 +6226,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (279)
+  - 📁 **e2e/** (280)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6372,6 +6374,7 @@
     - `phone-back-link.spec.js`
     - `phone-confirm-waiting.spec.js`
     - `phone-demo-pwa.spec.js`
+    - `phone-mic-field.spec.js`
     - `phone-wide-layout.spec.js`
     - `placement-narrow-hint.spec.js`
     - `pop-floating-buttons-space.spec.js`
