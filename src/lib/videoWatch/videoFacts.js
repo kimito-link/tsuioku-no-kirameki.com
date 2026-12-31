@@ -10,6 +10,8 @@
  *   配信の開始時刻を投稿日に、経過を長さに使わない。
  */
 
+import { JST_OFFSET_MS } from '../kouhaku/time.js';
+
 /** @param {unknown} v @returns {number | null} */
 export function videoMetricCount(v) {
   if (typeof v !== 'number' && (typeof v !== 'string' || !v.trim())) return null;
@@ -43,10 +45,13 @@ function lengthText(sec) {
 
 /**
  * 投稿日(YYYY-MM-DD か ISO の日時)を「2026/11/13」にする。読めなければ ''。日時に時差があれば、その日付のまま(ページの表示どおり)。
+ * UTC(Z)の日時は日本時間の日付にする(そのままだと、日本の朝9時より前の投稿が1日前になる)。
  * @param {unknown} v
  */
 export function videoPublishedText(v) {
-  const m = String(v ?? '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const s = String(v ?? '').trim();
+  const utcMs = /T.*Z$/.test(s) ? Date.parse(s) : NaN;
+  const m = (Number.isNaN(utcMs) ? s : new Date(utcMs + JST_OFFSET_MS).toISOString()).match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]}/${m[2]}/${m[3]}` : '';
 }
 
