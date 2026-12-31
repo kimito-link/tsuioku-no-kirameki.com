@@ -12378,6 +12378,26 @@
       ]
     },
     {
+      "file": "src/lib/instagram/igPostReport.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/instagram/igPostReportInput.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/interceptAvatarHydration.js",
       "featureCount": 1,
       "features": [

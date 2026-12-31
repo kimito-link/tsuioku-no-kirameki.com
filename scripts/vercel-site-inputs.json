@@ -386,6 +386,8 @@
     "src/lib/inlinePanelToolbarDock.js",
     "src/lib/inlinePlacementNarrowHint.js",
     "src/lib/instagram/igParse.js",
+    "src/lib/instagram/igPostReport.js",
+    "src/lib/instagram/igPostReportInput.js",
     "src/lib/instagram/igReelComments.js",
     "src/lib/instantCommentPush.js",
     "src/lib/instantPushDiag.js",

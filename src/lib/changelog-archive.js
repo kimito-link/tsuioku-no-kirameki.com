@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2716',
+    date: '2026-12-30',
+    summary: '/live/ の直近発言が読めなかったとき「なし」に見せない',
+    items: Object.freeze([
+      '/live/ の順位表で直近発言の取得に失敗したとき、コメントなしではなく取得できなかった旨が出るようにしました',
+      'マーケレポートに、本文の PR 表記候補・言語・ハッシュタグ・メンションと、投稿日・再投稿数を出すようにしました（全サービス共通）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2715',
     date: '2026-12-30',
     summary: 'レポートに指定語と場所の質問の人数を追加しました',

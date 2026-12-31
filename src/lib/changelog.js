@@ -22,6 +22,17 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2736',
+    date: '2026-12-31',
+    summary: 'Instagram投稿のレポートを読みやすくしました',
+    platforms: Object.freeze(['instagram']),
+    items: Object.freeze([
+      'Instagramの投稿のレポートは、分かったこと、投稿の成績、コメントの話題、質問と本人の返信の順に並びます。',
+      '話題ごとに、書いた人の数と実際のコメントを並べて読めます。本人の返信が見つからない質問も分かります。',
+      '今までの詳しい表は、ページの下の「詳しい分析」を開くと見られます。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2735',
     date: '2026-12-31',
     summary: '同意前はイベント番号の送信と更新案内の通信を停止',
@@ -228,15 +239,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: '会場の上の「場の空気」が読みやすくなりました',
     items: Object.freeze([
       '会場の上の段で「場の空気」と今の空気を最後まで表示し、長い話題の文だけを省略するようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2716',
-    date: '2026-12-30',
-    summary: '/live/ の直近発言が読めなかったとき「なし」に見せない',
-    items: Object.freeze([
-      '/live/ の順位表で直近発言の取得に失敗したとき、コメントなしではなく取得できなかった旨が出るようにしました',
-      'マーケレポートに、本文の PR 表記候補・言語・ハッシュタグ・メンションと、投稿日・再投稿数を出すようにしました（全サービス共通）',
     ]),
   })
 ]);
