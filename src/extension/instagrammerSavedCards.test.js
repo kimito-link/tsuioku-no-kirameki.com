@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
 import { readFileSync } from 'node:fs';
-import { listSavedVideoCards, loadInstagrammerProfileForExport, readSavedVideoCardForMarketing } from './instagrammerSavedCards.js';
+import { listSavedVideoCards, loadInstagrammerProfileForExport, readSavedVideoCardForMarketing, videoCardForExport } from './instagrammerSavedCards.js';
 import { computePseudoLvForVideoId } from '../lib/youtube/ytPseudoLv.js';
 
 const A = 'igpost:SampleA01';
@@ -85,6 +85,21 @@ describe('インスタグラマーの保存カードの読み込み', () => {
     expect(p.postKey).toBe(A);
     expect(reads).toHaveLength(1);
     expect(reads[0].pk).toBe(`vrec:${lid(A)}:__video_card__`);
+  });
+
+  it('共有の置き場が別の投稿に替わっていたら、保存した投稿のカードをレポートに使う', async () => {
+    const TT = 'ttvid:x/123';
+    await seed([
+      meta(A, card(A, { title: 'Aの本文', description: 'Aの本文の全部' })),
+      meta(TT, { platform: 'tiktok', videoId: TT, title: 'TikTokの題' }),
+    ]);
+    const latest = { videoId: B, at: 20, card: card(B) };
+    expect((await videoCardForExport([null, latest], lid(A)))?.card).toMatchObject({ title: 'Aの本文', description: 'Aの本文の全部' });
+    expect((await videoCardForExport([latest], lid(TT)))?.card.title).toBe('TikTokの題');
+    expect(await videoCardForExport([latest], lid('igpost:Missing0001'))).toBeNull();
+    const open = vi.spyOn(indexedDB, 'open');
+    expect(await videoCardForExport([latest], lid(B))).toBe(latest);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('比較用は Instagram のカードの行だけを読み、コメントの行は読まない', async () => {

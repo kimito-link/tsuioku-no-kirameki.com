@@ -4,7 +4,7 @@
  * 途中で失敗したときは、途中までの結果を返さず「失敗」にする。
  */
 import { instagrammerPostKey, instagrammerProfileFromCard, instagrammerUnavailable } from '../lib/instagrammerProfile.js';
-import { videoCardMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
+import { videoCardForMarketingId, videoCardMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 
 const DB_NAME = 'yt_kirameki_db';
 const PREFIX = 'vrec:';
@@ -135,6 +135,19 @@ export async function readSavedVideoCardForMarketing(lid, opts = {}) {
   if (res.status !== 'ok') return { status: res.status };
   if (!res.value) return { status: 'missing' };
   return { status: 'ok', card: res.value };
+}
+
+/**
+ * レポートに使う動画のカード。共有の置き場は最後に開いた動画の1枚だけなので、別の動画に替わっていたら保存した1枚を読む。
+ * @param {readonly any[]} wraps
+ * @param {string} lid
+ * @returns {Promise<any>} 無ければ null
+ */
+export async function videoCardForExport(wraps, lid) {
+  const latest = videoCardForMarketingId(wraps, lid);
+  if (latest) return latest;
+  const saved = await readSavedVideoCardForMarketing(lid);
+  return saved.status === 'ok' ? saved.card : null;
 }
 
 /**

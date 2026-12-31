@@ -81,7 +81,7 @@ import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/nicon
 import { isBroadcastId } from '../lib/broadcastUrl.js';
 import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
 import { instagrammerCompareData } from '../lib/instagrammerCompare.js';
-import { listSavedVideoCards, loadInstagrammerProfileForExport } from './instagrammerSavedCards.js';
+import { listSavedVideoCards, loadInstagrammerProfileForExport, videoCardForExport } from './instagrammerSavedCards.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -997,7 +997,7 @@ async function runExport(lid, readPartOnly = false) {
   if (isNicoVideoMarketingId(lid) || isYtPseudoLvShape(lid)) {
     try {
       const bag = /** @type {Record<string, any>} */ (await chrome.storage.local.get([KEY_NICO_VIDEO_WATCH_CARD, KEY_VOD_VIDEO_WATCH_CARD, KEY_YT_VIDEO_WATCH_CARD]));
-      videoCardWrap = videoCardForMarketingId([bag?.[KEY_NICO_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD], bag?.[KEY_YT_VIDEO_WATCH_CARD]], lid);
+      videoCardWrap = await videoCardForExport([bag?.[KEY_NICO_VIDEO_WATCH_CARD], bag?.[KEY_VOD_VIDEO_WATCH_CARD], bag?.[KEY_YT_VIDEO_WATCH_CARD]], lid);
     } catch {
       videoCardWrap = null;
     }
