@@ -21,7 +21,8 @@ export const RECORDING_CONSENT_TEXT = Object.freeze({
     title: '記録を始める前に',
     body: [
       '開いた配信や動画のコメント・ギフトと、コメントした人の公開の名前・ID・アイコン・フォロワー数を、このPCの中だけに記録します。応援してくれた人を順位や会場で見せるためです。',
-      'このPCの外へ送るのは、スマホで見る・音声の文字起こしなどを自分で使ったときと、公式イベントの順位を調べるとき(イベントの番号だけ)です。',
+      '画面を出すために、見ている配信サービスから公開の情報を読みます。',
+      'このほかに、スマホで見る・音声の文字起こしなどを自分で使ったときに、このPCの外へ送ります。同意したあとは、公式イベントの順位を調べるために公開のイベント番号を送り、新しい版があるときは紹介ページから更新の案内を読みます。通信のときは、相手に IP アドレスとブラウザの種類が渡ります。',
       '記録は横の欄のスイッチでいつでも止められます。'
     ],
     button: '同意して始める'
@@ -301,6 +302,8 @@ export function createRecordingConsentOwner(storage) {
         ...Object.fromEntries(RECORDING_KEYS.map((k) => [k, false]))
       });
     }, { allowWithoutLock: true }),
+    /** 同意の値が保存にあるか */
+    isWritten: async () => (await storage.get([KEY_RECORDING_CONSENT]))[KEY_RECORDING_CONSENT] !== undefined,
     /** 更新したとき: まだ何も知らせていない人に一度だけ知らせる */
     async noticeOnUpdate() {
       await withRecordingConsentLock(async (tx) => {

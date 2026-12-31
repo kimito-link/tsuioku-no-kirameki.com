@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (553)
+- 📁 **.cross-review/** (563)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -515,6 +515,7 @@
   - `20261230-2170-e2e.json`
   - `20261230-2170-venue.json`
   - `20261230-21a93b83.json`
+  - `20261230-22f397a11.json`
   - `20261230-24155f85.json`
   - `20261230-2503d2fc.json`
   - `20261230-2b302dae4-muse.json`
@@ -535,6 +536,7 @@
   - `20261230-462ffd10.json`
   - `20261230-49d451ce.json`
   - `20261230-49e150eff.json`
+  - `20261230-4b767cdab.json`
   - `20261230-4d38e500.json`
   - `20261230-57f8106bc.json`
   - `20261230-58f8d1ea.json`
@@ -555,6 +557,7 @@
   - `20261230-84309d437.json`
   - `20261230-84ff1d535-muse.json`
   - `20261230-86a9dee3f.json`
+  - `20261230-886f3b5d1.json`
   - `20261230-89815a480.json`
   - `20261230-8ae9b575a.json`
   - `20261230-8e9da4eb.json`
@@ -580,6 +583,7 @@
   - `20261230-c7663b28.json`
   - `20261230-c80ba5499.json`
   - `20261230-c83e227c.json`
+  - `20261230-cc13b9a5.json`
   - `20261230-ce294046a.json`
   - `20261230-d342fc7e0-muse.json`
   - `20261230-d428977b5.json`
@@ -603,8 +607,12 @@
   - `20261231-08b81b9e4.json`
   - `20261231-126f427d5.json`
   - `20261231-1b20ac15f.json`
+  - `20261231-3c13b32cc.json`
   - `20261231-3fa003d30.json`
+  - `20261231-66e65fb16.json`
   - `20261231-6bb0801b6.json`
+  - `20261231-763a5514e.json`
+  - `20261231-778cf957e.json`
   - `20261231-822c34a03.json`
   - `20261231-86d500b78.json`
   - `20261231-a410235f7.json`
@@ -614,11 +622,13 @@
   - `20261231-c165e2326.json`
   - `20261231-c17621dee.json`
   - `20261231-ca69d6abc.json`
+  - `20261231-d54fda52a.json`
   - `20261231-dec01102d.json`
   - `20261231-e046674d0.json`
   - `20261231-eb46a29d5.json`
   - `20261231-eb65b1449.json`
   - `20261231-ecf578033.json`
+  - `20261231-edb1361d3.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1945,7 +1955,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4138)
+- 📁 **src/** (4140)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1982,7 +1992,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (390)
+  - 📁 **extension/** (391)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2219,6 +2229,7 @@
     - `recordingConsentGateReadFail.test.js`
     - `recordingConsentGateUnknown.test.js`
     - `recordingConsentInterleave.test.js`
+    - `recordingConsentNetwork.test.js`
     - `recordingConsentUi.js` — 記録の説明と「同意して始める」ボタン。はじめにページと横の欄が同じものを出す。
     - `recordingConsentYouTubeButton.test.js`
     - `recordingToggle.js` — 横の欄の記録スイッチ。ON も OFF も共通の鍵の同じ列に並べる。
@@ -2558,7 +2569,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3537)
+  - 📁 **lib/** (3538)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4101,6 +4112,7 @@
     - `giftSidebarRankTabPick.test.js`
     - `giftStorageRmw.js` — あふれた分の置き場: 鍵ごとに置き場の鍵と足し方(個別ギフト 500 件・送り主一覧 2,000 人)。
     - `giftStorageRmw.test.js`
+    - `giftStorageRmwLateFailure.test.js`
     - `giftStorageRmwWriteFailure.test.js`
     - `giftStoredTwinRead.test.js`
     - `giftSubAppFrameSource.js` — v0.1.230: iframe relay の送信元 frame URL を意味のあるカテゴリに分類する純関数群。
