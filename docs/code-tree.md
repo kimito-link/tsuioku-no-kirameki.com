@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (542)
+- 📁 **.cross-review/** (543)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -608,6 +608,7 @@
   - `20261231-bd0c35115.json`
   - `20261231-c17621dee.json`
   - `20261231-ca69d6abc.json`
+  - `20261231-eb46a29d5.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1931,7 +1932,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4132)
+- 📁 **src/** (4133)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1968,7 +1969,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (388)
+  - 📁 **extension/** (389)
     - 📁 **popup/** (58)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2289,6 +2290,7 @@
     - `venuePopToggleMessage.js` — 横の欄(POP)の補助ボタンから、ページの会場モードを開く・ページ内パネルを閉じる。
     - `venueReplyAuthorInfluence.test.js`
     - `venueReplyAuthorInfluence.wire.test.js`
+    - `venueReplyCards.wiring.test.js`
     - `venueSeatDisplayOrder.wiring.test.js`
     - `venueSeatDrag.js` — 席の上を押したまま動かすと会場が縦に送れる。判定は lib の venueDragScroll.js。
     - `venueSeatFaceBox.js` — 会場の席の顔(<img>)を小さな箱で包み、顔画像が届くたび・顔の見た目が切り替わるたびに会場全体が組み直されるのを止める
@@ -6156,7 +6158,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (299)
+- 📁 **tests/** (300)
   - 📁 **contract/** (13)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6171,7 +6173,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (275)
+  - 📁 **e2e/** (276)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6421,6 +6423,7 @@
     - `venue-pickup-window.spec.js`
     - `venue-pop-split.spec.js`
     - `venue-pulse-badge.spec.js`
+    - `venue-reply-cards.spec.js`
     - `venue-second-monitor.spec.js`
     - `venue-stat-strip.spec.js`
     - `venue-toggle-not-covered.spec.js`

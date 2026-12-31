@@ -187,6 +187,8 @@ test('Instagram の投稿のコメントが横の欄と会場に並び、続き�
   await page.locator('#nlsb-venue-root .nlsb-compose input, #nlsb-venue-root .nlsb-compose textarea').first().fill('会場から');
   await page.locator('#nlsb-venue-root .nlsb-compose').getByRole('button', { name: '送信' }).click();
   await expect.poll(sent).toEqual([`${POST.code}:会場から`]);
+  // 会場の送信が終わる(欄が空になる)前に横の欄から送ると「前のコメントを送信中です」と断られる
+  await expect(page.locator('#nlsb-venue-root .nlsb-compose input, #nlsb-venue-root .nlsb-compose textarea').first()).toHaveValue('');
   await expect(pop.locator('#commentInput')).toBeVisible();
   await pop.locator('#commentInput').fill('横の欄から');
   if (SHOTS) await panel.screenshot({ path: `${SHOTS}/ig-pop-compose.png` });

@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "3fa003d30fb0bd1eb9933460e0a725ccdd217673",
+  "base": "a34c4d3981dc8357a665fc93cd8d137659db98ca",
+  "at": "2026-12-31T00:03:10Z",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートを狭い幅で見たときの、棒のつぶれと表のいらない横スクロールを直す",
+  "why": "横の欄を開いた幅(560)とスマホの幅(390)で読めるようにするため",
+  "files": [
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingNarrowCss.test.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "tests/e2e/marketing-report-narrow.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "CSS と画面の試験、基準値の更新の2回に分けて見せ、どちらも承認。その後は master を取り込んだだけ。"
+}

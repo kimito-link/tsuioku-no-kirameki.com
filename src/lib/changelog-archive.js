@@ -24,6 +24,16 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2710',
+    date: '2026-12-30',
+    summary: 'ミクチャの動画で、名前の代わりに番号が出るのを直しました',
+    platforms: Object.freeze(['mixch']),
+    items: Object.freeze([
+      'ミクチャの動画で、名前が空白だけの人のところに「mx:」で始まる番号が出ていたのを直しました',
+      '動画の会場で、押せない読み上げボタンが「ON」のままになっていたのを「読み上げはライブで」と出すようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2709',
     date: '2026-12-30',
     summary: '前に見たリールも、会場を開くと続きを読みます',
