@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "9e352b6d3bbbc3f9c38a8df94fbd52524e7d30e9",
+  "base": "49b2296d358dabb4534a7c45f72fc83956c7e78d",
+  "at": "2026-12-31T15:08:16Z",
+  "fixedBy": "claude",
+  "what": "同意の前はギフトと順位の控えを書かない",
+  "why": "同意の前に人の名前がPCに残っていた(#2519)",
+  "files": [
+    "src/extension/consentGiftRankingWrite.js",
+    "src/extension/consentGiftRankingWrites.test.js",
+    "src/extension/content-entry.js",
+    "src/extension/marketing-export-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/nicoadContribStorage.wiring.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2つのログインとも無料枠切れ(1つ目は HTTP 402、2つ目は free Grok Build usage limit)。どちらも判定の前に止まった"
+    }
+  ]
+}
