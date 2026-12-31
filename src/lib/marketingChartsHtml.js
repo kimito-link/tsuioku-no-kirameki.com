@@ -3693,6 +3693,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       ownerReplies: countOwnerReplies(allCommentsRaw, { platformId: String(videoReportIn.platformId || view?.id || 'niconico'), ownerKnown: !!videoReportIn.ownerName }),
       // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
       title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related,
+      topicsShownAbove: pageKind === 'post',
     })
     : '';
   yield;

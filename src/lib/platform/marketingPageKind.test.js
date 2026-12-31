@@ -70,6 +70,15 @@ describe('Instagram の投稿のレポート', () => {
     expect(folded).toContain('id="mkt-video-page"');
     expect(build('youtube', 'video')).not.toContain('ig-report');
   });
+  it('話題の人数は上の章だけに出し、折りたたみの中で別の数を出さない', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, userId: `ig:t${i}`, name: `t${i}`, text: ['Throw away the boxes', 'My boxes are in the drawer', 'Boxes everywhere again', 'Love this so much', 'Happy new year', 'What a lovely video'][i % 6], capturedAt: 1_790_000_000_000 + i * 1000 }));
+    const make = (platform) => buildMarketingDashboardHtml(aggregateMarketingReport(rows, 'lv900000001', { contentKind: 'video' }), {
+      platform, contentKind: 'video', commentsForAnalytics: rows,
+      videoReport: { platformId: platform, contentKind: 'video', title: '合成の題', facts: { commentCount: 12 } },
+    });
+    expect(make('instagram').split('id="mkt-appendix"')[1]).not.toContain('<th>よく出た話題</th>');
+    expect(make('youtube')).toContain('<th>よく出た話題</th>');
+  });
   it('コメントの章は残る', () => {
     for (const id of ['mkt-kpi', 'mkt-top-users', 'mkt-video-page', 'mkt-unique-words']) expect(html, id).toContain(`id="${id}"`);
   });
