@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1928 件
+## ⚠️ 役割コメントが無いソース 24 / 1932 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (565)
+- 📁 **.cross-review/** (567)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -607,6 +607,7 @@
   - `20261231-08b81b9e4.json`
   - `20261231-126f427d5.json`
   - `20261231-1b20ac15f.json`
+  - `20261231-28439516.json`
   - `20261231-3c13b32cc.json`
   - `20261231-3fa003d30.json`
   - `20261231-66e65fb16.json`
@@ -624,6 +625,7 @@
   - `20261231-c165e2326.json`
   - `20261231-c17621dee.json`
   - `20261231-ca69d6abc.json`
+  - `20261231-cc0e01748.json`
   - `20261231-d54fda52a.json`
   - `20261231-dec01102d.json`
   - `20261231-e046674d0.json`
@@ -1957,7 +1959,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4144)
+- 📁 **src/** (4153)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1994,7 +1996,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (391)
+  - 📁 **extension/** (393)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2121,6 +2123,8 @@
     - `ingestHeartbeatAgo.wiring.test.js`
     - `inlineHostMoveProbe.wiring.test.js`
     - `inputAccessibleName.wiring.test.js`
+    - `instagrammerSavedCards.js` — この端末の記録の箱(yt_kirameki_db)に保存済みの動画カードだけを読む。書き込み・外部送信・巡回はしない。
+    - `instagrammerSavedCards.test.js`
     - `installStyleOnce.js` — 部品の見た目を、その画面に1回だけ足す。
     - `kouhakuBoardFailure.test.js`
     - `laneInfluenceIdentity.wiring.test.js`
@@ -2571,7 +2575,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3542)
+  - 📁 **lib/** (3549)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -3994,6 +3998,8 @@
     - `extDocBusyCensusOnChangedSkip.test.js`
     - `extProcessCensusKey.js` — 拡張プロセスの忙しさ台帳の storage キーとメッセージ型(書き手と読み手が同じ名前を使うための1か所)。
     - `extensionCspInlineScript.test.js`
+    - `extensionVerifyReport.js` — exit 0 でも行頭「結果:」が無い出力は、リンク越しで run.mjs の本体が動かなかった空振り。合格にしない。
+    - `extensionVerifyReport.test.js`
     - `externalFetchCells.js` — 外部API(貢献度/ニコニ広告)の取得をセルにする(純関数)。
     - `externalFetchCells.test.js`
     - `externalLinksSectionHtml.js` — v0.1.812(星野ロミ式コンポーネント化・第5弾): buildHtmlReportDocument 内の
@@ -4285,6 +4291,11 @@
     - `inlinePopupIframeVisibilityPolicy.extra.test.js`
     - `inlinePopupIframeVisibilityPolicy.js` — `ensureInlinePopupIframe` の early-return 経路で iframe を再表示するか（DOM 非依存の判定部）。
     - `inlinePopupIframeVisibilityPolicy.test.js`
+    - `instagrammerCompare.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `instagrammerCompare.test.js`
+    - `instagrammerProfile.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+    - `instagrammerProfile.test.js`
+    - `instagrammerReport.test.js`
     - `instantCommentPush.js` — 「コメント即時プッシュレーン(storage迂回)」の純関数部。
     - `instantCommentPush.test.js`
     - `instantPushDiag.js` — コメント即時プッシュレーン(storage迂回)の「送信N/受信N/表示遅延ms」観測値を

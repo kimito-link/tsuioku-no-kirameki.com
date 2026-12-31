@@ -22,6 +22,20 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2737',
+    date: '2026-12-31',
+    summary: 'Instagramのレポートにインスタグラマーの比較表を出す',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      'この端末に保存した投稿の記録どうしだけを比べ、インスタグラマーの比較表を出す',
+      '読めていない値は「未取得」と出し、共有用に伏せるときは比較表の名前やアイコンも伏せる',
+      'Instagramの動画レポートに、保存済みの記録からインスタグラマーの名前・アカウント・アイコンと反応率を出す',
+      'フォロワー・いいね・コメントなどは「ページの公式の数」にまとめ、反応率も同じ数から出す',
+      '読めていない値は「未取得」と出し、共有用に伏せるときはインスタグラマーの名前とアイコンも伏せる',
+      '別の動画や投稿を開いたあとでも、保存してある題・本文・投稿者をレポートに出す',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2736',
     date: '2026-12-31',
     summary: 'Instagram投稿のレポートを読みやすくしました',
@@ -231,14 +245,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     items: Object.freeze([
       '保存に失敗して書き直しを待っていたコメントが、記録を OFF にしたあとでも保存されることがあったのを直しました',
       '会場で人を押して開く画面を広げ、背景を不透明にして、その人の発言が一度に多く読めるようにしました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2717',
-    date: '2026-12-30',
-    summary: '会場の上の「場の空気」が読みやすくなりました',
-    items: Object.freeze([
-      '会場の上の段で「場の空気」と今の空気を最後まで表示し、長い話題の文だけを省略するようにしました',
     ]),
   })
 ]);

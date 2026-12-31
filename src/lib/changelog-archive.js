@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2717',
+    date: '2026-12-30',
+    summary: '会場の上の「場の空気」が読みやすくなりました',
+    items: Object.freeze([
+      '会場の上の段で「場の空気」と今の空気を最後まで表示し、長い話題の文だけを省略するようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2716',
     date: '2026-12-30',
     summary: '/live/ の直近発言が読めなかったとき「なし」に見せない',
