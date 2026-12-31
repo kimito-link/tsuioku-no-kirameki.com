@@ -12,9 +12,10 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 21</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 22</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
+- `src/extension/instagrammerSavedCards.js` — この端末の記録の箱(yt_kirameki_db)に保存済みの動画カードだけを読む。書き込み・外部送信・巡回はしない。
 - `src/extension/self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
 - `src/lib/chat/chatSendConfirm.js` — 公式の入力欄で送信を押した「あと」の決まり(全サービスの正本)。
 - `src/lib/commentComposeShortcuts.js` — コメント欄の Enter 系キーで送信するか／既定動作に任せるか。
@@ -1060,7 +1061,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 83</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 84</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1090,6 +1091,7 @@
 - `src/lib/exportDownloadFilename.js` — HTML / マーケ分析のダウンロードファイル名（配信開始日 + liveId）。
 - `src/lib/exportStageProfiler.js` — HTML / マーケ DL の段階計測（体感調査用）。chrome 非依存の純関数。
 - `src/lib/exportWaitNarration.js` — HTML / マーケ DL 待ち中の りんく・こん太・たぬ姉 セリフ（popup 吹き出し用）。
+- `src/lib/extensionVerifyReport.js` — exit 0 でも行頭「結果:」が無い出力は、リンク越しで run.mjs の本体が動かなかった空振り。合格にしない。
 - `src/lib/htmlReportCommenterFollowSection.js` — HTML レポート向けコメンターフォロー分析ブロック。
 - `src/lib/htmlReportConceptGuide.js` — HTML レポート用キャラガイド（この拡張の説明／保存ページの使い方）
 - `src/lib/htmlReportEmbed.js` — v0.1.1854: 旧「HTMLレポート」(コメント全文・検索・CSV・ユーザー別・自分のコメント等)を、
@@ -1599,7 +1601,7 @@
   - `src/lib/statCardsMirror.js`
   - `tests/e2e/nico-timeshift-parity.spec.js`
   - `docs/nico-timeshift-parity.md`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 590</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 592</summary>
 
 - `app/app-update-notice.js` — スマホアプリ(mobile/・Capacitor)で、ストアに新しい版が出ていたら更新を案内する。ブラウザでは何もしない。
 - `app/app.js` — スマホ閲覧用 status Web 版。
@@ -1888,6 +1890,8 @@
 - `src/lib/influentialViewer.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/initShadeDismissPolicy.js` — 初回ロードの幕(シェード)を【いつ畳むか】を決める純関数。
 - `src/lib/initShadeFailsafe.js` — 初回ロード幕(.nl-init-shade)の CSS フェイルセーフとクラスの乖離を断つ純関数。
+- `src/lib/instagrammerCompare.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/instagrammerProfile.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/instrumentSpec.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/intlReuse.js` — 重い Intl の道具（日時の整形・分かち書き）と拡張内 URL を、同じ設定なら1つだけ作って使い回す。
 - `src/lib/isInsideRecommendedLiveSection.js` — v0.1.200: ニコ生 watch ページの「おすすめ生放送」セクション内 DOM を識別する純関数。
@@ -2201,7 +2205,10 @@
 ### 💾 記録件数 (1版)
 - `v0.1.2732` 2026-12-31 — 投稿のレポートに、本人が返信した数を足しました
 
-### 🏟 会場・席 (10版)
+### 📥 コメント取得 (1版)
+- `v0.1.2737` 2026-12-31 — Instagramのレポートにインスタグラマーの比較表を出す
+
+### 🏟 会場・席 (9版)
 - `v0.1.2730` 2026-12-31 — 会場の返信つきカードが枠に収まるようになりました
 - `v0.1.2729` 2026-12-31 — 別の投稿へ移ると、会場の話題も替わります
 - `v0.1.2725` 2026-12-31 — 動画の会場が更新されなくなることがあるのを直しました
@@ -2211,7 +2218,6 @@
 - `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
 - `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 - `v0.1.2718` 2026-12-30 — 記録を OFF にしたあとにコメントが保存されないようにしました
-- `v0.1.2717` 2026-12-30 — 会場の上の「場の空気」が読みやすくなりました
 
 ### 🎁 ギフト (5版)
 - `v0.1.2735` 2026-12-31 — 同意前はイベント番号の送信と更新案内の通信を停止

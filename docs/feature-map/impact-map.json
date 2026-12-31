@@ -12398,6 +12398,26 @@
       ]
     },
     {
+      "file": "src/lib/instagrammerCompare.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
+      "file": "src/lib/instagrammerProfile.js",
+      "featureCount": 1,
+      "features": [
+        "popup"
+      ],
+      "labels": [
+        "ポップアップ(応援レーン)"
+      ]
+    },
+    {
       "file": "src/lib/interceptAvatarHydration.js",
       "featureCount": 1,
       "features": [

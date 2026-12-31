@@ -389,6 +389,8 @@
     "src/lib/instagram/igPostReport.js",
     "src/lib/instagram/igPostReportInput.js",
     "src/lib/instagram/igReelComments.js",
+    "src/lib/instagrammerCompare.js",
+    "src/lib/instagrammerProfile.js",
     "src/lib/instantCommentPush.js",
     "src/lib/instantPushDiag.js",
     "src/lib/instantPushDiagKey.js",
