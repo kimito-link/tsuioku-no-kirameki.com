@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "47e36c434ec2339edca0dab4db3371faef07d1cc",
+  "base": "8bc3137429320fa5c5b815d8e3128b118e750c6a",
+  "at": "2026-12-31T01:21:16Z",
+  "fixedBy": "claude",
+  "what": "ニコ生タイムシフトの折りたたみを、押している最中や一瞬の読み直しで閉じないようにした",
+  "why": "押した見出しが描き直しで入れ替わり開かないため",
+  "files": [
+    "src/extension/nico-timeshift-surface.js",
+    "src/extension/nico-timeshift-surface.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "Grok の1回の判定"
+}
