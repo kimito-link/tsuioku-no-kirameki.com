@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1933 件
+## ⚠️ 役割コメントが無いソース 24 / 1934 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (570)
+- 📁 **.cross-review/** (571)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -635,6 +635,7 @@
   - `20261231-edb1361d3.json`
   - `20270101-1b79acd50.json`
   - `20270101-96bdf9957.json`
+  - `20270101-aaa30de86.json`
   - `20270101-de1bd4d30.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1963,7 +1964,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4155)
+- 📁 **src/** (4157)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2000,7 +2001,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (395)
+  - 📁 **extension/** (397)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2098,6 +2099,8 @@
     - `commentTickerStarvation.wiring.test.js`
     - `composeQuickSheet.js` — 右下の鉛筆ボタン → すぐ書ける下の欄(2026-12-20 りんく「押したらすぐ書き込める仕組み」)。
     - `composeQuickSheet.test.js`
+    - `consentGiftRankingWrite.js` — 人の名前が入るギフト履歴・貢献順位・広告順位を、同意待ちの間は chrome.storage.local に書かない。
+    - `consentGiftRankingWrites.test.js`
     - `content-boot.js` — 記録エンジン(content.js・約1.5MB)を、配信の視聴フレームだけに載せる。
     - `content-entry.js` — watch ページ常駐の記録エンジン本体。コメント取得(NDGR+DOM)・記録・バックフィル・パネル描画の中枢。
     - `copyLabelRestore.wiring.test.js`

@@ -29,6 +29,7 @@ graph LR
   n_popup --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_popup --> n_src_extension_chProgramReadIdStore_js["extension/chProgramReadIdStore.js"]:::shared
   n_popup --> n_src_extension_composeQuickSheet_js["extension/composeQuickSheet.js"]
+  n_popup --> n_src_extension_consentGiftRankingWrite_js["extension/consentGiftRankingWrite.js"]:::shared
   n_popup --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_popup --> n_src_extension_followTasteConsent_js["extension/followTasteConsent.js"]
   n_popup --> n_src_extension_hydrateNicoVideoVenueMore_js["extension/hydrateNicoVideoVenueMore.js"]
@@ -52,8 +53,7 @@ graph LR
   n_popup --> n_src_extension_popup_nlMainScrollGuard_js["extension/popup/nlMainScrollGuard.js"]
   n_popup --> n_src_extension_popup_renderAcquisitionDashboard_js["extension/popup/renderAcquisitionDashboard.js"]
   n_popup --> n_src_extension_popup_report_htmlReportDocument_js["extension/popup/report/htmlReportDocument.js"]
-  n_popup --> n_src_extension_popup_savedControl_js["extension/popup/savedControl.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 797 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 798 ファイル省略（全件は storage-bus.md / metafile 参照）。
