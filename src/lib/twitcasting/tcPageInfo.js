@@ -22,6 +22,14 @@ export function tcMovieMembersOnly(doc) {
   return !!doc?.querySelector?.('.tw-player-page-lock-membership-gate');
 }
 
+/**
+ * 録画ページが合言葉の鍵で閉じているか。形は 2026-12-31 の PC 実測(本物・ログインなし)。一覧(c=list)は {"comments":[]} を返す。
+ * @param {ParentNode | null | undefined} doc
+ */
+export function tcMoviePasscodeLocked(doc) {
+  return !!doc?.querySelector?.('.tw-player-page-lock-empty-state input[name="password"]');
+}
+
 /** 「3,485」→ 3485(数でなければ null) @param {unknown} s */
 export function tcIntOf(s) {
   const t = String(s ?? '').replace(/[,，\s]/g, '');

@@ -5,27 +5,12 @@ import { test as base, chromium, expect } from '@playwright/test';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserWindow } from '../../scripts/lib/browser-window.mjs';
+import { SERVICE_PAGES as PAGES } from '../../scripts/lib/service-pages.mjs';
 
 const extensionPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../extension');
 const BUSY_MS = 3500;
 /** 本物の遅さ(直す前は裏方がふさがる3.5秒+約0.7秒)と、混んだ CI のゆらぎの間 */
 const LIMIT_MS = 2500;
-
-const PAGES = {
-  ニコ生: 'https://live.nicovideo.jp/watch/lv345678901',
-  ニコニコ動画: 'https://www.nicovideo.jp/watch/sm26391854',
-  YouTube: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
-  Twitch: 'https://www.twitch.tv/testchan',
-  'Twitch の録画': 'https://www.twitch.tv/videos/2946030685',
-  Kick: 'https://kick.com/testchan',
-  ふわっち: 'https://whowatch.tv/viewer/78172731',
-  SHOWROOM: 'https://www.showroom-live.com/r/testroom',
-  ミクチャ: 'https://mixch.tv/u/19024635/live',
-  ツイキャス: 'https://twitcasting.tv/testchan',
-  TikTok: 'https://www.tiktok.com/@musubisu.jp/live',
-  ABEMA: 'https://abema.tv/now-on-air/abema-news',
-  Instagram: 'https://www.instagram.com/p/DAbcdefghij/',
-};
 
 const test = base.extend({
   context: async ({}, use) => { // eslint-disable-line no-empty-pattern

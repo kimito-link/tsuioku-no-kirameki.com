@@ -40,7 +40,8 @@ import {
   KEY_VOICE_READING_ENABLED,
   KEY_VOICE_SKIP_SYMBOLS
 } from '../lib/voiceKeys.js';
-import { KEY_VOICE_PERSON_MODES, setVoicePersonMode, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { KEY_VOICE_PERSON_MODES, voicePersonModeControlHtml, voicePersonModeForItem, voicePersonModeMap } from '../lib/voicePersonMode.js';
+import { saveVoicePersonMode, showVoicePersonSaveFailed } from './voicePersonSave.js';
 import { resolvePersonDisplay } from '../lib/personDisplayResolver.js';
 import { escapeHtml, safeSlice } from '../lib/htmlText.js';
 import { videoAuthorFaceInitial } from '../lib/videoWatch/videoReplyAuthor.js';
@@ -296,6 +297,8 @@ async function loadBroadcasterCtxForVoice() {
   }
 }
 let _paused = false;
+/** 一時停止中に頼まれた読み直しがある(再開したら行う) */
+let _refreshAfterPause = false;
 let _timer = null;
 let _lastReconcileAt = 0;
 /** 表示中の件数が記録全体を読めたときのものか。 */
@@ -672,6 +675,8 @@ async function switchToLiveId(nextLiveId) {
   _savedAtRead = 0;
   _countAtRead = 0;
   _giftRows = [];
+  _deferredTailRows = null; // 前の配信の保留を新しい配信へ足さない
+  _deferredGiftRows = null;
   _canonicalReconciled = false;
   _commentCount = 0;
   updateCommentCount();
@@ -1941,18 +1946,23 @@ onAnonNumbersChanged((addedIds) => {
 });
 
 // ── 画面内パネル(ユーザー詳細/NG 管理) ─────────────────────────
+/** 開く・閉じるたびに増える番号。読み取りを待つ間にパネルが変わったかを見分ける */
+let _panelSerial = 0;
+
 function openPanel(title) {
   const panel = document.getElementById('cvPanel');
   const titleEl = document.getElementById('cvPanelTitle');
   const bodyEl = document.getElementById('cvPanelBody');
   if (!panel || !titleEl || !bodyEl) return null;
   titleEl.textContent = title;
+  _panelSerial += 1;
   bodyEl.textContent = '';
   panel.style.display = '';
   return bodyEl;
 }
 
 function closePanel() {
+  _panelSerial += 1;
   const panel = document.getElementById('cvPanel');
   if (panel) panel.style.display = 'none';
 }
@@ -1970,6 +1980,7 @@ async function showUserDetail(row) {
     resolveComeviewDisplayName(row, _userNotes, ukey) || row.userId || 'この人';
   const bodyEl = openPanel(`👤 ${label}`);
   if (!bodyEl) return;
+  const panelSerial = _panelSerial;
 
   // --- ヘッダ: サムネ・名前・ID・リンクは「分かる限りセット」で出す ---
   const head = document.createElement('div');
@@ -2111,13 +2122,11 @@ async function showUserDetail(row) {
     if (!btn) return;
     e.preventDefault();
     const mode = String(btn.getAttribute('data-voice-person-mode') || 'normal');
-    void chrome.storage.local.get(KEY_VOICE_PERSON_MODES).then((bag) => {
-      const next = setVoicePersonMode(bag?.[KEY_VOICE_PERSON_MODES], { userId: voiceWho.userId, name: voiceWho.nickname }, mode);
+    void saveVoicePersonMode({ userId: voiceWho.userId, name: voiceWho.nickname }, mode).then((next) => {
       if (!next.key) return;
       _voicePersonModes = voicePersonModeMap(next.value);
       paintVoice();
-      if (next.changed) void chrome.storage.local.set({ [KEY_VOICE_PERSON_MODES]: next.value }).catch(() => {});
-    }).catch(() => {});
+    }).catch(() => showVoicePersonSaveFailed(voiceBox.querySelector('.nlsb-voice-person')));
   });
   if (comeviewUserKeyForRow({ userId: voiceWho.userId, name: voiceWho.nickname })) bodyEl.appendChild(voiceBox);
 
@@ -2142,6 +2151,7 @@ async function showUserDetail(row) {
   } catch {
     partial = true;
   }
+  if (panelSerial !== _panelSerial) return; // 待つ間に別の人や別のパネルへ替わった
   if (partial) rawRows = combineCanonicalComeviewRows(rawRows, shownRows());
 
   const { rows, total, noneShown } = extractUserCommentRows(rawRows, ukey, USER_SPEECH_ROWS_MAX);
@@ -2371,6 +2381,27 @@ function forgetTimelineElement(element) {
   if (_hoverRow === element) hideHoverBar();
 }
 
+/**
+ * 過去の行を読んでいるときの場所を覚える。返す関数を描いた後に呼ぶと、読んでいた行を同じ高さへ戻す。
+ *   読んでいた行が一覧から外れていたら、その下で残っている一番近い行に合わせる。
+ * @param {HTMLElement} listEl
+ */
+function rememberReadingRow(listEl) {
+  const listTop = listEl.getBoundingClientRect().top;
+  /** @type {[string, number][]} */
+  const seen = [];
+  for (const el of listEl.querySelectorAll('[data-cv-key]')) {
+    const { top, bottom } = el.getBoundingClientRect();
+    if (bottom > listTop) seen.push([/** @type {HTMLElement} */ (el).dataset.cvKey || '', top - listTop]);
+  }
+  return () => {
+    const rows = new Map(Array.from(listEl.querySelectorAll('[data-cv-key]'), (el) => [/** @type {HTMLElement} */ (el).dataset.cvKey, el]));
+    const kept = seen.find(([key]) => rows.has(key));
+    const row = kept && rows.get(kept[0]);
+    if (row) listEl.scrollTop += row.getBoundingClientRect().top - listEl.getBoundingClientRect().top - kept[1];
+  };
+}
+
 /*
  * ★整合(reconcile)を差分で描く。60秒ごとの全再構築が「ちらつき」の正体だった。
  *   (2026-09-03 ユーザー報告「りりーすしたものはちらちらしていました」)
@@ -2416,10 +2447,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
         clientHeight: listEl.clientHeight,
         scrollHeight: listEl.scrollHeight
       });
-    const bottomGapD = Math.max(
-      0,
-      listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop
-    );
+    const keepReading = wasNearBottomD ? null : rememberReadingRow(listEl);
     if (diff.removeKeys.length) {
       const drop = new Set(diff.removeKeys);
       for (const element of rows) {
@@ -2451,10 +2479,7 @@ function renderFullTimeline(timeline, forceBottom = false) {
     if (wasNearBottomD) {
       listEl.scrollTop = listEl.scrollHeight;
     } else {
-      listEl.scrollTop = Math.max(
-        0,
-        listEl.scrollHeight - listEl.clientHeight - bottomGapD
-      );
+      keepReading?.();
     }
     return;
   }
@@ -2471,10 +2496,7 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
       clientHeight: listEl.clientHeight,
       scrollHeight: listEl.scrollHeight
     });
-  const bottomGap = Math.max(
-    0,
-    listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop
-  );
+  const keepReading = wasNearBottom ? null : rememberReadingRow(listEl);
 
   hideHoverBar();
   _renderedKeys.clear();
@@ -2497,10 +2519,7 @@ function rebuildFullTimeline(listEl, timeline, forceBottom) {
   if (wasNearBottom) {
     listEl.scrollTop = listEl.scrollHeight;
   } else {
-    listEl.scrollTop = Math.max(
-      0,
-      listEl.scrollHeight - listEl.clientHeight - bottomGap
-    );
+    keepReading?.();
   }
 }
 
@@ -2720,6 +2739,13 @@ async function performFullRefresh(forceBottom) {
     canonicalReadDone = false;
   }
   if (_liveId !== lv) return;
+  if (_paused && !forceBottom) {
+    // 読んでいる間に一時停止した: 描かずに、再開したら読み直す
+    _tailRows = prevTailRows;
+    _giftRows = prevGiftRows;
+    _refreshAfterPause = true;
+    return;
+  }
   // v0.1.679: 正本(IDB)が最新テールよりわずかに遅れることがあるので、テールを
   //   重なりを除いて合流させる(整合リフレッシュで直近行が消えるのを防ぐ)。
   const readRows = comments.length;
@@ -2784,6 +2810,11 @@ async function performFullRefresh(forceBottom) {
 }
 
 function requestFullRefresh(forceBottom = false) {
+  // 一時停止中は一覧を動かさない。開いた直後と配信の切り替え(forceBottom)だけは描く
+  if (_paused && !forceBottom) {
+    _refreshAfterPause = true;
+    return Promise.resolve();
+  }
   _fullRefreshRequested = true;
   _fullRefreshForceBottom ||= forceBottom;
   if (_fullRefreshPromise) return _fullRefreshPromise;
@@ -2880,11 +2911,13 @@ const savedRowCount = (index) => Number(index?.total) || 0;
 
 async function pollHotSnapshots() {
   if (_paused || document.hidden || !_liveId || _fullRefreshRunning) return;
-  const tKey = tailStorageKey(_liveId);
-  const giftKey = `nls_gift_events_${_liveId}`;
-  const indexKey = chunkIndexKey(_liveId);
+  const lv = _liveId;
+  const tKey = tailStorageKey(lv);
+  const giftKey = `nls_gift_events_${lv}`;
+  const indexKey = chunkIndexKey(lv);
   try {
     const bag = await chrome.storage.local.get([tKey, giftKey, indexKey]);
+    if (_liveId !== lv) return;
     if (
       isFarBehindSavedRows({
         savedNow: savedRowCount(bag[indexKey]),
@@ -3264,7 +3297,8 @@ function wireButtons() {
       _paused = !_paused;
       btnPause.textContent = _paused ? '再開' : '一時停止';
       if (!_paused) {
-        if (Date.now() - _lastReconcileAt >= RECONCILE_INTERVAL_MS) {
+        if (_refreshAfterPause || Date.now() - _lastReconcileAt >= RECONCILE_INTERVAL_MS) {
+          _refreshAfterPause = false;
           void requestFullRefresh();
         } else {
           void flushDeferredHotSnapshots();

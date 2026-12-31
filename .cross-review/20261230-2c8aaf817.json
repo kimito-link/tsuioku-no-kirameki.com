@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "2c8aaf81780aca78549da134feb73d7af772ac58",
+  "base": "3f3ce45b0cb1c3d87948bcc3f587b4a21fbb2130",
+  "at": "2026-12-30T15:49:24Z",
+  "fixedBy": "claude",
+  "what": "動画の横の欄で「読み込み中」が終わらない不具合の直し",
+  "why": "動画には同時の人数が無く、待っても来ない",
+  "files": [
+    "extension-youtube/src/ytNicoShim.js",
+    "src/lib/platform/platformMetrics.js",
+    "src/lib/platform/popLoadingEnds.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

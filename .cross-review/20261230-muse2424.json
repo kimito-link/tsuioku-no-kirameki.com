@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "b7684ca430356c8f660f1febfede19772b0a56e4",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T18:30:00.000+09:00",
+  "fixedBy": "grok",
+  "what": "fix(sidepanel): 横の欄の POP を読み込みの幕で隠さずすぐ見せる",
+  "why": "Muse による b7684ca43 のレビュー",
+  "focus": "回帰と検査の有効性",
+  "files": [
+    "extension/popup.html",
+    "src/extension/cloak-failsafe-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/sidepanelNoInitShade.wiring.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "url": "https://muse.ai/thread/ace8d279-3737-4ac6-8b5a-17184608301a",
+      "findings": [
+        {
+          "severity": "medium",
+          "file": "extension/popup.html",
+          "line": 214,
+          "note": "横の欄では、読み込みの幕を二度と出せなくなる。横の欄で POP を開いたあと、同じ文書のまま幕を再表示しようとする（配信の切り替えや黒画面の覆い直しなど）。この PR の印は一度付くと外れません。",
+          "handled": "見送り: 幕を再表示する唯一の処理は src/lib/panelWakeCurtainDom.js の showWakeCurtain（復帰・幅変更）で、nl-init-shade--rearm を付ける。v0.1.1443 以降、黒い影を避けるため extension/popup.html の CSS が .nl-init-shade--rearm を opacity 0・visibility hidden に固定しており、変更前の master でも同じ。配信の切り替えは src/extension/sidepanel-iframe-boot-entry.js が iframe の src を付け替え、新しい文書を開く。headless・CPU 4倍で master と本 PR の両方に再表示操作を行い、どちらも幕は見えなかった。"
+        },
+        {
+          "severity": "medium",
+          "file": "src/extension/cloak-failsafe-entry.js",
+          "line": 62,
+          "note": "遅い PC では、まだ動かない中身が先に見えて押せてしまう。dist/popup.js の読み込み・実行が遅い環境で横の欄を開くと、popup.js が配線する前の静的な並びがそのまま見える。",
+          "handled": "直した: 静的 HTML に有効なボタンと「+0件 / 0人」があったことを確認し、先に落ちるテスト（src/lib/sidepanelNoInitShade.wiring.test.js）を追加。横の欄では popup.js の配線が終わるまで操作要素と仮の数字を隠し、クリックなどの操作を止め、共通の読み込み表示 data-nl-loading を出す。配線後に元へ戻す。"
+        }
+      ]
+    }
+  ]
+}

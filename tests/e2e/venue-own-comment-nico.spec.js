@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures.js';
 import { E2E_MOCK_WATCH_URL } from './constants.js';
 import { OWN_COMMENT, expectOwnCommentCounted, openInlineVenue } from './venueProbe.js';
+import { savedRowsOf } from './savedRows.js';
 
 const LV = 'lv888888888';
 const MY_FACE = `https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/s/1007/100${OWN_COMMENT.id}.jpg`;
@@ -31,17 +32,7 @@ test('ニコ生: 会場から送った自分のコメントが、会場と記録
       sw.evaluate(async ({ lid, rows }) => {
         for (const t of await chrome.tabs.query({})) await chrome.tabs.sendMessage(Number(t.id), { type: 'nls_backfill_sw_rows', lid, rows }).catch(() => null);
       }, { lid: LV, rows: [{ commentNo: '26', text: OWN_COMMENT.text, userId: `100${OWN_COMMENT.id}`, capturedAt: Date.now() }] }),
-    savedTexts: () =>
-      sw.evaluate(async (lv) => {
-        const all = await chrome.storage.local.get(null);
-        /** @type {Map<string, string>} 畳み込みの途中は同じ行が2か所にあるので、行の id で1つにする */
-        const rows = new Map();
-        for (const [k, v] of Object.entries(all)) {
-          if (!new RegExp(`^nls_(comments|ctail|cchunk)_${lv}(_\\d+)?$`).test(k) || !Array.isArray(v)) continue;
-          for (const r of v) rows.set(String(r.id || `${k}:${rows.size}`), String(r.text || ''));
-        }
-        return [...rows.values()];
-      }, LV),
+    savedTexts: async () => savedRowsOf(await sw.evaluate(() => chrome.storage.local.get(null)), LV).map((r) => String(r.text)),
     face: MY_FACE,
   });
 });

@@ -39,6 +39,7 @@ function setup() {
   guard.attach(main);
   return {
     main,
+    refresh: () => guard.applyAfterRefresh(main, { inlineMode: true, wasInitialRefresh: false }),
     shrink: () => { visible = 680; },
     grow: (px = 400) => { content += px; },
     resize: () => { for (const cb of observers) cb(); },
@@ -46,6 +47,96 @@ function setup() {
     shiftUp: (px) => { top -= px; }, fromBottom: () => content - visible - top
   };
 }
+
+describe('最下部から上へ戻る操作と新着が重なったとき', () => {
+  it.each(['main', 'nlPopTopBtn', 'composeQuickOpenBtn'])('上向きホイールの直後に位置が同じでも底へ戻さない（%s）', (where) => {
+    const t = setup();
+    t.scroll(2000 - 728);
+    const target = where === 'main' ? t.main : document.body.appendChild(document.createElement('button'));
+    target.id = where;
+    target.dispatchEvent(new WheelEvent('wheel', { deltaY: -300, bubbles: true }));
+    t.grow(300);
+    t.scroll();
+    t.resize();
+    t.refresh();
+    expect(t.fromBottom()).toBe(300);
+  });
+
+  it('小さく上へ戻っても固定を外し、下向きで底へ戻ると再び追う', () => {
+    const t = setup();
+    t.scroll(1272);
+    t.main.dispatchEvent(new WheelEvent('wheel', { deltaY: -10 }));
+    t.scroll(1262);
+    t.grow();
+    t.refresh();
+    expect(t.main.scrollTop).toBe(1262);
+    t.main.dispatchEvent(new WheelEvent('wheel', { deltaY: 500 }));
+    t.scroll(1672);
+    t.grow();
+    t.resize();
+    expect(t.fromBottom()).toBe(0);
+  });
+
+  it('底で下へ回して scroll が来なくても次の新着を追う', () => {
+    const t = setup();
+    t.scroll(1272);
+    t.main.dispatchEvent(new WheelEvent('wheel', { deltaY: 300 }));
+    t.grow();
+    t.resize();
+    expect(t.fromBottom()).toBe(0);
+  });
+
+  it('拡大操作や入力欄でのキー操作では固定を外さない', () => {
+    const t = setup();
+    t.scroll(1272);
+    // happy-dom の WheelEvent は ctrlKey を受け取らないので、後から付ける
+    t.main.dispatchEvent(Object.defineProperty(new WheelEvent('wheel', { deltaY: -300 }), 'ctrlKey', { value: true }));
+    const input = t.main.appendChild(document.createElement('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    t.grow();
+    t.refresh();
+    expect(t.fromBottom()).toBe(0);
+  });
+
+  it.each(['PageUp', 'Home', 'ArrowUp'])('%s の直後に描き直しても底へ戻さない', (key) => {
+    const t = setup();
+    t.scroll(1272);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    t.grow();
+    t.refresh();
+    expect(t.main.scrollTop).toBe(1272);
+  });
+
+  it('指を下へ動かしたら scroll より先に固定を外す', () => {
+    const t = setup();
+    t.scroll(1272);
+    const touch = (type, clientY) => t.main.dispatchEvent(Object.assign(new Event(type), { touches: [{ clientY }] }));
+    touch('touchstart', 100);
+    touch('touchmove', 150);
+    t.grow();
+    t.refresh();
+    expect(t.main.scrollTop).toBe(1272);
+  });
+
+  it('内側の欄が上へ動ける間は固定を保ち、先頭からさらに上へ回すと外す', () => {
+    const t = setup();
+    t.scroll(1272);
+    const inner = t.main.firstElementChild;
+    inner.style.overflowY = 'auto';
+    Object.defineProperties(inner, { scrollHeight: { value: 200 }, clientHeight: { value: 100 } });
+    const wheelUp = () => inner.dispatchEvent(new WheelEvent('wheel', { deltaY: -50, bubbles: true }));
+    inner.scrollTop = 80;
+    wheelUp();
+    t.grow();
+    t.resize();
+    expect(t.fromBottom()).toBe(0);
+    inner.scrollTop = 0;
+    wheelUp();
+    t.grow();
+    t.refresh();
+    expect(t.fromBottom()).toBe(400);
+  });
+});
 
 describe('表示領域が縮んだときのスクロール位置', () => {
   it.each(['before', 'after'])('最下部へ動いたときに縮んでも、その後の伸びも底まで追う（%s）', (order) => {

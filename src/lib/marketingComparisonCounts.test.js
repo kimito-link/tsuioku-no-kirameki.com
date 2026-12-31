@@ -60,6 +60,8 @@ describe('直近の配信の比較', () => {
   ])('%s の年またぎは新しい7日間より前のコメントも比較の件数と人数に入れる', (platform) => {
     const comments = [comment('lv2', '100', start), comment('lv2', '200', start + 8 * day)];
     for (const kind of ['video', 'live', 'live_replay']) {
+      // Instagram の投稿は配信ではないので、直近の配信の比較を出さない
+      if (platform === 'instagram' && kind === 'video') continue;
       const html = comparison(comments, [comment('lv1', '100', start - day)], kind, platform);
       expect(html).toContain('lv2: 2コメント');
       expect(html).toContain('lv2: 2人');

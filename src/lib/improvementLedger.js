@@ -167,6 +167,14 @@ export const IMPROVEMENT_METRICS = Object.freeze([
   Object.freeze({
     id: 'feel-wrong-people', label: '正解と違う表示', better: 'lower', unit: '人', gate: 'report',
     why: '流した行から作った正解と画面の札が違う人数。0 が正常'
+  }),
+  Object.freeze({
+    id: 'feel-venue-open-ms', label: '会場が開くまで(一番遅いサービス)', better: 'lower', unit: 'ms', gate: 'report',
+    why: 'インスタの会場がすぐに開かない退化に、使っている人が先に気づいた(2026-12-30)'
+  }),
+  Object.freeze({
+    id: 'feel-pop-open-ms', label: '横の欄の中身が見えるまで(一番遅いサービス)', better: 'lower', unit: 'ms', gate: 'report',
+    why: '横の欄が読み込み中のまま待たせる退化に、使っている人が先に気づいた(2026-12-30)'
   })
 ]);
 

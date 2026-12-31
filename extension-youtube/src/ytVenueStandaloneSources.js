@@ -8,7 +8,7 @@ import { ytSummaryToNicoSnapshot } from './ytNicoShim.js';
 import { VIDEO_WATCH_CARD_KEYS } from '../../src/lib/storageKeys.js';
 import { requestWatchSnapshotViaTabs } from '../../src/lib/venueStatCardsSelf.js';
 import { videoCardWrapForPseudoLv, videoBoardFromWatchCard } from '../../src/lib/youtube/ytVenueStandaloneVideo.js';
-import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
+import { createVideoBoardArchiveHydrator, readVideoArchiveViaRuntime, countVideoArchiveViaRuntime } from '../../src/lib/videoWatch/videoBoardArchiveHydrate.js';
 import { readPlatformEventBoards } from './ytVenueEventBoards.js';
 import { createYtVenueStandaloneCommentFeed } from './ytVenueStandaloneCommentFeed.js';
 
@@ -23,7 +23,7 @@ export function ytVenueStandaloneOptions(lv) {
   //   覚えるのはこの窓のこの動画の分だけ(別の動画の席は出さない)。
   /** @type {any} */
   let lastBoard = null;
-  const hydrate = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome) });
+  const hydrate = createVideoBoardArchiveHydrator({ readArchive: readVideoArchiveViaRuntime(chrome), countArchive: countVideoArchiveViaRuntime(chrome) });
   /** この窓の動画のカード。共有の置き場が別のタブの動画に替わっていたら、動画別の控えを読む @param {any} bag */
   const cardOf = async (bag) => {
     const wrap = videoCardWrapForPseudoLv(VIDEO_WATCH_CARD_KEYS.map((k) => bag?.[k]), want);

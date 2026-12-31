@@ -29,7 +29,7 @@ import {
   buildHtmlReportDocument
 } from './popup/report/htmlReportDocument.js';
 import { makeInitialMilestoneEffectDiag, buildMilestoneEffectDiagSnapshot } from '../lib/milestoneEffectDiag.js';
-import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wirePopHelpers } from './popup/wirePopHelpers.js'; import { wireVenueSplit } from './popup/wireVenueSplit.js'; import { sendStatCards } from './statCardsLive.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE } from '../lib/platform/platformMetrics.js';
+import { KEY_MILESTONE_EFFECT_DIAG } from '../lib/milestoneEffectDiagKey.js'; import { installPanelWakeCurtain } from '../lib/panelWakeCurtainDom.js'; import { mountOuenBanner } from '../lib/ouenBannerDom.js'; import { wirePanelVoiceReadingButton } from './popup/wirePanelVoiceReadingButton.js'; import { wirePopKeyboardScroll } from './popup/wirePopKeyboardScroll.js'; import { wireSupportTimelineOpen } from './popup/supportTimelineOpen.js'; import { wirePopHelpers } from './popup/wirePopHelpers.js'; import { wireVenueSplit } from './popup/wireVenueSplit.js'; import { sendStatCards } from './statCardsLive.js'; import { wireMoodPrefsControls } from './popup/wireMoodPrefsControls.js'; import { wireEmotionColorControls } from './popup/wireEmotionColorControls.js'; import { wireModerationActions } from './popup/wireModerationActions.js'; import { paintLiveStatCardsAtmosphere } from '../lib/atmosphereBalanceRender.js'; import { liveAtmosphereSnapshotFrom } from '../lib/atmosphereBalance.js'; import { CHANNEL_OFFLINE_TITLE, VIEWERS_UNAVAILABLE_TITLE, SNAPSHOT_FETCH_FAILED_TITLE, NO_PAGE_TITLE } from '../lib/platform/platformMetrics.js';
 // v0.1.1080: マイ効果音・ボイス/BGM/操作音の計器が直接 chrome.storage.local を叩くと、
 //   拡張リロード後の古い inline iframe で「Cannot read properties of undefined (reading 'local')」の
 //   同期 TypeError が uncaught のまま chrome://extensions に残る(.catch() は非同期 reject にしか
@@ -463,7 +463,7 @@ import {
   storagePatchInlinePanelViewportWidePolicy,
   storagePatchInlinePanelWidthMode } from '../lib/inlinePanelPlacementStorage.js';
 import { isGiftRankingLaneEnabledFromStorage } from '../lib/giftRankingLaneOptIn.js';
-import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; import { createHiddenLanePublishGate } from '../lib/hiddenLanePublishGate.js'; const _hiddenLanePublishGate = createHiddenLanePublishGate(); // ★v1394 隠れていても会場へ供給・2026-12-06 材料が同じなら作り直さない
+import { decideHiddenWork } from '../lib/hiddenPublishPolicy.js'; import { createHiddenLanePublishGate } from '../lib/hiddenLanePublishGate.js'; const _hiddenLanePublishGate = createHiddenLanePublishGate(); import { createHiddenGiftAdReload } from '../lib/hiddenGiftAdReload.js'; const _hiddenGiftAdReload = createHiddenGiftAdReload(); // ★v1394 隠れていても会場へ供給・2026-12-06 材料が同じなら作り直さない
 import { isVenueOpenCached } from '../lib/venueOpenCache.js';
 import { mainThreadBlocker } from '../lib/mainThreadBlockerBoot.js';
 import '../lib/bandScaleBoot.js'; // ★v1392帯拡大/v1393なふだ/v1394会場購読(本体はlib側)
@@ -489,7 +489,7 @@ import {
   normalizeRecentCheerKeys
 } from '../lib/cheerPalette.js';
 import { EXTENSION_CHANGELOG } from '../lib/changelog.js';
-import { mountRecordingConsent } from './recordingConsentUi.js'; import { mountWatchOverChoice } from './watchOverUi.js';
+import { mountRecordingConsent } from './recordingConsentUi.js'; import { bindRecordingToggle } from './recordingToggle.js'; import { mountWatchOverChoice } from './watchOverUi.js';
 import { wireWhatsNewNotice, applyLpChangelogLink, paintChangelogEntrySummary } from './whatsNewNoticeUi.js';
 import { createUpdateBadge } from './updateBadge.js';
 import { detectCommentKindnessNudge } from '../lib/commentKindnessNudge.js';
@@ -1207,6 +1207,8 @@ function applyResponsivePopupLayoutImpl() {
   if (!root || !body) return;
 
   root.classList.toggle('nl-inline', INLINE_MODE);
+  // 横の欄の印は head の cloak-failsafe が先に付ける。ここでも付けて、印を作るコードが popup 側にもあることを示す。
+  if (INLINE_SIDE_PANEL) root.classList.add('nl-sidepanel-no-init-shade');
   body.classList.toggle('nl-inline', INLINE_MODE);
   root.classList.toggle('nl-inline-embed-watch', INLINE_EMBED_WATCH);
   body.classList.toggle('nl-inline-embed-watch', INLINE_EMBED_WATCH);
@@ -5095,33 +5097,31 @@ let popupUserCommentProfileMap = /** @type {null|Record<string, { nickname?: str
 /**
  * 永続 userId プロファイルキャッシュを arr と同期（学習・欠損補完・prune）
  * @param {PopupCommentEntry[]} arr
- * @returns {{ arr: PopupCommentEntry[], commentsPatched: boolean, cacheTouched: boolean }}
+ * @returns {{ arr: PopupCommentEntry[], cacheTouched: boolean }}
  */
 const _appliedEntriesMemo = createAppliedEntriesMemo();
 try { /** @type {any} */ (globalThis).__appliedEntriesMemoDiag = _appliedEntriesMemo.diag; } catch { /* 計器だけ */ }
 function popupMergeUserCommentProfileCache(arr) {
   if (!popupUserCommentProfileMap) {
-    return { arr, commentsPatched: false, cacheTouched: false };
+    return { arr, cacheTouched: false };
   }
   // v0.1.1984: 学ぶ・補う・刈るは lib の1関数(人数が上限を超える配信で描き直しが止まらなくなるのを防ぐ・userCommentProfileMerge.js)
   //   ★v0.1.2023: 大きな記録で同じ行・同じ控えなら結果を使い回す(毎回新しい配列を返して下流の記憶を外さない・appliedEntriesMemo.js)
   const r = _appliedEntriesMemo.merge(popupUserCommentProfileMap, arr);
   popupUserCommentProfileMap = r.map;
-  return { arr: r.arr, commentsPatched: r.commentsPatched, cacheTouched: r.cacheTouched };
+  return { arr: r.arr, cacheTouched: r.cacheTouched };
 }
 
 /**
  * @param {{
  *   refreshGen: number,
- *   commentsKey: string,
- *   mainWriteAllowed: boolean,
  *   getArr: () => PopupCommentEntry[],
  *   setArr: (next: PopupCommentEntry[]) => void,
  *   paint: () => void
  * }} ctx
  */
 async function runDeferredUserCommentProfileHydrate(ctx) {
-  const { refreshGen, commentsKey, getArr, setArr, paint, mainWriteAllowed } = ctx;
+  const { refreshGen, getArr, setArr, paint } = ctx;
   try {
     if (!hasExtensionContext()) return;
     if (refreshGen !== watchPopupRefreshGeneration) return;
@@ -5142,15 +5142,9 @@ async function runDeferredUserCommentProfileHydrate(ctx) {
     if (!hydrated) return;
     const prof = popupMergeUserCommentProfileCache(getArr());
     setArr(prof.arr);
-    const save = {};
-    if (prof.commentsPatched && mainWriteAllowed) save[commentsKey] = prof.arr;
     if ((prof.cacheTouched || hydrated) && _profileCacheWritePacer.offer(Object.keys(popupUserCommentProfileMap || {}).length)) {
       void sendProfileCacheChanges();
     }
-    if (Object.keys(save).length) {
-      await storageSetSafe(save);
-    }
-    if (refreshGen !== watchPopupRefreshGeneration) return;
     paint();
   } catch (e) {
     if (isExtensionContextInvalidatedError(e)) return;
@@ -13224,44 +13218,19 @@ async function refreshSupportActivityTimeline(liveId) {
   if (details instanceof HTMLElement) details.hidden = false;
 }
 
-/**
- * v0.1.343: 応援タイムラインの開閉状態を永続化(既定閉じ・手動開で保存)。load 時1回 hydrate+配線。
- */
-let supportTimelineOpenWired = false;
-let suppressSupportTimelineTogglePersist = false;
+/** 応援タイムラインの開閉を戻す。別ウィンドウは、人が閉じていなければ開いて始める。 */
 async function wireSupportTimelineOpenPersistence() {
-  const details = /** @type {HTMLDetailsElement|null} */ ($('supportTimelineDetails'));
+  const details = $('supportTimelineDetails');
   if (!(details instanceof HTMLDetailsElement)) return;
-  // v0.1.345: 別ウィンドウ(nl-popup-window)はキー未設定なら既定オープン(下の空白埋め・storage非書込)。
-  //   明示 false/true は最優先(手動操作尊重)。
-  try {
-    const bag = await storageGetSafe(KEY_SUPPORT_TIMELINE_OPEN, {});
-    const raw = bag[KEY_SUPPORT_TIMELINE_OPEN];
-    const isStandaloneWindow = document.documentElement.classList.contains('nl-popup-window');
-    // 明示保存(手動開閉)を最優先・未設定は別ウィンドウだけ既定オープン(書き込まない)。
-    const want = raw === true || raw === false ? raw : isStandaloneWindow;
-    if (details.open !== want) {
-      suppressSupportTimelineTogglePersist = true;
-      try {
-        details.open = want;
-      } finally {
-        suppressSupportTimelineTogglePersist = false;
-      }
+  const bag = await storageGetSafe(KEY_SUPPORT_TIMELINE_OPEN, {}).catch(() => /** @type {Record<string, unknown>} */ ({}));
+  wireSupportTimelineOpen(details, {
+    saved: bag[KEY_SUPPORT_TIMELINE_OPEN],
+    defaultOpen: document.documentElement.classList.contains('nl-popup-window'),
+    save: (open) => { void storageSetSafe({ [KEY_SUPPORT_TIMELINE_OPEN]: open }).catch(() => {}); },
+    onToggle: (open) => {
+      if (open) void refreshSupportActivityTimeline(watchPopupLastPaintedLiveId).catch(() => {});
+      else supportTimelineRefreshEpoch += 1;
     }
-  } catch {
-    /* best-effort: 既定のまま */
-  }
-  if (supportTimelineOpenWired) return;
-  supportTimelineOpenWired = true;
-  details.addEventListener('toggle', () => {
-    if (suppressSupportTimelineTogglePersist) return;
-    const open = Boolean(details.open);
-    if (open) {
-      void refreshSupportActivityTimeline(watchPopupLastPaintedLiveId).catch(() => {});
-    } else {
-      supportTimelineRefreshEpoch += 1;
-    }
-    void storageSetSafe({ [KEY_SUPPORT_TIMELINE_OPEN]: open }).catch(() => {});
   });
 }
 
@@ -15996,32 +15965,7 @@ async function refresh() {
     if (shouldYieldForBigRecord(applied.length)) await yieldToMainThread();
     const profAfterNormalize = popupMergeUserCommentProfileCache(applied);
     applied = profAfterNormalize.arr;
-    if (
-      allowWrite &&
-      (normalizedStored.changed ||
-        profAfterNormalize.commentsPatched ||
-        profAfterNormalize.cacheTouched)
-    ) {
-      const save = {};
-      // v0.1.509: チャンク移行済みでは main キーへ書き戻さない（バックアップ温存。正規化 patch は
-      //   表示時 profile 再適用で担保）。profile cache は従来どおり更新する。
-      if (
-        !commentsChunked &&
-        (normalizedStored.changed || profAfterNormalize.commentsPatched)
-      ) {
-        save[key] = applied;
-      }
-      if (profAfterNormalize.cacheTouched) offerProfileCacheChanges();
-      if (Object.keys(save).length) {
-        // v0.1.437: storage.set 多タブ stall で永久 pending → 全カード「—」固定再発の根治。
-        await refreshTaskGuarded(
-          storageSetSafe(save),
-          1500,
-          'refresh_story_avatar_storage_set_timeout',
-          false
-        );
-      }
-    }
+    if (allowWrite && profAfterNormalize.cacheTouched) offerProfileCacheChanges();
     return applied;
   };
   // まだ本体に畳み込まれていない新着を足す(書き戻しは本体だけなので二重に残らない)。
@@ -16084,13 +16028,8 @@ async function refresh() {
     arr = strippedViewerAvatar.next;
     const profAfterStrip = popupMergeUserCommentProfileCache(arr);
     arr = profAfterStrip.arr;
-    // v0.1.509: チャンク移行済みでは main キーへ書き戻さない（バックアップ温存）。profile cache のみ更新。
-    const saveStrip = commentsChunked ? {} : { [key]: arr };
     if (profAfterStrip.cacheTouched) {
       void sendProfileCacheChanges();
-    }
-    if (Object.keys(saveStrip).length) {
-      await storageSetSafe(saveStrip);
     }
   }
   STORY_AVATAR_DIAG_STATE.stripped = strippedViewerAvatar.patched;
@@ -16623,14 +16562,6 @@ async function refresh() {
     );
     if (strippedAfterSnap.patched > 0) {
       arr = strippedAfterSnap.next;
-      // v0.1.437: storage.set ハングで「—」固まり再発を防ぐ。
-      await refreshTaskGuarded(
-        commentsChunked ? Promise.resolve(true) : storageSetSafe({ [key]: arr }),
-        1500,
-        'refresh_story_avatar_post_snap_storage_set_timeout',
-        false
-      );
-      if (!isFreshRefresh()) return;
     }
     STORY_AVATAR_DIAG_STATE.stripped += strippedAfterSnap.patched;
   }
@@ -16681,8 +16612,6 @@ async function refresh() {
 
   scheduleDeferredUserCommentProfileHydrate({
     refreshGen,
-    commentsKey: key,
-    mainWriteAllowed: !commentsChunked,
     getArr: () => arr,
     setArr: (next) => {
       arr = next;
@@ -16763,35 +16692,10 @@ async function refresh() {
         const profAfterIntercept = popupMergeUserCommentProfileCache(arr);
         arr = profAfterIntercept.arr;
         if (
-          merged.patched > 0 ||
-          profAfterIntercept.commentsPatched ||
           profAfterIntercept.cacheTouched ||
           interceptCacheTouched
         ) {
-          const saveIc = {};
-          if (!commentsChunked && (merged.patched > 0 || profAfterIntercept.commentsPatched)) {
-            saveIc[key] = arr;
-          }
-          if (
-            profAfterIntercept.cacheTouched ||
-            interceptCacheTouched
-          ) {
-            void sendProfileCacheChanges();
-          }
-          if (Object.keys(saveIc).length) {
-            // 0.1.28 (AC): storage write 直前にも世代チェック。
-            // 旧 refresh がここまで来た時点で新 refresh が start していたら、
-            // stale な arr で storage を上書きして「新しい refresh の arr」を
-            // 巻き戻すリスクがある。書く前に世代を確認して skip する。
-            if (refreshGen !== watchPopupRefreshGeneration) return;
-            // v0.1.437: storage.set ハング根治。
-            await refreshTaskGuarded(
-              storageSetSafe(saveIc),
-              1500,
-              'refresh_intercept_merge_storage_set_timeout',
-              false
-            );
-          }
+          void sendProfileCacheChanges();
         }
       } else {
         STORY_AVATAR_DIAG_STATE.interceptItems = 0;
@@ -18379,8 +18283,9 @@ function dismissInitialLoadShade() {
       ? performance.now()
       : Date.now();
   const elapsed = now - NL_INIT_SHADE_BORN_AT;
-  const wait = Math.max(0, NL_INIT_SHADE_MIN_VISIBLE_MS - elapsed);
-  setTimeout(() => {
+  // 横の欄(サイドパネル)は、中身が描けたら待たずに見せる。800ms の最低表示は別窓 popup だけに残す。
+  const wait = INLINE_SIDE_PANEL ? 0 : Math.max(0, NL_INIT_SHADE_MIN_VISIBLE_MS - elapsed);
+  const finishShadeDismiss = () => {
     if (shade.classList.contains('nl-init-shade--done')) return;
     shade.classList.add('nl-init-shade--done');
     // ★v0.1.1432: DOM から外さない(外すと二度と出せず、あとで黒くなっても覆えない)。畳むだけ。
@@ -18391,7 +18296,10 @@ function dismissInitialLoadShade() {
         // no-op
       }
     }, 260);
-  }, wait);
+  };
+  // 横の欄は待ち 0。setTimeout(0) だと、その直後に走る初回描画の長い処理の後ろへ回り、幕が数秒残っていた。
+  if (INLINE_SIDE_PANEL && wait === 0) finishShadeDismiss();
+  else setTimeout(finishShadeDismiss, wait);
 }
 
 /*
@@ -20062,19 +19970,12 @@ async function initPopup() {
     }
   });
 
-  toggle?.addEventListener('change', async () => {
-    const next = toggle.checked;
-    try {
-      const ok = await storageSetSafe({ [KEY_RECORDING]: next });
-      if (!ok) {
-        toggle.checked = !next;
-        return;
-      }
+  bindRecordingToggle(toggle, {
+    hasExtensionContext,
+    onSaved: (/** @type {boolean} */ next) => {
       // Phase D1(操作音・§1.2): 記録トグルON/OFF=コイン投入/返却の比喩。保存成功時のみ鳴らす。
       triggerOpSound(next ? 'op_toggle_on' : 'op_toggle_off');
       safeRefresh();
-    } catch {
-      toggle.checked = !next;
     }
   });
   toggle?.addEventListener('click', (e) => {
@@ -21473,6 +21374,7 @@ async function initPopup() {
       try {
         // 2026-12-06 遅い PC: 隠れた tick は材料を読み直さない=材料が同じなら作り直さない(最長10秒で保険の作り直し・hiddenLanePublishGate.js)
         if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish && _hiddenLanePublishGate.shouldRender([STORY_SOURCE_STATE.liveId, STORY_SOURCE_STATE.entries, STORY_SOURCE_STATE.laneAggregates, STORY_SOURCE_STATE.storageRowsForCurrentLive, watchMetaCache.snapshot, _verifiedAvatarUidSet, _verifiedAvatarUidSet.size], Date.now())) renderStoryUserLane();
+        if (decideHiddenWork({ docHidden: true, venueOpen: isVenueOpenCached() }).publish && _hiddenGiftAdReload.take(STORY_SOURCE_STATE.liveId)) void paintStoryUserLaneCoalesced(STORY_SOURCE_STATE.liveId, STORY_SOURCE_STATE.entries, STORY_SOURCE_STATE.storageRowsForCurrentLive);
       } catch { /* 供給に失敗しても tick は落とさない */ }
       return;
     }
@@ -21529,6 +21431,7 @@ async function initPopup() {
     chrome.storage.onChanged.addListener((changes, area) => { updateNicoTimeshiftPanelFromStorage(document, changes, area);
       if (area !== 'local' || !hasExtensionContext()) return;
       const keys = Object.keys(changes);
+      _hiddenGiftAdReload.note(keys, STORY_SOURCE_STATE.liveId);
       // content が北極星の生データ/コメントを書いた=描けるようになった合図。タイマー非依存で起動。
       if (keys.some((k) => /^nls_(koken_api_contrib|nicoad_api_ranking|comments|cdb_summary|csummary|panel_summary)_/.test(k))) {
         /*
@@ -21679,6 +21582,30 @@ if (!INLINE_PASSIVE) {
 //   prewarm(画面外先読み)対策は「見えた瞬間から数える」ことで両立する
 //   ＝画面外では1秒も消費せず、見えたら 2.5秒で必ず外れる。
 //   standalone popup は prewarm が無いので従来どおり 5秒固定でよい。
+/*
+ * 2026-12-30「サイドパネルの POP がすぐに表示されない」:
+ *   横の欄の中の POP は、文書が読み終わって中身(ボタン・題名・数字)が描けたあとも、
+ *   初回 refresh の finally か実データ待ち(dismissInlineShadeWhenDataReady)まで読み込みの幕が覆っていた。
+ *   遅い PC では refresh もタイマーも遅れるので、描けている POP が数秒見えなかった。
+ *   横の欄だけ、DOM が組み上がって次の描画が済んだ時点で幕を畳む。
+ *   ページ内パネル(INLINE_EMBED_WATCH)と別窓 popup は従来どおり。
+ */
+if (INLINE_SIDE_PANEL) {
+  const revealSidePanelShadeAfterShellPaint = () => {
+    try {
+      dismissInitialLoadShade();
+    } catch {
+      /* no-op */
+    }
+    window.dispatchEvent(new Event('nl-sidepanel-wired'));
+    document.documentElement.removeAttribute('data-nl-sidepanel-wiring');
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', revealSidePanelShadeAfterShellPaint, { once: true });
+  } else {
+    revealSidePanelShadeAfterShellPaint();
+  }
+}
 if (INLINE_MODE) {
   armInlineShadeDeadlineOnFirstVisible();
 } else {

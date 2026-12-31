@@ -247,7 +247,7 @@ describe('videoCommentFeedLine: 状態ごとの文言とボタン', () => {
     expect(videoCommentFeedLine({ loaded: 100, total: 100, done: true, unreadReplies: 3 })).toEqual(
       line({
         loaded: 100, total: 100, ratio: 1, text: '100 / 100 件 読み込み済み',
-        status: '返信があと 3 件残っています',
+        status: '返信 3 件は取れませんでした',
         action: '', actionLabel: '',
       }),
     );
@@ -257,9 +257,9 @@ describe('videoCommentFeedLine: 状態ごとの文言とボタン', () => {
     const s = { loaded: 100, total: 100, done: true, unreadReplies: 3 };
     expect(videoCommentFeedLine(s, { unreadReplies: 0 }).status).toBe('続きはもうありません');
     expect(videoCommentFeedLine(s, { unreadReplies: '2' }).status)
-      .toBe('返信があと 2 件残っています');
+      .toBe('返信 2 件は取れませんでした');
     expect(videoCommentFeedLine(s, { unreadReplies: null }).status)
-      .toBe('返信があと 3 件残っています');
+      .toBe('返信 3 件は取れませんでした');
   });
 
   it('done で公開件数より少なければ、差の理由の文を出す', () => {
@@ -522,7 +522,7 @@ describe('videoCommentFeedBarHtml: 進捗バーとボタン', () => {
     const html = videoCommentFeedBarHtml(
       { loaded: 100, total: 100, done: true, unreadReplies: 3 },
     );
-    expect(html).toContain('返信があと 3 件残っています');
+    expect(html).toContain('返信 3 件は取れませんでした');
     expect(html).not.toContain('data-unread-replies');
   });
 });

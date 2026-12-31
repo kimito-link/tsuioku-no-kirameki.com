@@ -27,7 +27,7 @@ import {
   yenSortValue,
   STREAMER_TAKE_HOME_PLATFORMS,
 } from './estimatedViewerSpend.js';
-import { marketingViewFor, videoPageWordFor } from './platform/marketingPlatformPlan.js';
+import { creatorNounFor, marketingViewFor, reportPageKindOf, videoPageWordFor } from './platform/marketingPlatformPlan.js';
 import {
   formatAudienceShareSubtext,
   formatParticipationPct,
@@ -618,7 +618,12 @@ export function buildOperatorReportModel(input) {
   const contentKind = resolveOperatorContentKind(input);
   const isVideo = contentKind === 'video';
   const view = marketingViewFor(platformId);
-  const giftWord = view?.hideGift ? '' : (view?.giftWord || (platformId === 'niconico' || !view ? 'ギフト' : 'ギフト'));
+  const pageKind = input?.pageKind || reportPageKindOf(platformId, contentKind);
+  const isPosted = pageKind === 'post' || pageKind === 'upload';
+  // 突き合わせる相手には配信も動画も投稿もあるので、投稿・投稿動画のレポートでは「記録」と呼ぶ
+  const pastWord = isPosted ? '記録' : '配信';
+  const creatorNoun = creatorNounFor(platformId, pageKind);
+  const giftWord = view?.hideGift || pageKind === 'post' ? '' : (view?.giftWord || (platformId === 'niconico' || !view ? 'ギフト' : 'ギフト'));
   const rawComments = Array.isArray(input?.comments) ? input.comments : [];
   const broadcasterUid = String(input?.broadcasterUserId || '').trim();
   const comments = rawComments.filter((c) => {
@@ -843,8 +848,8 @@ export function buildOperatorReportModel(input) {
     kpis.push({
       key: 'returning',
       value: `${returningPeople.length.toLocaleString('ja-JP')}人`,
-      label: '以前の配信でも書いてくれた人',
-      hint: 'このPCの配信記録と照合',
+      label: `以前の${pastWord}でも書いてくれた人`,
+      hint: isPosted ? 'このPCの記録と照合' : 'このPCの配信記録と照合',
     });
   }
   if (useReplyThanks && pending.length > 0) {
@@ -905,6 +910,8 @@ export function buildOperatorReportModel(input) {
   const giftSharePct = formatParticipationPct(giftPeopleCount, commenterCount);
   const leadSentence = buildLeadSentence({
     isVideo,
+    pageWord: platformId === 'instagram' && isVideo ? operatorProgramWord(platformId, contentKind) : isVideo ? '動画' : '配信',
+    pastWord,
     commenterCount,
     returningCount: basis.ok ? returningPeople.length : null,
     pendingCount: useReplyThanks ? pending.length : null,
@@ -942,8 +949,8 @@ export function buildOperatorReportModel(input) {
         ? `${giftWord}を贈ってくれた人と、この${operatorProgramWord(platformId, contentKind)}で初めて書いてくれた人です。お礼や名前呼びの手がかりとして並べています。`
         : `この${operatorProgramWord(platformId, contentKind)}で初めて書いてくれた人です。お礼や名前呼びの手がかりとして並べています。`,
       { items: thanksItems, mode: 'live', basisOk: basis.ok, firstTimerNote: basis.ok
-        ? '初めての人は、このPCの過去の配信記録に名前が無かった人です。記録していない配信に居た可能性は、ここでは分かりません。'
-        : '過去の配信を読み込んでいないため、初めてかどうかは出ていません。' },
+        ? `初めての人は、このPCの過去の${isPosted ? '' : '配信'}記録に名前が無かった人です。記録していない${isPosted ? operatorProgramWord(platformId, contentKind) : '配信'}に居た可能性は、ここでは分かりません。`
+        : `過去の${pastWord}を読み込んでいないため、初めてかどうかは出ていません。` },
       thanksItems.length === 0,
     );
   }
@@ -952,7 +959,7 @@ export function buildOperatorReportModel(input) {
   push(
     'cheers',
     '前向きなコメント',
-    `応援・感動・驚き・楽しさの言葉や絵文字があるコメントを数えた目安です。皮肉は見分けられず、試しに確かめた136件では、前向きと数えた4件に1件ほどが違いました。${giftWord ? `${giftWord}と配信者本人の行は入れていません。` : '配信者本人の行は入れていません。'}`,
+    `応援・感動・驚き・楽しさの言葉や絵文字があるコメントを数えた目安です。皮肉は見分けられず、試しに確かめた136件では、前向きと数えた4件に1件ほどが違いました。${giftWord ? `${giftWord}と` : ''}${creatorNoun}本人の行は入れていません。`,
     cheers && {
       ...cheers,
       isVideo,
@@ -969,8 +976,8 @@ export function buildOperatorReportModel(input) {
     'who',
     '誰が来てくれたか',
     basis.ok
-      ? '名前が分かる人だけを、このPCの過去の配信記録と突き合わせています。記録の無い人を「新しい人」とは書いていません。'
-      : '過去の配信を突き合わせていないので、新しい人／また来てくれた人の数は出していません。',
+      ? `名前が分かる人だけを、このPCの過去の${isPosted ? '' : '配信'}記録と突き合わせています。記録の無い人を「新しい人」とは書いていません。`
+      : `過去の${pastWord}を突き合わせていないので、新しい人／また来てくれた人の数は出していません。`,
     {
       returning: returningPeople.slice(0, 8).map((p) => ({
         name: p.name,
@@ -1116,6 +1123,9 @@ export function buildOperatorReportModel(input) {
     contentKind,
     isVideo,
     programWord: operatorProgramWord(platformId, contentKind),
+    pastWord,
+    creatorNoun,
+    isPosted,
     title: String(input?.broadcastTitle || '').trim(),
     leadSentence,
     kpis: kpis.slice(0, 4),
@@ -1333,12 +1343,12 @@ function peakSummary(buckets, useDay, hasUntimed, silentSpan = null) {
 function buildLeadSentence(p) {
   const parts = [];
   if (p.commenterCount > 0) {
-    let s = `この${p.isVideo ? '動画' : '配信'}にコメントした ${p.commenterCount.toLocaleString('ja-JP')}人`;
+    let s = `この${p.pageWord}にコメントした ${p.commenterCount.toLocaleString('ja-JP')}人`;
     if (p.commentSharePct && p.commentSharePct !== '—' && p.wholeLabel) {
       s += `（${p.wholeLabel}の ${p.commentSharePct}）`;
     }
     if (p.basisOk && p.returningCount != null) {
-      s += `のうち、${p.returningCount.toLocaleString('ja-JP')}人は以前の配信でも書いてくれていました`;
+      s += `のうち、${p.returningCount.toLocaleString('ja-JP')}人は以前の${p.pastWord}でも書いてくれていました`;
     }
     s += '。';
     parts.push(s);

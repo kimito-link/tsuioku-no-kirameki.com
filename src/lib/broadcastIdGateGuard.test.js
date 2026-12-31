@@ -96,7 +96,6 @@ const ALLOWLIST = Object.freeze([
   },
   { file: 'src/extension/popup-entry.js', pattern: 'slashLv', count: 1, reason: 'おすすめリンクの並べ替えで lv の watch を優先する点数' },
   { file: 'src/extension/popup/eventLiveBoardPopup.js', pattern: 'anchoredLv', count: 1, reason: 'イベントのスコアランキングの保存キーが lv 単位' },
-  { file: 'src/extension/marketing-export-entry.js', pattern: 'anchoredLv', count: 1, reason: 'イベントスコアの保存キーが lv 単位' },
   { file: 'src/extension/offscreen-entry.js', pattern: 'anchoredLv', count: 1, reason: 'コメント IDB の経路(停止中)' },
   { file: 'src/extension/venueBar.js', pattern: 'lvOnlyCapture', count: 1, reason: R_UNCHECKED },
   { file: 'src/lib/anonNumberLedger.js', pattern: 'anchoredLv', count: 1, reason: '匿名番号の台帳の保存キー(ch 対応は保存量の確認が要る)' },

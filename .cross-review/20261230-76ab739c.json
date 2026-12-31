@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "76ab739cbf012efa14997e8c5202a692ccaddb3d",
+  "base": "3eb547945360f66e5867e129f92bc24b9e1f3f9f",
+  "at": "2026-12-30T12:33:34Z",
+  "fixedBy": "claude",
+  "what": "PICK UP の枠内スクロールの試験2件を、必ず入りきらない長さの文にする",
+  "why": "CI の字体では文2つ分が低い窓に入りきり、枠内スクロールにならず試験が赤になったため",
+  "files": [
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。製品コードは変えていない。"
+}
