@@ -452,7 +452,7 @@
   - `src/lib/giftThrowProjectile.js`
 - **吹き出し寿命管理** — 会場の吹き出しの表示上限・追い出し(eviction)ライフサイクル
   - `src/lib/venueBubbleLifecycle.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 465</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 467</summary>
 
 - `app/live-view-sound.js` — v0.1.1737: スマホの WEB版でギフトの効果音を鳴らす(拡張の会場モードと同じ音・同じ金額帯の選び方)。
 - `app/supporter-pricing.js` — サポーター申し込みページの料金表示用の純関数。
@@ -482,6 +482,7 @@
 - `scripts/council-claude-credit.mjs` — 会議の統括・統合の席に Claude を、Ultra の「毎月 $200 の API クレジット」で座らせる（2026-12-29）。
 - `scripts/council-promotion-check.mjs` — 予備の席の昇格判定（2026-12-22）。
 - `scripts/encode-marketing-html-avatars.mjs` — extension/images/marketing-html-avatars/*.png を data URI にし、
+- `scripts/lib/service-pages.mjs` — 会場と横の欄の開く速さを見る、全サービスの見本のページ(中身は試験が空のページに差し替える)。
 - `scripts/lib/store-shots-check.mjs` — ストア画像を撮る前の確認。保存内容と表示内容が見本と一致したときだけ撮る。
 - `scripts/lib/venue-pop-compare.mjs` — 会場と POP(横の欄)の見え方をくらべる計器の部品(venue-check.mjs が使う)。
 - `scripts/lp-shots-inpage.mjs` — LP「PC の Chrome 拡張だからできること」の画像。配信ページ(作り物)の中に会場が開いた画面を、デモの名前で撮る。
@@ -493,6 +494,7 @@
 - `scripts/measure-venue-load.mjs` — 会場(別窓 yt-venue.html)を、にぎわう配信の記録+流れ続けるコメントの中で開き、
 - `scripts/measure-venue-motion.mjs` — 会場と PICK UP を「動かしている間」のなめらかさを、遅い PC(CPU を N 倍遅く)で測る計器(2026-12-27)。
 - `scripts/negative-check.mjs` — 「見守り機能」を ON にしたとき、本物のページの会場と横の欄に
+- `scripts/open-speed-gate.mjs` — 会場と横の欄(POP)が、押してから何ミリ秒で開くかを全サービスで測り、良い版より遅ければ止める。
 - `scripts/perf-ab/lane-import-diff.mjs` — lane-import-diff — 「/live/ の集計を拡張へ輸入したら、いまの応援レーンと何が違うか」を数字にする(読み取り専用)。
 - `scripts/perf-ab/parity.mjs` — 会場(venue.html)が「POP(popup.html)の鏡の投影」になっているかを、時系列で測る。
 - `scripts/split-avatar-parts.mjs` — 偽市松背景の除去 + パーツ切り出し(one-off アセットパイプライン)
@@ -2208,7 +2210,8 @@
 - `v0.1.2718` 2026-12-30 — 記録を OFF にしたあとにコメントが保存されないようにしました
 - `v0.1.2717` 2026-12-30 — 会場の上の「場の空気」が読みやすくなりました
 
-### 🎁 ギフト (3版)
+### 🎁 ギフト (4版)
+- `v0.1.2731` 2026-12-31 — 投稿のレポートを投稿の内容だけにしました
 - `v0.1.2724` 2026-12-31 — 動画の横の欄で「読み込み中」が残らない
 - `v0.1.2722` 2026-12-31 — コメント一覧に別の配信や別の人の発言が混ざらない
 - `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
@@ -2219,9 +2222,6 @@
 ### 🪟 応援レーン・タイル (2版)
 - `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 - `v0.1.2714` 2026-12-30 — レポートの人のIDと配信者のURLを読める形に直しました
-
-### 🩺 診断・状態速報 (1版)
-- `v0.1.2711` 2026-12-30 — 1年前の同じ日の番組を別の配信として数えます
 
 ### ⚡ 描画・性能 (2版)
 - `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
