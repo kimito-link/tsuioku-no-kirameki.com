@@ -261,5 +261,5 @@ export function instagrammerProfileHtml(p, opts = {}) {
   return `<h3>インスタグラマーのプロフィール</h3>
 ${reason}${maskNote}<p class="mkt-note">読めていない項目は「未取得」と書いています。</p>
 <div class="mkt-table-scroll"><table class="mkt-rank"><tbody>${rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join('')}</tbody></table></div>
-<p class="mkt-note">反応率は、「ページの公式の数」にあるいいねとコメントの合計を、同じ表のフォロワー数で割った値です。フォロワー数と投稿の数は、記録した時期が違うことがあります。フォロワー数が「約」のときは計算しません。</p>`;
+<p class="mkt-note">反応率は、いいねとコメントの合計をフォロワー数で割った値です。フォロワー数が「約」のときは計算しません。フォロワー数は、投稿の数と記録した時期が違うことがあります。</p>`;
 }

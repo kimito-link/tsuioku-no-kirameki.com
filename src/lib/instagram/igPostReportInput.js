@@ -24,7 +24,8 @@ export function igPostReportInput(src) {
   const facts = report.facts || {};
   const rows = (src?.comments || []).filter((c) => c && typeof c === 'object');
   return {
-    title: String(report.title || ''),
+    // 投稿を読み切る前のページの題は、サービス名の「Instagram」だけになる。投稿の題として扱わない
+    title: String(report.title || '').trim() === 'Instagram' ? '' : String(report.title || ''),
     caption: String(report.head?.description || ''),
     postedText: String(facts.publishedText || ''),
     creatorUsername: String(report.ownerId || rows.find((c) => c.isCreator === true)?.login || ''),

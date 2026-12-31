@@ -110,7 +110,7 @@ describe('インスタグラマーのレポート', () => {
 
   it('プロフィールは表を先に出し、計算の説明は表の後ろに置く', () => {
     const p = render({ likeCount: 40, commentCount: 10, followerCount: 2000 });
-    expect(p.indexOf('同じ表のフォロワー数で割った')).toBeGreaterThan(p.indexOf('<th>反応率</th>'));
+    expect(p.indexOf('フォロワー数で割った値')).toBeGreaterThan(p.indexOf('<th>反応率</th>'));
   });
 
   it('0ではない小さい反応率を0%と出さない', () => {

@@ -171,7 +171,7 @@ export function instagrammerCompareHtml(input, opts = {}) {
   if (unreadable > 0) notes.push(`読めなかった記録が ${unreadable.toLocaleString('ja-JP')} 件あります。この記録は比較に入れていません。`);
   if (masked) notes.push('共有用に伏せる設定のため、インスタグラマーの名前・アカウント・アイコン・投稿へのリンクは出していません。');
   const extra = notes.map((n) => `<p class="mkt-note">${escapeHtml(n)}</p>`).join('');
-  const grouping = '保存されたカードには変わらない利用者の番号が無いため、アカウント名でまとめています。改名したインスタグラマーは別々のアカウントとして数え、別の人が同じアカウント名を使ったときは同じ行に混ざります。';
+  const grouping = 'アカウント名でまとめているため、改名した人は別の行になり、別の人が同じ名前を使うと同じ行に混ざります。';
   if (list.length < 2) {
     return heading + '\n' + `<p class="mkt-note">この端末の記録の箱に保存したインスタグラマーのアカウントが2つ以上あると、ここに比較表が出ます。いま保存されているのは ${list.length} アカウントです。</p>` + extra;
   }
@@ -214,6 +214,6 @@ export function instagrammerCompareHtml(input, opts = {}) {
     + '<p class="mkt-note">この端末の記録の箱に保存した投稿だけを比べています。読めていない項目は「未取得」と書いています。</p>' + extra + '\n'
     + '<div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>インスタグラマー</th><th>アカウント</th><th>フォロワー</th><th>保存した投稿</th><th>最後に保存した日時</th><th>いいね</th><th>コメント</th><th>再生</th><th>反応率</th></tr></thead><tbody>'
     + body + '</tbody></table></div>' + restHtml + '\n'
-    + '<p class="mkt-note">記録を止めていた間に見ただけの投稿は入れていません。いいね・コメント・再生は、そのアカウントで最後に保存した投稿の値です。フォロワーは最後に分かった値で、いいね等と日付が違うことがあります。フォロワーが「約」のときは反応率を計算しません。反応率は、いいねとコメントの合計をフォロワー数で割った値です。'
+    + '<p class="mkt-note">いいね・コメント・再生は、最後に保存した投稿の値です。フォロワーは最後に分かった値で、いいね等と日付が違うことがあります。反応率は、いいねとコメントの合計をフォロワー数で割った値で、「約」のときは計算しません。記録を止めていた間に見ただけの投稿は入れていません。'
     + grouping + '</p>';
 }

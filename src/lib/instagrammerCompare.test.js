@@ -109,7 +109,7 @@ describe('インスタグラマー比較の並び・重複・伏せ字', () => {
     expect(data.rows.map((r) => r.username).sort()).toEqual(['new_name', 'old_name']);
     expect(data.unknownAccountPosts).toBe(2);
     const html = instagrammerCompareHtml(data);
-    expect(html).toContain('アカウント名でまとめています');
+    expect(html).toContain('アカウント名でまとめているため');
     expect(html).toContain('アカウントを読めなかった保存投稿が 2 件');
     const one = instagrammerCompareData([
       c('Post00001', 'alpha', {}, 10),
