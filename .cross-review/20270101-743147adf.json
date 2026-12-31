@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "743147adf682460efc714e9ca5ec2f353dba29da",
+  "base": "27bbdb1b976fb66f946f7a084184bc90fad0716a",
+  "at": "2026-12-31T15:36:02Z",
+  "fixedBy": "claude",
+  "what": "スマホの「話して入力」を発言欄の中に出す",
+  "why": "下の操作の列に半分隠れていた(#2523)",
+  "files": [
+    "app/live-view.html",
+    "tests/e2e/phone-mic-field.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2つのログインとも無料枠切れ(1つ目は HTTP 402、2つ目は free Grok Build usage limit)。どちらも判定の前に止まった"
+    }
+  ]
+}
