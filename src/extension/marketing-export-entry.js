@@ -80,6 +80,8 @@ import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
 import { alignVideoReportWithCard, videoCardKey, videoCardExportComments, videoCardExportSnapshot, videoCardForMarketingId } from '../lib/videoWatch/videoCardMarketingSource.js';
+import { instagrammerCompareData } from '../lib/instagrammerCompare.js';
+import { listSavedVideoCards, loadInstagrammerProfileForExport } from './instagrammerSavedCards.js';
 import { ytLvMetaForLv } from '../lib/youtube/ytLvKeyBridge.js';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -1127,6 +1129,7 @@ async function runExport(lid, readPartOnly = false) {
       : null;
     // v0.1.2287: 動画・録画のときだけ、ページの公式の数(高評価・ハイプ・マイリスト・ギフト・シェア・サポーター 等)を
     //   捨てずに動画の章(marketingVideoChapter.js)へ渡す。ライブでは null(ライブのマーケHTML は変えない)。
+    /** @type {any} */
     const videoReportForMkt = facts && typeof facts === 'object' && isVideoReportKind(facts.contentKind)
       ? {
         platformId: platformHint || String(/** @type {{ platform?: string }} */ (facts).platform || '').trim() || 'niconico',
@@ -1140,6 +1143,19 @@ async function runExport(lid, readPartOnly = false) {
         ownerId: String(snapshot?.broadcasterUserId || ''),
       }
       : null;
+    if (videoReportForMkt && videoReportForMkt.platformId === 'instagram') {
+      const influenceCache = influenceMapFromBag(data);
+      videoReportForMkt.instagrammer = await loadInstagrammerProfileForExport(videoCardWrap, lid, { influenceCache });
+      // 共有のスロットは記録を止めていた間にも書かれるので、比較は記録の箱に保存した投稿だけを使う。
+      try {
+        const saved = await listSavedVideoCards();
+        videoReportForMkt.instagrammerCompare = saved.status === 'ok'
+          ? instagrammerCompareData(saved.cards, { influenceCache, unreadable: saved.unreadable })
+          : instagrammerCompareData(null);
+      } catch {
+        videoReportForMkt.instagrammerCompare = instagrammerCompareData(null);
+      }
+    }
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
     await yieldToBrowserPaint();
     const kind = /** @type {{contentKind?: string}|undefined} */ (facts)?.contentKind;

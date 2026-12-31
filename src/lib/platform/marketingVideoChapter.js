@@ -14,6 +14,8 @@
 
 import { ownerRepliesText } from './postOwnerReplies.js';
 import { escapeHtml } from '../htmlEscape.js';
+import { instagrammerProfileHtml, instagrammerUnifiedMetrics } from '../instagrammerProfile.js';
+import { instagrammerCompareHtml } from '../instagrammerCompare.js';
 import { safeSlice } from '../htmlText.js';
 import {
   OFFICIAL_METRIC_EXTRA_KEYS,
@@ -185,6 +187,34 @@ export function videoChapterTocLabel(input) {
 }
 
 /**
+ * 公式の数の行と、同じ数にそろえたインスタグラマーのプロフィール(Instagram 以外は null)。
+ * @param {string} platform
+ * @param {{ facts?: any, instagrammer?: any }} src
+ */
+function unifiedMetrics(platform, src) {
+  const rows = videoOfficialMetricRows(platform, src.facts);
+  if (platform !== 'instagram' || !src.instagrammer) return { rows, profile: null };
+  return instagrammerUnifiedMetrics(src.instagrammer, rows, src.facts, (key, value) => metricRow(key, value, platform));
+}
+
+/**
+ * インスタグラマーのプロフィールと比較表の HTML。Instagram 以外は両方 ''。
+ * @param {{ platformId?: unknown, facts?: any, instagrammer?: any, instagrammerMask?: boolean, instagrammerCompare?: any }} src
+ * @returns {{ profileHtml: string, compareHtml: string }}
+ */
+export function instagrammerPartsHtml(src) {
+  const platform = String(src.platformId || '').trim();
+  if (platform !== 'instagram') return { profileHtml: '', compareHtml: '' };
+  const maskShare = src.instagrammerMask === true;
+  return {
+    profileHtml: instagrammerProfileHtml(unifiedMetrics(platform, src).profile, { maskShare }),
+    compareHtml: src.instagrammerCompare && typeof src.instagrammerCompare === 'object'
+      ? instagrammerCompareHtml(src.instagrammerCompare, { maskShare })
+      : ''
+  };
+}
+
+/**
  * 動画・録画ページの章の HTML。ライブなら必ず ''。
  * @param {{
  *   platformId?: unknown,
@@ -194,8 +224,12 @@ export function videoChapterTocLabel(input) {
  *   title?: unknown,
  *   head?: any,
  *   related?: readonly any[] | null,
+ *   instagrammer?: any,
+ *   instagrammerMask?: boolean,
+ *   instagrammerCompare?: any[] | import('../instagrammerCompare.js').InstagrammerCompareData,
  *   ownerReplies?: { read: number, byOwner: number | null },
  *   topicsShownAbove?: boolean,
+ *   instagrammerShownAbove?: boolean,
  * }} input
  * @returns {string}
  */
@@ -204,7 +238,8 @@ export function sectionVideoPageChapterHtml(input) {
   if (!isVideoReportKind(src.contentKind)) return '';
   const platform = String(src.platformId || '').trim();
   const word = videoPageWordFor(platform);
-  const rows = videoOfficialMetricRows(platform, src.facts);
+  const { rows, profile: instagrammer } = unifiedMetrics(platform, src);
+  const instagrammerMask = platform === 'instagram' && src.instagrammerMask === true;
   const dist = videoEmotionDistribution(src.comments || []);
 
   const metricsHtml = rows.length
@@ -242,7 +277,7 @@ export function sectionVideoPageChapterHtml(input) {
   if (head?.channelName) {
     const url = safeYt(head.channelUrl);
     const creatorNoun = platform === 'instagram' ? 'インスタグラマー' : 'チャンネル';
-    headRows.push([creatorNoun, url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
+    headRows.push([creatorNoun, instagrammer && instagrammerMask ? '共有用に伏せています' : url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(head.channelName)}</a>` : escapeHtml(head.channelName)]);
   }
   const captionSignals = analyzeCaptionSignals({
     description: head?.description || '',
@@ -255,7 +290,7 @@ export function sectionVideoPageChapterHtml(input) {
     headRows.push(['投稿日', escapeHtml(captionSignals.publishedText)]);
   }
   // 呼び方は同じ章の「ページの公式の数」と同じ正本(FOLLOWER_NOUN)。YouTube は今までどおり「登録者」。
-  if (head?.subscribersText) {
+  if (head?.subscribersText && !instagrammer) {
     const followerNoun = platform === 'youtube' || !platform ? '登録者' : (/** @type {Record<string, string>} */ (FOLLOWER_NOUN)[platform] || '登録者');
     headRows.push([followerNoun, escapeHtml(head.subscribersText)]);
   }
@@ -336,9 +371,11 @@ export function sectionVideoPageChapterHtml(input) {
 ${locSamplesHtml}`
     : '';
 
+  const person = src.instagrammerShownAbove ? { profileHtml: '', compareHtml: '' } : instagrammerPartsHtml(src);
+  const instagrammerSections = [person.profileHtml, person.compareHtml].filter(Boolean).map((html) => html + '\n').join('');
   return `<section class="mkt-section" id="${VIDEO_CHAPTER_ID}">
 <h2>${escapeHtml(`この${word}の公式の数字と気持ち`)}</h2>
-<p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
+${instagrammerSections}<p class="mkt-note">${escapeHtml(`${word}のページに出ていた公式の数と、このPCの記録にあるコメントの本文だけです。読めていない項目は「未取得」と書いています。`)}</p>
 ${headHtml}
 <h3>ページの公式の数</h3>
 ${metricsHtml}

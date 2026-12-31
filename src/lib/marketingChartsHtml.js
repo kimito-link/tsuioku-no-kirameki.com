@@ -44,7 +44,7 @@ import { buildOperatorReportModel, resolveOperatorContentKind, operatorServiceLa
 import { IG_POST_REPORT_CSS, buildIgPostReport, igPostReportHtml } from './instagram/igPostReport.js';
 import { igPostReportInput } from './instagram/igPostReportInput.js';
 import { countOwnerReplies } from './platform/postOwnerReplies.js';
-import { VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
+import { instagrammerPartsHtml, VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
 import { ATMOSPHERE_SECTION_ID, ATMOSPHERE_SECTION_LABEL, ATMOSPHERE_REPORT_CSS, sectionAtmosphereBalanceSteps } from './atmosphereBalanceRender.js';
 import { OPERATOR_REPORT_CSS, renderOperatorReportHtml, wrapLegacyAnalysisAppendix } from './marketingOperatorReportHtml.js';
 import {
@@ -3242,7 +3242,7 @@ function buildSectionRevealScriptHtml() {
  *   pageFacts?: object | null,
  *   videoPageKey?: string,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[], ownerName?: string | null, ownerId?: string } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null, instagrammer?: any, ownerName?: string | null, ownerId?: string, instagrammerCompare?: any[] | import('./instagrammerCompare.js').InstagrammerCompareData } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3683,6 +3683,10 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
   // v0.1.2287: 動画・録画のページだけの章(公式の数字・気持ちの分布・代表のコメント)。ライブでは '' で、出力は1バイトも変わらない。
   //   ニコ動(view が null)でも出す。facts は builder の pageFacts(view が無いと捨てる)ではなく、書き出しが別に渡す videoReport から読む。
   const videoReportIn = opts.videoReport && typeof opts.videoReport === 'object' ? opts.videoReport : null;
+  // キャプションが無い Instagram の投稿は「名前の投稿」が題になる。共有用に伏せるときは名前を外す
+  const hidePoster = maskShare && videoReportIn?.platformId === 'instagram';
+  const hiddenName = hidePoster ? String(videoReportIn.head?.channelName || opts.broadcasterName || '') : '';
+  const titleToShow = (/** @type {unknown} */ title) => (hiddenName && title === `${hiddenName}の投稿` ? 'インスタグラマーの投稿' : String(title || ''));
   const videoChapterHtml = videoReportIn
     ? sectionVideoPageChapterHtml({
       platformId: videoReportIn.platformId || (view ? view.id : 'niconico'),
@@ -3692,8 +3696,9 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       comments: commentsForSeries,
       ownerReplies: countOwnerReplies(allCommentsRaw, { platformId: String(videoReportIn.platformId || view?.id || 'niconico'), ownerKnown: !!videoReportIn.ownerName }),
       // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
-      title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related,
+      title: titleToShow(videoReportIn.title), head: videoReportIn.head, related: videoReportIn.related, instagrammer: videoReportIn.instagrammer, instagrammerCompare: videoReportIn.instagrammerCompare, ...((videoReportIn.instagrammer || videoReportIn.instagrammerCompare) && maskShare ? { instagrammerMask: true } : {}),
       topicsShownAbove: pageKind === 'post',
+      instagrammerShownAbove: pageKind === 'post',
     })
     : '';
   yield;
@@ -3875,7 +3880,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
     officialGiftPts: officialGiftPtsRaw || undefined,
     relatedChip: opts.relatedChip || null,
     videoThreads: Array.isArray(opts.videoThreads) ? opts.videoThreads : [],
-    broadcastTitle: String(opts.broadcastTitle || ''),
+    broadcastTitle: titleToShow(opts.broadcastTitle),
     broadcasterUserId,
     broadcasterName: String(opts.broadcasterName || ''),
     liveIcons: opts.liveIcons && typeof opts.liveIcons === 'object' ? opts.liveIcons : undefined,
@@ -3977,7 +3982,7 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   // 配信者プロフィールカード（名前リンク＋アイコン＋LV＋プロフィール/欲しいものリスト等）。
   // 取得できた項目だけ表示。未取得なら空＝カードごと省略。
   const broadcasterProfileCardHtml = buildBroadcasterProfileMarketingCardHtml(
-    opts?.broadcasterProfile ?? null,
+    hidePoster ? null : (opts?.broadcasterProfile ?? null),
     // フォロワー数の呼び方を横の欄・KPI と同じサービスの言葉にする(YouTube=チャンネル登録者・ミクチャ=ファン・ツイキャス=サポーター)
     { platformId: view ? view.id : 'niconico', creatorNoun: creatorNounFor(view ? view.id : 'niconico', pageKind) }
   );
@@ -3986,8 +3991,9 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   const operatorHtml = renderOperatorReportHtml(operatorModel, { maskShare, identiconResolver });
   yield;
   // Instagram の投稿は、読む人が知りたい順の7章を本文にする。今までの表は消さず、折りたたみの中へ移す
+  const igPerson = pageKind === 'post' && videoReportIn ? instagrammerPartsHtml({ ...videoReportIn, instagrammerMask: maskShare }) : null;
   const igPostHtml = pageKind === 'post' && videoReportIn
-    ? igPostReportHtml(buildIgPostReport(igPostReportInput({ videoReport: videoReportIn, comments: allCommentsRaw, followerTextOf: mktInfluenceLabel, profileHtml: maskShare ? '' : broadcasterProfileCardHtml })), { maskShare })
+    ? igPostReportHtml(buildIgPostReport(igPostReportInput({ videoReport: videoReportIn, comments: allCommentsRaw, followerTextOf: mktInfluenceLabel, profileHtml: igPerson?.profileHtml || (maskShare ? '' : broadcasterProfileCardHtml), compareHtml: igPerson?.compareHtml })), { maskShare })
     : '';
   const summaryHtml = `${operatorHtml}${videoChapterHtml ? `\n${videoChapterHtml}` : ''}`;
   const appendixHtml = wrapLegacyAnalysisAppendix(
