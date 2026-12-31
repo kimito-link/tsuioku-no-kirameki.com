@@ -4,8 +4,8 @@ test.use({ isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 
 const SAVED = '/live-view?v=saved-token-for-back-test';
 
-for (const width of [320, 390]) {
-  test(`スマホ${width}px: 応援画面の「← 戻る」で開始画面に戻り、前の配信へ飛ばされない (#1847)`, async ({ page }) => {
+for (const width of [320, 390, 1280]) {
+  test(`幅${width}px:応援画面の「← 戻る」で開始画面に戻り、前の配信へ飛ばされない (#1847)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await servePhoneDemo(page);
     await page.goto(origin + '/live-view?v=demo');
