@@ -47,6 +47,8 @@ test('左のモニターへ引っぱった会場は、そこで開き、次も�
     await page.mouse.move(-1300, 80, { steps: 15 });
     const venue = await opened;
     await page.mouse.up();
+    // 窓は離したあとも、たまった動きを順に追う。追い終わるとページの中の会場が閉じるので、それを待ってから位置を見る
+    await expect(grip).toBeHidden({ timeout: 15_000 });
     await expect.poll(async () => (await venueWindow())?.left, { timeout: 10_000 }).toBeLessThan(-1000);
     const placed = await venueWindow();
     expect(placed.left + placed.width).toBeLessThanOrEqual(0);

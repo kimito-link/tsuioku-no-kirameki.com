@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "edb1361d3218968d37075479d0cc112fee8cc1fd",
+  "base": "8bc3137429320fa5c5b815d8e3128b118e750c6a",
+  "at": "2026-12-31T02:43:09Z",
+  "fixedBy": "claude",
+  "what": "左のモニターへ引っぱった会場の試験が、窓の動き終わりを待ってから位置を見る(タイムシフトの直しと同じPR)",
+  "why": "離したあとも動いている途中の位置を正解にしていて、窓の動きが遅いと落ちた",
+  "files": [
+    "src/extension/nico-timeshift-surface.js",
+    "src/extension/nico-timeshift-surface.test.js",
+    "tests/e2e/venue-second-monitor.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "最後のコミット(試験だけ)を見てもらった。ほかの変更は前の記録で承認済み"
+}
