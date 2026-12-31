@@ -75,7 +75,7 @@ import { HTML_REPORT_HEAVY_COMMENT_THRESHOLD } from '../lib/reportCommentsTableS
 import { BROADCAST_SUMMARY_MAX_PER_LIVE, openBroadcastSessionSummaryDb, listBroadcastSessionSummaryForLive } from '../lib/broadcastSessionSummaryDb.js';
 import { latestBroadcastSessionRows, splitPastBroadcastPrograms } from '../lib/broadcastSessionRows.js';
 import { listRecentUniqueBroadcastLiveIds, sortLiveIdsByFirstSeen } from '../lib/recentBroadcastLiveIds.js';
-import { marketingViewFor, platformIdFromExportRows } from '../lib/platform/marketingPlatformPlan.js';
+import { hiddenChaptersFor, marketingViewFor, platformIdFromExportRows, reportPageKindOf } from '../lib/platform/marketingPlatformPlan.js';
 import { isVideoReportKind } from '../lib/platform/marketingVideoChapter.js';
 import { isMarketingExportProgramId, isNicoVideoMarketingId } from '../lib/niconico/nicoVideoMarketingSource.js';
 import { isBroadcastId } from '../lib/broadcastUrl.js';
@@ -1329,9 +1329,12 @@ async function runExport(lid, readPartOnly = false) {
       ? (videoAlign.followerCount != null ? [{ at: FOLLOWER_AT_UNKNOWN, count: videoAlign.followerCount, rounded: false, source: 'page-count' }] : [])
       : followerReadResult.samples;
     const followerEndedAtMs = videoAlign.isVideo ? null : followerReadResult.endedAtMs;
+    const videoPageKey = ytLvMetaForLv(lid)?.key || '';
+    const reportPageKind = reportPageKindOf(marketingView ? marketingView.id : 'niconico', contentKind, videoPageKey);
+    const hasMediaKit = !hiddenChaptersFor(reportPageKind).has('mkt-media-kit-section');
     let mediaKitHtml = '';
     try {
-      const kit = await withTimeout(
+      const kit = hasMediaKit && await withTimeout(
         buildMediaKitDocument({
           storageGet: (keys) => chrome.storage.local.get(keys),
           readAllCommentsForLive,
@@ -1352,7 +1355,7 @@ async function runExport(lid, readPartOnly = false) {
         60_000,
         'media_kit_build_timeout'
       );
-      mediaKitHtml = kit.html;
+      mediaKitHtml = kit ? kit.html : '';
     } catch {
       mediaKitHtml = '';
       missingParts.push('メディアキット');
@@ -1379,7 +1382,7 @@ async function runExport(lid, readPartOnly = false) {
             lid,
             `https://live.nicovideo.jp/watch/${lid}`,
             null,
-            { ...buildHtmlReportDeps(snapshotForHtmlReport, readFailures, videoAlign.isVideo), watchSnapshotStorageKey, embedForMarketing: true }
+            { ...buildHtmlReportDeps(snapshotForHtmlReport, readFailures, videoAlign.isVideo), watchSnapshotStorageKey, embedForMarketing: true, videoPageKey }
           ),
           resolveHtmlReportBuildTimeoutMs(comments.length),
           'html_report_build_timeout'
@@ -1395,6 +1398,7 @@ async function runExport(lid, readPartOnly = false) {
     const html = await buildMarketingDashboardHtmlAsync(report, {
       mediaKitHtml,
       htmlReportHtml,
+      videoPageKey,
       ...(marketingView ? { platform: marketingView.id, pageCount: marketingPageCount, pageFacts: marketingPageFacts } : (marketingPageFacts ? { pageFacts: marketingPageFacts } : {})),
       programStartAtMs: reportProgramStartAtMs,
       vposBaseAtMs: reportVposBaseAtMs,

@@ -75,7 +75,7 @@ async function run(snapshot, comments, { lid = 'lv123456', isVideo = false, mask
     withTimeout: (p) => p,
     normalizeUserCommentProfileMap: () => ({}),
     PROFILE_CACHE_KEYS: [],
-    marketingView: null, programStartAtMs: 0,
+    hasMediaKit: true, marketingView: null, programStartAtMs: 0,
     buildMediaKitDocument: async (opts) => { captured.media = opts; return { html: 'media' }; },
     buildHtmlReportDocument: async (rows, chapterSnapshot, _a, chapterLid, _b, _c, deps) => {
       const uid = aggregationBroadcasterUserId(chapterSnapshot);

@@ -1,7 +1,7 @@
 /** bisect-judge.mjs — git bisect run に渡す判定。今いるコミットを作って測り、0(良い)/1(悪い)/125(測れない・境界)で終わる。
  *
  *  使い方(手元):
- *    mkdir -p .bisect-tools/lib && cp scripts/{bisect-judge,measure-feel,video-surface-gate,receive-drop-gate}.mjs .bisect-tools/ && cp scripts/lib/browser-window.mjs .bisect-tools/lib/
+ *    mkdir -p .bisect-tools/lib && cp scripts/{bisect-judge,measure-feel,video-surface-gate,receive-drop-gate,open-speed-gate}.mjs .bisect-tools/ && cp scripts/lib/{browser-window,service-pages}.mjs .bisect-tools/lib/
  *    git bisect start --first-parent <悪い版> <良い版>
  *    git bisect run node .bisect-tools/bisect-judge.mjs --metric feel-new-to-badge-ms --good 1300 --bad 2600
  *    mkdir -p .bisect-tools/tests/src/lib && cp src/lib/x.test.js .bisect-tools/tests/src/lib/x.test.js.copy
@@ -32,6 +32,8 @@ export const FEEL_KEYS = Object.freeze({
   'feel-wrong-people': 'wrongPeople',
   'feel-video-surface-miss': 'videoSurfaceMiss',
   'feel-marketing-repaints': 'marketingRepaints',
+  'feel-venue-open-ms': 'venueOpenMs',
+  'feel-pop-open-ms': 'popOpenMs',
 });
 
 /** 測った数を 0/1/125 にする。good と bad の間の真ん中3分の1は境界(125)。 */
