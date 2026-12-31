@@ -10,6 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { extensionVerifyReportLine } from '../src/lib/extensionVerifyReport.js';
 
 const ROOT = process.cwd();
 const logDir = path.join(ROOT, '.artifacts');
@@ -182,7 +183,8 @@ if (ok) {
   const verifier = path.join(ROOT, '..', 'web-ios-android', 'templates', 'extension-verify', 'run.mjs');
   if (fs.existsSync(verifier)) {
     log('REPORT verify:extension start (止めない)');
-    const r = spawnSync(process.execPath, [verifier, '.'], {
+    // 作業コピーでは隣のキットがリンク。これが無いと run.mjs の直接実行判定が外れ、本体が動かないまま exit 0 になる。
+    const r = spawnSync(process.execPath, ['--preserve-symlinks-main', verifier, '.'], {
       cwd: ROOT,
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
@@ -193,9 +195,7 @@ if (ok) {
     for (const l of String(r.stdout || '').split(/\r?\n/).filter((x) => /^\s+FAIL |^結果:|測れず/.test(x))) {
       log(`REPORT verify:extension ${l.trim()}`);
     }
-    log(r.status === 0
-      ? 'REPORT verify:extension OK'
-      : `REPORT verify:extension に指摘あり(exit=${r.status ?? 'null'})。証拠は .artifacts/extension-verify/`);
+    log(extensionVerifyReportLine(r.status, r.stdout));
   } else {
     log('REPORT verify:extension skip(隣に web-ios-android キットが無い。★対象外であって合格ではない)');
   }
