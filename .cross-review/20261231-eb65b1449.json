@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "eb65b1449592c8d3e3d8a0e1ce98a7ab8ac138fe",
+  "base": "a34c4d3981dc8357a665fc93cd8d137659db98ca",
+  "at": "2026-12-31T00:05:22Z",
+  "fixedBy": "claude",
+  "what": "投稿と動画のレポートに、本人が返信した数を足す",
+  "why": "コメントにどれだけ答えたかを、読めた範囲で正直に出すため",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/platform/postOwnerReplies.js",
+    "src/lib/platform/postOwnerReplies.test.js",
+    "src/lib/youtube/exportStoredComments.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "file": "src/lib/platform/postOwnerReplies.js",
+          "severity": "high",
+          "note": "画面のスレッドから足した返信は isReply が無く、数に入らない",
+          "handled": "直した: replyLevel か parentId がある行も返信として数える"
+        },
+        {
+          "file": "src/lib/platform/postOwnerReplies.js",
+          "severity": "high",
+          "note": "チャンネル名があるだけで、本人の印を読めていないのに 0 件と書く",
+          "handled": "直した: YouTube は本人の印が付いた行が1つも無ければ「確認できず」と書く"
+        }
+      ]
+    }
+  ],
+  "note": "指摘2件を直したあと、もう一度見せて承認。その後は master を取り込んだだけ。"
+}
