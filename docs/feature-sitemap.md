@@ -12,7 +12,7 @@
 - **コメント送信(確認/プロファイル)** — 拡張から watch のコメント欄へ送信し、入力欄の変化で成功を推定。送信経路の手元プロファイルも
   - `src/lib/commentSubmitConfirm.js`
   - `src/lib/commentSubmitProfiling.js`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 20</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 21</summary>
 
 - `scripts/measure-chat-input-widths.mjs` — 窓の幅で、各サービスの公式のコメント入力欄・送信ボタンが DOM にあるか/見えているかを測る計器。
 - `src/extension/self-posted-sw-entry.js` — 自分の投稿の控え(nls_self_posted_recents)の書き手を裏方1人にする(lib/selfPostedRecentsOwner.js)。
@@ -31,6 +31,7 @@
 - `src/lib/liveviewPublishOutcomeKey.js` — 純Web公開送信(POST /api/status)結果の【ページ横断】記録キー（council/diagnostics-completeness-root-SYNTHESIS.md 第3段）。
 - `src/lib/ownPostedUserIdSet.js` — v0.1.773: 「自分が投稿した userId」の集合を1パスで作る純関数。
 - `src/lib/platform/pageControlPick.js` — 配信ページの「公式の」入力欄・送信ボタンを探す(追憶が自分でページに置いた部品を除く)。
+- `src/lib/platform/postOwnerReplies.js` — 投稿した本人が返信した数。読めたコメントの中の返信だけを数える。
 - `src/lib/selfPostedMatcher.js` — 自己投稿コメント（self-posted recents）と、保存済みコメント一覧の
 - `src/lib/selfPostedRecentsOwner.js` — 自分の投稿の控え(nls_self_posted_recents)の「書き手は裏方(service worker)ただ1人」にする入口。
 - `src/lib/youtube/ytCommentPhotoTag.js` — 【この箱の仕事】YouTube 動画のコメント欄で、まだ画面に出ていない投稿者の顔の URL を、ページの世界から属性に写す。
@@ -2195,6 +2196,9 @@
 
 > changelog 全 20 版を「バグ系統」で束ねた枝。同系統をまた触るとき、過去の修正と「なぜ毎回触るか」を辿る(再発防止)。新しい順。
 
+### 💾 記録件数 (1版)
+- `v0.1.2732` 2026-12-31 — 投稿のレポートに、本人が返信した数を足しました
+
 ### 📥 コメント取得 (1版)
 - `v0.1.2716` 2026-12-30 — /live/ の直近発言が読めなかったとき「なし」に見せない
 
@@ -2223,14 +2227,14 @@
 - `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 - `v0.1.2714` 2026-12-30 — レポートの人のIDと配信者のURLを読める形に直しました
 
-### ⚡ 描画・性能 (2版)
+### ⚡ 描画・性能 (3版)
+- `v0.1.2732` 2026-12-31 — 投稿のレポートに、本人が返信した数を足しました
 - `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
 - `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 
-### その他 (6版)
+### その他 (5版)
 - `v0.1.2728` 2026-12-31 — 合言葉つきのツイキャス録画で理由を表示
 - `v0.1.2727` 2026-12-31 — コメント一覧で、読んでいる行が動かなくなりました
 - `v0.1.2726` 2026-12-31 — コメント一覧の一時停止がタブに戻っても続きます
 - `v0.1.2715` 2026-12-30 — レポートに指定語と場所の質問の人数を追加しました
 - `v0.1.2713` 2026-12-30 — サポーターの契約の説明を直しました
-- `v0.1.2712` 2026-12-30 — 記録を OFF にすると動画・録画のコメントも記録しません

@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2732',
+    date: '2026-12-31',
+    summary: '投稿のレポートに、本人が返信した数を足しました',
+    items: Object.freeze([
+      '投稿と動画のレポートに「本人が返信した数」を足しました。読めた返信のうち、投稿した本人が書いた件数です。本人かどうか分からないときは「確認できず」と出します。',
+      'マーケ分析レポートを、横の欄を開いた幅やスマホの幅で見たとき、棒がつぶれず、表が横スクロールなしで読めるようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2731',
     date: '2026-12-31',
     summary: '投稿のレポートを投稿の内容だけにしました',
@@ -224,14 +233,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: 'サポーターの契約の説明を直しました',
     items: Object.freeze([
       'サポーターのページと利用規約から、使えない「一時停止」の説明を消しました。解約とカードの変更は今までどおりです',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2712',
-    date: '2026-12-30',
-    summary: '記録を OFF にすると動画・録画のコメントも記録しません',
-    items: Object.freeze([
-      '横の欄の記録のスイッチを OFF にしている間は、動画・録画のコメントを記録の箱に残さないようにしました',
     ]),
   })
 ]);
