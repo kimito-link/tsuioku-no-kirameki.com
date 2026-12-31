@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2734',
+    date: '2026-12-31',
+    summary: 'タイムシフトの「ほか◯行」が確実に開きます',
+    items: Object.freeze([
+      'ニコ生のタイムシフトで「ほか◯行」を押した瞬間に表示が更新されても、押したとおりに開くようにしました。',
+      '開いておいた人の行が、表示の読み直しで閉じてしまうことがあったのを直しました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2733',
     date: '2026-12-31',
     summary: '投稿日が1日前になることがあるのを直しました',
@@ -222,17 +231,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
     summary: 'レポートに指定語と場所の質問の人数を追加しました',
     items: Object.freeze([
       'マーケレポートに、キャプションの呼びかけ語を書いた人数と場所を聞いた人数を分けて数える欄を追加しました（全サービス共通）',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2714',
-    date: '2026-12-30',
-    summary: 'レポートの人のIDと配信者のURLを読める形に直しました',
-    platforms: Object.freeze(['all']),
-    items: Object.freeze([
-      '分析レポートの配信者プロフィールに、存在しないニコニコの住所が出ることがあったのを、その配信サービスのページの住所に直しました',
-      '分析レポートの人のIDから、アプリの中だけで使う「mx:」などの印を外しました',
-      '「記録の開始」の説明を、開く前に受け取れたコメントも数に入ることが分かる文に直しました',
     ]),
   })
 ]);
