@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "22f397a114274fa1ef4a861c4cb28867d58cc71c",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T09:30:00+00:00",
+  "fixedBy": "grok",
+  "what": "ギフトの保存が時間切れのあとで断られたら、覚えておいて書き直す",
+  "why": "時間切れのあとで断られたギフトが、知らされず書き直されなかった",
+  "focus": "次のギフトの遅れた書き込みが書き直しを上書きしないか、合流時に失敗を知らせるか、遅れた失敗が2件でも届いた順に残るか",
+  "files": [
+    ".pending-changelog/gift-late-failure-keep-1230.md",
+    "src/lib/giftStorageRmw.js",
+    "src/lib/giftStorageRmwLateFailure.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "要修正",
+          "file": "src/lib/giftStorageRmw.js",
+          "line": 162,
+          "reason": "ギフトAの書き込みが時間切れになり、続くギフトBが空の配列を読んで書き込みも時間切れになる。その後Aが断られて書き直しで [A] が書かれ、最後にBの遅れた書き込み [B] が着くと、Aが消える。逆の順序ではBが消える。",
+          "handled": "直した: 同じキーで時間切れのまま終わっていない書き込みを覚え、終わるまで次を読まずに書かない。待ちは上限つきで、終わらなければ覚えて列は戻る。返事をしないまま書けていた書き込みは、保存先を読んで外す。試験 giftStorageRmwLateRace.test.js"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/lib/giftStorageRmw.js",
+          "line": 174,
+          "reason": "ギフトBが先に失敗して覚えられている状態で、ギフトAの遅れた失敗が合流すると、report(lateErr) が呼ばれない。",
+          "handled": "直した: 合流するときも report(lateErr) を呼ぶ。試験「先に覚えている更新へ合流するときも、遅れた失敗を知らせる」"
+        },
+        {
+          "severity": "要修正",
+          "file": "src/lib/giftStorageRmw.js",
+          "line": 169,
+          "reason": "A・Bとも時間切れになり、Bが先に断られて書き直しが終わったあと、Aが断られて足されると [B, A] になる。",
+          "handled": "直した: 前の書き込みが終わるまで次を書かず、合流時は届いた順の番号で並べる。試験「B が先に断られても、A と B が届いた順に残る」"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の 2026-12-30 18:30 JST 台のレビュー。対象 head 22f397a11。3件とも実コードとモックで再現したので直した。前の書き込みが返事もせず保存先にも現れない間は、次のギフトは覚えたまま待つ。列と呼び出しは上限つきの待ちで戻る。"
+}
