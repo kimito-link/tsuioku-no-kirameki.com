@@ -1,12 +1,13 @@
 {
-  "reviewedSha": "d9c9fd62c0e6ddcbd9aee85d2fa3c039c7ec226a",
+  "reviewedSha": "7d6b20cd43ec4f6286336dafdc7f1e675d37bfe1",
   "base": "49b2296d358dabb4534a7c45f72fc83956c7e78d",
-  "at": "2026-12-31T15:21:56Z",
+  "at": "2026-12-31T15:29:08Z",
   "fixedBy": "grok と claude",
   "what": "同意の前はギフトと順位の控えを書かない",
   "why": "同意の前に人の名前がPCに残っていた(#2519)",
   "files": [
     "scripts/feature-map.mjs",
+    "scripts/vercel-site-inputs.json",
     "src/extension/consentGiftRankingWrite.js",
     "src/extension/consentGiftRankingWrites.test.js",
     "src/extension/content-entry.js",
