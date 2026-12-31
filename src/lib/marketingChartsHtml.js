@@ -41,6 +41,7 @@ import { splitKpiText, orderKpiCards, kpiCardHtml } from './kpiValueSplit.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { marketingCheersSteps } from './marketingCheers.js';
 import { buildOperatorReportModel, resolveOperatorContentKind, operatorServiceLabel, operatorPublicId, operatorDisplayName } from './marketingOperatorReport.js';
+import { countOwnerReplies } from './platform/postOwnerReplies.js';
 import { VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
 import { ATMOSPHERE_SECTION_ID, ATMOSPHERE_SECTION_LABEL, ATMOSPHERE_REPORT_CSS, sectionAtmosphereBalanceSteps } from './atmosphereBalanceRender.js';
 import { OPERATOR_REPORT_CSS, renderOperatorReportHtml, wrapLegacyAnalysisAppendix } from './marketingOperatorReportHtml.js';
@@ -1194,7 +1195,7 @@ function sectionWeekdayHourHeatmap(heat) {
   return `<section class="mkt-section" id="mkt-weekday-heat">
 <h2>曜日 × 時間帯 ヒートマップ</h2>
 <p class="mkt-note">過去全配信を横断したコメント密度。最も濃い時間帯がアクティブな視聴者層の活動時間。</p>
-<div class="mkt-chart-wrap">
+<div class="mkt-chart-wrap mkt-table-scroll">
 <table class="mkt-rank mkt-heatmap">
 <thead><tr><th></th>${hourCols}</tr></thead>
 <tbody>${cells}</tbody>
@@ -3239,7 +3240,7 @@ function buildSectionRevealScriptHtml() {
  *   pageFacts?: object | null,
  *   videoPageKey?: string,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[] | null } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[], ownerName?: string | null } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3687,6 +3688,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       facts: videoReportIn.facts,
       // v0.1.2288: 7日の幅で切らない全部の発言(動画のコメントは何年にもわたる。気持ちの分布は件数そのもの)
       comments: commentsForSeries,
+      ownerReplies: countOwnerReplies(allCommentsRaw, { platformId: String(videoReportIn.platformId || view?.id || 'niconico'), ownerKnown: !!videoReportIn.ownerName }),
       // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
       title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related,
     })
@@ -5917,8 +5919,7 @@ html.mkt-section-reveal-done .mkt-section{will-change:auto}
   .mkt-main{padding:1rem .65rem;overflow-x:hidden}
   .mkt-section{padding:1rem .9rem;border-radius:10px;margin-bottom:1rem;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .mkt-toc{grid-template-columns:1fr}
-  .mkt-rank-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .mkt-rank{min-width:520px}
+  .mkt-rank tbody th{white-space:normal}
   .mkt-cfa-toolbar{justify-content:flex-start}
   .mkt-cfa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mkt-cfa-segments{grid-template-columns:1fr}
@@ -6287,7 +6288,7 @@ export const COMMENTER_FOLLOW_SECTION_CSS = `
 .mkt-section .nl-user-profile-link:hover{color:#dbeafe}
 @media(max-width:640px){
   .mkt-section{padding:1rem .9rem;border-radius:10px;margin-bottom:1rem;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .mkt-rank{min-width:520px}
+  .mkt-rank tbody th{white-space:normal}
   .mkt-cfa-toolbar{justify-content:flex-start}
   .mkt-cfa-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mkt-cfa-segments{grid-template-columns:1fr}

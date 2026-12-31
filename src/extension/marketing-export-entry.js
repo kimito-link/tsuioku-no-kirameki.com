@@ -1136,6 +1136,7 @@ async function runExport(lid, readPartOnly = false) {
         title: String(/** @type {any} */ (snapshot)?.title || ''),
         head: /** @type {any} */ (snapshot)?.videoHead || null,
         related: /** @type {any} */ (snapshot)?.relatedVideos || null,
+        ownerName: String(snapshot?.broadcasterName || ''),
       }
       : null;
     setWaitStageText('分析中… (2/3) 集計・画像準備', 35);
