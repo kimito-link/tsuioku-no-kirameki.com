@@ -22,6 +22,15 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2730',
+    date: '2026-12-31',
+    summary: '会場の返信つきカードが枠に収まるようになりました',
+    items: Object.freeze([
+      '会場の返信つきのカードで、「投稿者」の札が枠からはみ出したり、名前が1文字につぶれたりしていたのを直しました。',
+      '同じ段のカードの高さがそろい、長い URL の入った返信もカードの幅いっぱいを使って読めます。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2729',
     date: '2026-12-31',
     summary: '別の投稿へ移ると、会場の話題も替わります',
@@ -228,16 +237,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '見出しの「再生位置（vpos）の三分割」を「再生位置の三分割」、「初コメント → 2 コメント目 latency」を「初コメント → 2 コメント目までの間隔」と書くようにしました',
       '「似てる配信」の表の見出し「liveId」を「配信」、生存曲線の「base 30 名」を「30 名」、疲労カーブの「userId」を「ID」としました',
       '応援者パワー診断の点数の横の「(p83)」をやめ、「Tier 判定」「score」を「階級の判定」「スコア」と書くようにしました。数字と数え方は今までと同じです',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2710',
-    date: '2026-12-30',
-    summary: 'ミクチャの動画で、名前の代わりに番号が出るのを直しました',
-    platforms: Object.freeze(['mixch']),
-    items: Object.freeze([
-      'ミクチャの動画で、名前が空白だけの人のところに「mx:」で始まる番号が出ていたのを直しました',
-      '動画の会場で、押せない読み上げボタンが「ON」のままになっていたのを「読み上げはライブで」と出すようにしました',
     ]),
   })
 ]);
