@@ -1,0 +1,44 @@
+{
+  "reviewedSha": "1b20ac15f6a1206e0d76ac50b2a9b94fc92e8646",
+  "base": "ea28c186edf02e20b21b3def05e629b832821d88",
+  "at": "2026-12-30T22:30:36Z",
+  "fixedBy": "claude",
+  "what": "マーケ分析レポートを狭い幅で見たときの、棒のつぶれと表のいらない横スクロールを直す",
+  "why": "横の欄を開いた幅(560)とスマホの幅(390)で読めるようにするため",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingBroadcasterSameInChapters.test.js",
+    "src/extension/marketingMissingPartsNotice.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/htmlReportPostWords.test.js",
+    "src/lib/__snapshots__/marketing-abema-baseline.html",
+    "src/lib/__snapshots__/marketing-niconico.html",
+    "src/lib/__snapshots__/marketing-twitch-baseline.html",
+    "src/lib/__snapshots__/marketing-youtube-baseline.html",
+    "src/lib/atmosphereBalanceRender.js",
+    "src/lib/broadcasterProfileCard.js",
+    "src/lib/kiramekiAwardsSectionHtml.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingComparisonCounts.test.js",
+    "src/lib/marketingEmotionColors.test.js",
+    "src/lib/marketingNarrowCss.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/mediaKitHtml.js",
+    "src/lib/platform/marketingExportLongSpan.test.js",
+    "src/lib/platform/marketingLiveMaster2265.snapshot.json",
+    "src/lib/platform/marketingPageKind.test.js",
+    "src/lib/platform/marketingPlatformPlan.js",
+    "tests/e2e/marketing-report-narrow.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "CSS と画面の試験、基準値の更新の2回に分けて見せ、どちらも承認。"
+}
