@@ -1,5 +1,6 @@
 // recording-consent-sw-entry.js — 記録の同意と記録のスイッチを揃える裏方(lib/recordingConsent.js)。background.js が importScripts で読む。
 import { createRecordingConsentOwner, RECORDING_CONSENT_MSG } from '../lib/recordingConsent.js';
+import { KEY_RECORDING_CONSENT } from '../lib/storageKeys.js';
 import { isRecordingConsentPending } from './recordingConsentGate.js';
 
 const owner = createRecordingConsentOwner({
@@ -44,5 +45,8 @@ g.__nlsEndInitialConsentWrite = (ok) => {
 };
 g.__nlsWaitForInitialConsentWrite = async () => {
   await initialConsentWrite;
-  return initialConsentOk;
+  if (initialConsentOk) return true;
+  // 時間切れのあとに書けていることがある。保存に値があれば、その値で決めてよい
+  const bag = await chrome.storage.local.get([KEY_RECORDING_CONSENT]);
+  return bag[KEY_RECORDING_CONSENT] !== undefined;
 };

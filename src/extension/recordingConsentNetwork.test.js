@@ -233,7 +233,7 @@ describe('同意前のイベント番号と更新の案内', () => {
     expect(document.querySelector('[data-evb-role="cards"]')?.textContent).toContain('公式表');
   });
 
-  it.each(['normal', 'development', 'write-failed'])('新しく入れたときは同意待ちを書き終えるまで自動で通信しない（%s）', async (mode) => {
+  it.each(['normal', 'development', 'write-failed', 'write-late'])('新しく入れたときは同意待ちを書き終えるまで自動で通信しない（%s）', async (mode) => {
     const t = await setup(undefined);
     /** @type {() => void} */
     let release = () => {};
@@ -251,11 +251,14 @@ describe('同意前のイベント番号と更新の案内', () => {
     chromeMock.runtime.onInstalled = { addListener: (/** @type {any} */ f) => { installed = f; } };
     chromeMock.runtime.onStartup = { addListener: () => {} };
     chromeMock.tabs = { create: vi.fn(async () => {}) };
-    if (mode === 'write-failed') {
+    if (mode === 'write-failed' || mode === 'write-late') {
       const originalSet = t.local.set.getMockImplementation();
       t.local.set.mockImplementation(async (/** @type {any} */ o) => {
-        if (o[KEY_RECORDING_CONSENT] === 'pending') throw new Error('write failed');
         if (!originalSet) throw new Error('missing storage implementation');
+        if (o[KEY_RECORDING_CONSENT] === 'pending') {
+          if (mode === 'write-late') await originalSet(o); // 時間切れと言われたが、保存には書けている
+          throw new Error('write failed');
+        }
         return originalSet(o);
       });
     }
@@ -298,7 +301,9 @@ describe('同意前のイベント番号と更新の案内', () => {
     await annotation;
     await update;
     await settle();
-    if (mode === 'normal') {
+    // 書き込みに失敗しても「はじめに」のページは開く(開かないと同意の画面に気づけない)
+    expect(chromeMock.tabs.create).toHaveBeenCalledTimes(mode === 'development' ? 0 : 1);
+    if (mode === 'normal' || mode === 'write-late') {
       expect(t.bag[KEY_RECORDING_CONSENT]).toBe('pending');
       expect(t.fetchMock).not.toHaveBeenCalled();
       await t.local.set({ [KEY_RECORDING_CONSENT]: 'agreed' });
