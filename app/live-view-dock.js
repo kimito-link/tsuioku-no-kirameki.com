@@ -15,12 +15,14 @@
  */
 
 const STYLE = `
-#lvWebDock{position:fixed;left:0;right:0;bottom:0;z-index:99995;display:flex;flex-direction:row;justify-content:flex-end;
+#lvWebDock{position:fixed;left:0;right:0;bottom:0;z-index:99995;display:flex;flex-flow:row wrap;justify-content:flex-end;
   align-items:center;gap:8px;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px));box-sizing:border-box;
   background:var(--nl-bg,#fffaf2);border-top:1px solid rgba(127,127,127,.2);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
 #lvWebDock:empty{display:none}
 #lvWebDock>*{position:static!important;flex:0 0 auto;margin:0}
 #lvWebDock>[hidden]{display:none!important}
+#lvWebDock>#lvWebBack{margin-right:auto;min-width:44px;min-height:44px;display:inline-flex;align-items:center;padding:0 8px;
+  color:var(--nl-text,#17202c);text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
 html.lv-has-dock body{padding-bottom:var(--lv-dock-h,0px)!important}
 `;
 
@@ -68,6 +70,7 @@ export function addToPhoneDock(el, order) {
 
 /** 並び順(左→右)。ここ1か所で決める。 */
 export const PHONE_DOCK_ORDER = Object.freeze({
+  back: 0,
   block: 10,
   share: 20,
   notify: 30,
@@ -76,3 +79,14 @@ export const PHONE_DOCK_ORDER = Object.freeze({
   sound: 60,
   post: 70
 });
+
+/** 開始画面へ戻るリンク。iPhone のアプリには戻るボタンが無い。change=1 が無いと、開始画面が前の配信を自動で開き直す。 */
+export function mountPhoneBackLink() {
+  if (document.getElementById('lvWebBack')) return;
+  const back = document.createElement('a');
+  back.id = 'lvWebBack';
+  back.href = '/phone?change=1';
+  back.setAttribute('aria-label', '開始画面へ戻る');
+  back.textContent = '← 戻る';
+  addToPhoneDock(back, PHONE_DOCK_ORDER.back);
+}
