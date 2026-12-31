@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "ca69d6abc9044afedf2d904c786d404fba8250ce",
+  "base": "3fe73200df4cbf6902dc36cc0f6d843425fc70ef",
+  "at": "2026-12-30T16:16:08Z",
+  "fixedBy": "claude",
+  "what": "記録スイッチの試験で、保存が終わるまで待つ",
+  "why": "表示が変わった直後に1回だけ読むと、保存より先に読んで落ちることがあった",
+  "files": [
+    "tests/e2e/extension-interaction.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "c50da803c008c9f309de777175f36ca960d65f8b",
+  "base": "17391e38e564ff8e40753a7d53f19f2e9353c462",
+  "at": "2026-12-30T16:41:56Z",
+  "fixedBy": "claude",
+  "what": "全体の読み直しの前に読んでいる行と高さを覚え、描いた後に同じ高さへ戻す",
+  "why": "一番下からの距離で戻していたため、末尾に増えた分だけ読んでいる行がずれていた",
+  "files": [
+    "src/extension/comeview-entry.js",
+    "src/extension/commentReadDisplay.test.js",
+    "tests/e2e/comeview-reading-position.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

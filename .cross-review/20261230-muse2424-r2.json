@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "9943eb79e4f70fbebde2cc3792693fe55e496f8d",
+  "base": "85e6f9851ca944cdd87d475b08cc08caae6a97d8",
+  "at": "2026-12-30T19:03:00.000+09:00",
+  "fixedBy": "grok",
+  "what": "fix(sidepanel): 横の欄の POP を読み込みの幕で隠さずすぐ見せる",
+  "why": "Muse による 9943eb79e の再レビュー",
+  "focus": "回帰と検査の有効性",
+  "files": [
+    "extension/popup.html",
+    "src/extension/cloak-failsafe-entry.js",
+    "src/extension/popup-entry.js",
+    "src/lib/sidepanelNoInitShade.wiring.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "high",
+          "file": "src/extension/cloak-failsafe-entry.js",
+          "line": 73,
+          "note": "配線完了の知らせが来ないと、ボタンが見えないまま操作もできなくなる。dist/popup.js の読み込み・実行が失敗する、または shouldUseCloak と INLINE_SIDE_PANEL が食い違う住所で開く場合。幕には CSS の保険があったのに、この新しい覆いにはない。",
+          "handled": "直した: cloak-failsafe-entry.js に popup.js に依存しない5秒の保険を追加し、時間切れで覆いと操作止めを外す。再読み込みのキーは配線前も止めない。20通りの住所で shouldUseCloak と readInlineModeFlags の判定が一致することをテストで固定した。"
+        },
+        {
+          "severity": "medium",
+          "file": "extension/popup.html",
+          "line": 216,
+          "note": "読み込みの幕の印が一度付くと外れず、幕を再表示できない。添付の範囲では幕を再表示するコード自体が見当たらないので、実害があるかはコードで確認が必要。",
+          "handled": "見送り: 幕を出し直す処理は panelWakeCurtainDom.js の showWakeCurtain だけ。必ず nl-init-shade--rearm を付け、popup.html の CSS が v0.1.1443 以降その幕を不可視にしている。変更前の master でも見えない。配信切り替えは iframe の src を変えて新しい文書を開く。再表示する道がないことをテストで固定し、動作は変更していない。"
+        },
+        {
+          "severity": "medium",
+          "file": "src/extension/popup-entry.js",
+          "line": 21697,
+          "note": "配線完了が DOMContentLoaded の時点で、初期化の完了ではない。ボタンの配線や初回描画が、ストレージ読み出しなどの非同期処理のあとに行われる場合、見えているのに押しても動かないボタンや、前の配信の内容が一瞬見える状態が戻る。",
+          "handled": "直した: DOMContentLoaded では initPopup が先に同期的に操作を配線し、その後で覆いを外す。ブラウザで覆いを外した直後に「大きさ」を押し「大きさ 大」になることを確認した。一方、初回データは非同期で、静的な「+0件 / 0人」が見えていたため、データが届く前に覆いを外すときは「—」に置き換えるよう直した。"
+        }
+      ]
+    }
+  ]
+}

@@ -20,7 +20,7 @@ import { videoRecordedCommentId } from './videoRecordedCard.js';
 
 import { videoMetricCount } from './videoFacts.js';
 import { giftRowUnits } from '../youtube/ytMembershipGift.js';
-import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo, tcMovieMembersOnly } from '../twitcasting/tcPageInfo.js';
+import { parseTcMovieCommentDoc, parseTcSupporterDoc, readTcPageInfo, tcMovieMembersOnly, tcMoviePasscodeLocked } from '../twitcasting/tcPageInfo.js';
 import { safeTcImageUrl } from '../twitcasting/tcParse.js';
 import { tcItemTally } from '../twitcasting/tcItemTally.js';
 import { mergeTcVodRows } from '../twitcasting/tcVodCommentWalk.js';
@@ -48,7 +48,7 @@ import { VIDEO_GRID_EMPTY_HINT_POST, VIDEO_GRID_EMPTY_HINT_SHORTS } from '../vid
  *   facts?: { commentTotal?: unknown, publishDate?: unknown, length?: unknown, likes?: unknown, shares?: unknown, reposts?: unknown, fbComments?: unknown, bookmarks?: unknown, followers?: unknown, mp?: unknown, items?: unknown },
  *   broadcasterCount?: { count: number, rounded: boolean, raw?: string, noun?: string, source?: string },
  *   pageSignals?: VodPageSignals,
- *   access?: 'members',
+ *   access?: 'members' | 'passcode',
  *   emptyHint?: string,
  * }} VodDomRead
  *
@@ -616,6 +616,12 @@ function mergeTwitchVodSeed(fromDom, fromSeed) {
   return [...seed, ...rest];
 }
 
+/** Twitch 録画の authorKey は tw:<login>（twitchVodReplayParser の buildAuthorKey）。ログイン名の形のときだけ返す。 */
+function twitchVodLoginFromKey(/** @type {unknown} */ authorKey) {
+  const m = /^tw:([^@].*)$/.exec(String(authorKey || '').trim());
+  return m ? m[1].trim().toLowerCase() : '';
+}
+
 /**
  * Twitch 録画の再生チャット。顔画像は実測 DOM に無く、バッジ画像だけがある。
  *   時刻・返信・ギフトの形は twitchVodReplayParser.js(Muse 純関数)に任せる。
@@ -628,6 +634,8 @@ function readTwitchVodReplayChat(doc, seedRows) {
   /** @type {{ id: string, name: string, avatarUrl?: string, postedAtMs?: number, commentId?: string, seq?: number, text?: string, timeText?: string, replyToAuthor?: string, hasGift?: boolean, giftLabel?: string, giftAmount?: number | null, giftCount?: number, writtenAtMs?: number }[]} */
   const rows = normalized.map((it, i) => ({
     id: it.authorKey || `tw:${it.author || i}`,
+    // 2026-12-30: 数字だけのログイン名は tw:<login> だけでは tw:@<login> の控えを引けない。ログイン名を別に残す
+    ...(/^[a-z0-9_]{3,25}$/i.test(twitchVodLoginFromKey(it.authorKey)) ? { login: twitchVodLoginFromKey(it.authorKey) } : {}),
     name: it.author || it.authorKey || '',
     avatarUrl: '',
     postedAtMs: 0,
@@ -857,7 +865,7 @@ function readTwitcasting(doc, user, walkedRows) {
     // ツイキャスの一覧は上ほど新しい(実測)。その順のまま数える
     pageSignals,
     // メンバーシップ限定の録画(入会していないと一覧は空)。空の案内で本当の理由を言うため
-    ...(tcMovieMembersOnly(doc) ? { access: /** @type {'members'} */ ('members') } : {}),
+    ...(tcMovieMembersOnly(doc) ? { access: /** @type {const} */ ('members') } : tcMoviePasscodeLocked(doc) ? { access: /** @type {const} */ ('passcode') } : {}),
   };
 }
 
@@ -1008,9 +1016,16 @@ function readTiktokUnverified(doc, seedRows) {
     const nick = user && (user.nickname || user.nickName || user.uniqueId);
     if (uid && (typeof textVal === 'string' || node.cid || node.commentId) && nick) {
       const unique = String(user.uniqueId || uid);
+      // 2026-12-30: 数字だけのユーザー名の人は tt:@<ユーザー名> にする。tt:<数字> のままだと、uniqueId が無く uid がその数字の別人（id は tt:<uid>）と同じ id になり、mergeAuthors で1人にまとまる
+      const ttNumericLogin = /^\d+$/.test(String(user.uniqueId || '').trim());
+      // 2026-12-30: 一覧の口の行と同じく login と userId を付ける。付けないと、数字だけのユーザー名の行が uid の鍵 tt:<数字> で引かれ、同じ数字の uid の別人の人数が出る
+      const ttUid = String(user.uid || user.id || '').trim();
+      const ttUnique = String(user.uniqueId || '').trim();
       rows.push({
-        id: `tt:${unique}`,
+        id: ttNumericLogin ? `tt:@${unique}` : `tt:${unique}`,
         name: String(nick),
+        ...(ttUid ? { userId: ttUid } : {}),
+        ...(ttUnique ? { login: ttUnique } : {}),
         avatarUrl: safeTtImageUrl(user.avatarThumb || user.avatarMedium || user.avatarUrl || ''),
         postedAtMs: Number(node.createTime || node.createdAt) > 1e12
           ? Math.floor(Number(node.createTime || node.createdAt))
@@ -1031,8 +1046,10 @@ function readTiktokUnverified(doc, seedRows) {
     for (const r of seedRows) {
       const unique = String(r?.uniqueId || r?.uid || '').trim();
       if (!unique) continue;
+      // 数字だけのユーザー名は tt:@<ユーザー名>。uid がその数字の別人（uniqueId 無し）とまとめない
+      const seedNumericLogin = Boolean(r?.uniqueId) && /^\d+$/.test(String(r.uniqueId).trim());
       rows.push({
-        id: `tt:${unique}`,
+        id: seedNumericLogin ? `tt:@${unique}` : `tt:${unique}`,
         name: String(r.nickname || unique),
         avatarUrl: String(r.avatarUrl || ''),
         postedAtMs: Number(r.postedAtMs) > 0 ? Math.floor(Number(r.postedAtMs)) : 0,

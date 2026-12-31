@@ -24,6 +24,7 @@ graph LR
   n_status --> n_src_extension_phonePostRelay_js["extension/phonePostRelay.js"]:::shared
   n_status --> n_src_extension_phoneVoicePublisher_js["extension/phoneVoicePublisher.js"]
   n_status --> n_src_extension_popup_influenceLane_js["extension/popup/influenceLane.js"]:::shared
+  n_status --> n_src_extension_popup_savedControl_js["extension/popup/savedControl.js"]:::shared
   n_status --> n_src_extension_popup_wireInfluenceAnnounce_js["extension/popup/wireInfluenceAnnounce.js"]:::shared
   n_status --> n_src_extension_statusDeviceCred_js["extension/statusDeviceCred.js"]
   n_status --> n_src_extension_statusOtherServicesDump_js["extension/statusOtherServicesDump.js"]
@@ -52,8 +53,7 @@ graph LR
   n_status --> n_src_lib_avatarPartsComposer_js["lib/avatarPartsComposer.js"]:::shared
   n_status --> n_src_lib_backfillBottleneck_js["lib/backfillBottleneck.js"]
   n_status --> n_src_lib_backfillRemoveRecommendedLivePollution_js["lib/backfillRemoveRecommendedLivePollution.js"]:::shared
-  n_status --> n_src_lib_backfillRinkuNarration_js["lib/backfillRinkuNarration.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 259 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 260 ファイル省略（全件は storage-bus.md / metafile 参照）。

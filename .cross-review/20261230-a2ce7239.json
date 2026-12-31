@@ -1,0 +1,38 @@
+{
+  "reviewedSha": "a2ce72395e74393f01b2b72963f884a94e70f234",
+  "base": "0a1a952240274570e8bea574918628a7e628dd6c",
+  "at": "2026-12-30T10:44:26.760334+00:00",
+  "fixedBy": "grok",
+  "what": "ニコ生で会場を開くと、会場自身の表示（名前・ID）がコメントとして保存されていた。会場の中をコメント抽出から除外した。",
+  "why": "ニコ生で会場を開くと、会場自身の表示（名前・ID）がコメントとして保存されていた。会場の中をコメント抽出から除外した。",
+  "focus": "不具合と回帰",
+  "files": [
+    ".pending-changelog/nico-ignore-own-venue-1230.md",
+    "src/lib/nicoliveDom.js",
+    "src/lib/nicoliveOwnVenue.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codexの利用枠がない"
+    },
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravityの利用枠がない"
+    },
+    {
+      "name": "gemini",
+      "status": "unavailable",
+      "reason": "Gemini APIが180秒でタイムアウト"
+    },
+    {
+      "name": "groq",
+      "model": "openai/gpt-oss-120b",
+      "seconds": 5,
+      "status": "ran",
+      "findings": []
+    }
+  ]
+}

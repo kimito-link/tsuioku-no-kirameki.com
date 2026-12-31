@@ -120,3 +120,16 @@ describe('札の部品を通っていない顔を数える', () => {
 function readdirRecursive(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? readdirRecursive(path.join(dir, d.name)) : [path.join(dir, d.name)]));
 }
+
+describe('イベントランキングの配信者の顔', () => {
+  it('イベントランキングの配信者の顔は、札を付けない決まりなので部品の抜けに数えない。印の無い同じ顔は数える', () => {
+    document.body.innerHTML = '';
+    const box = document.createElement('div');
+    box.id = 'northStarLaneBody-eventBroadcasters';
+    box.innerHTML = '<span class="nl-top-support-rank__thumb-wrap" data-nl-influence-skip="broadcaster"><img class="nl-top-support-rank__thumb" src="a.png"></span>'
+      + '<span class="nl-top-support-rank__thumb-wrap"><img class="nl-top-support-rank__thumb" src="b.png"></span>';
+    document.body.appendChild(box);
+    const got = collectUnregisteredFaces(document, PERSON_FACE_IMG_SELECTOR);
+    expect(got).toHaveLength(1);
+  });
+});

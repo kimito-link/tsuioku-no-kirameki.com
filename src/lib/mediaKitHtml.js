@@ -517,6 +517,9 @@ export function buildMediaKitHtml(stats, options = {}) {
       header { align-items: flex-start; padding: 22px 18px; }
       .avatar { flex-basis: 68px; width: 68px; height: 68px; }
       .content { padding: 22px 16px 28px; }
+      table { min-width: 0; }
+      th, td { padding: 10px 6px; font-size: 13px; }
+      tbody td { white-space: normal; }
     }
   </style>
 </head>

@@ -194,6 +194,37 @@ describe('記録の箱の読み直しは控えめに(低スペック機)', () =>
   });
 });
 
+describe('カードが変わらないまま、保存だけが進んだとき', () => {
+  const people = (n) => Array.from({ length: n }, (_, i) => ({ commentId: `c${i}`, channelId: `UC${String(i).padStart(22, '0')}`, name: `人${i}`, text: `t${i}`, postedAtMs: 1000 + i }));
+  const setup = () => {
+    const authors = people(178).map((r) => ({ ...r, commentCount: 1 }));
+    const wrap = { videoId: 'qDrbNNuRuHI', card: compactVideoWatchCardForStorage(buildYtVideoWatchCardModel({ videoId: 'qDrbNNuRuHI', viewCount: 1, videoAuthors: authors, videoComments: people(178) })) };
+    const box = { saved: 178, t: 0 };
+    const readArchive = vi.fn(async () => people(box.saved));
+    const countArchive = vi.fn(async () => box.saved);
+    const hydrate = createVideoBoardArchiveHydrator({ readArchive, countArchive, now: () => box.t });
+    const ask = async () => { const b = await hydrate(wrap, videoBoardFromWatchCard); box.t += 5000; return b.rows.length; };
+    return { box, readArchive, countArchive, ask };
+  };
+
+  it('保存が 178 人から 918 人へ増えたら、会場も 918 人になる', async () => {
+    const { box, readArchive, ask } = setup();
+    expect(await ask()).toBe(178);
+    box.saved = 918;
+    let n = 0;
+    for (let i = 0; i < 5; i += 1) n = await ask();
+    expect(n).toBe(918);
+    expect(readArchive).toHaveBeenCalledTimes(2);
+  });
+
+  it('保存が増えていなければ読み直さず、件数を数えるのも 10 秒に 1 回まで', async () => {
+    const { readArchive, countArchive, ask } = setup();
+    for (let i = 0; i < 20; i += 1) await ask();
+    expect(readArchive).toHaveBeenCalledTimes(1);
+    expect(countArchive.mock.calls.length).toBeLessThanOrEqual(10);
+  });
+});
+
 describe('v0.1.2376: 横の欄は、次の描き直しが始まった後に届いた箱の返事も捨てない', () => {
   const rowsOf = (n) => ({ rows: Array.from({ length: n }, (_, i) => ({ id: `u${i}` })) });
   it('古い描き直しの返事(300 人)は描かないが控えに入り、次の描き直しはそれを塗る', async () => {

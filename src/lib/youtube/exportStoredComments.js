@@ -100,6 +100,8 @@ export function exportCommentFromStoredRow(row, index, liveId, opts) {
     ...(row?.giftName || row?.ytGiftName ? { ytGiftName: String(row.giftName || row.ytGiftName) } : {}),
     ...(row?.subTier ? { subTier: String(row.subTier) } : {}),
     ...(Array.isArray(row?.badges) && row.badges.length ? { badges: row.badges } : {}),
+    ...(Number(row?.replyLevel) > 0 || row?.parentId ? { isReply: true } : {}),
+    ...(row?.isCreator === true ? { isCreator: true } : {}),
     subMonths: row?.subMonths,
     subEvent: row?.subEvent,
     ytPlatform: String(row?.platform || inferPlatformFromChannelId(row?.channelId)),

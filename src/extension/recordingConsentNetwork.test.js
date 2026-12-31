@@ -7,12 +7,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { KEY_RECORDING_CONSENT } from '../lib/storageKeys.js';
 import { KEY_UPDATE_READY } from '../lib/updateReadyKeys.js';
+import { installTestLocks, removeTestLocks } from '../../tests/setup/recordingLocks.js';
 
 const LV = 'lv350000001';
 const settle = async () => { for (let i = 0; i < 15; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 async function setup(/** @type {any} */ consent) {
   vi.resetModules();
+  // 裏方と拡張の画面は chrome-extension: のページで、Web Locks がある
+  vi.stubGlobal('location', { protocol: 'chrome-extension:' });
+  installTestLocks();
   /** @type {any} */
   const bag = {
     [eventScoreRankingStorageKey(LV)]: {
@@ -58,7 +62,8 @@ async function setup(/** @type {any} */ consent) {
       /** @param {any} msg @param {any} [cb] */
       sendMessage(msg, cb) {
         return new Promise((resolve) => {
-          messages[0](msg, { id: 'self' }, (/** @type {any} */ v) => {
+          // Chrome と同じく、受け手の全員に渡す(同意の受け手は、自分宛てでないメッセージに答えない)
+          for (const f of messages) f(msg, { id: 'self' }, (/** @type {any} */ v) => {
             const deliver = () => { if (cb) cb(v); resolve(v); };
             if (held.on) held.queue.push(deliver); else deliver();
           });
@@ -93,6 +98,7 @@ async function setup(/** @type {any} */ consent) {
 }
 
 afterEach(() => {
+  removeTestLocks();
   vi.unstubAllGlobals();
   delete (/** @type {any} */ (globalThis).__nlsIsRecordingConsentPending);
   delete (/** @type {any} */ (globalThis).__nlsRecordingConsent);

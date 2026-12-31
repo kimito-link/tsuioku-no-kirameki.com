@@ -1,7 +1,21 @@
 import { NL_MAIN_BOTTOM_STICK_PX, isNlMainNearBottom, decideNlMainScrollAfterRefresh, nextPinnedToBottom } from '../../lib/nlMainScrollReveal.js';
+import { shouldForwardPopScrollKey } from '../../lib/popScrollKeyForward.js';
+import { popKeyScrollAllowedTarget } from './wirePopKeyboardScroll.js';
 
 /** @param {HTMLElement} main */
 const distanceFromBottom = (main) => main.scrollHeight - main.clientHeight - main.scrollTop;
+
+/** @param {EventTarget|null} target @param {HTMLElement} main @param {number} delta */
+function innerScrollConsumes(target, main, delta) {
+  for (let el = target instanceof Element ? target : null; el && el !== main; el = el.parentElement) {
+    if (el.scrollHeight <= el.clientHeight + 2) continue;
+    const style = getComputedStyle(el);
+    if (!/auto|scroll/.test(style.overflowY)) continue;
+    if (delta < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight) return true;
+    if (/contain|none/.test(style.overscrollBehaviorY)) return true;
+  }
+  return false;
+}
 
 /**
  * `.nl-main` のユーザー操作・最下部貼り付き状態を管理し、refresh で閲覧位置を奪わないようにする。
@@ -77,15 +91,49 @@ export function createNlMainScrollGuard() {
       rememberReaderInput();
       state.gestureUntilMs = Date.now() + 700;
     };
-    main.addEventListener('wheel', markGesture, { passive: true });
-    main.addEventListener('touchstart', markGesture, { passive: true });
+    // 新着と重なると、上へ回しても scrollTop が減らず、更新前の高さではまだ底に見える。
+    let leavingBottom = false;
+    const scrollInput = (/** @type {EventTarget|null} */ target, /** @type {number} */ delta) => {
+      if (delta && innerScrollConsumes(target, main, delta)) return;
+      if (delta > 0 && distanceFromBottom(main) <= 1) {
+        leavingBottom = false;
+        state.pinnedToBottom = true;
+        state.gestureUntilMs = 0;
+        return;
+      }
+      markGesture();
+      if (!delta) return;
+      leavingBottom = delta < 0;
+      if (leavingBottom) state.pinnedToBottom = false;
+    };
+    const wheel = (/** @type {WheelEvent} */ e) => {
+      if (!e.ctrlKey && !e.defaultPrevented) scrollInput(e.target, e.deltaY);
+    };
+    const keydown = (/** @type {KeyboardEvent} */ e) => {
+      if (!shouldForwardPopScrollKey(e) || !popKeyScrollAllowedTarget(e.target)) return;
+      scrollInput(e.target, ['PageUp', 'Home', 'ArrowUp'].includes(e.key) ? -1 : 1);
+    };
+    main.addEventListener('wheel', wheel, { passive: true });
+    let touchY = 0;
+    main.addEventListener('touchstart', (e) => {
+      touchY = e.touches?.[0]?.clientY ?? 0;
+      markGesture();
+    }, { passive: true });
+    main.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) return;
+      const y = e.touches[0].clientY;
+      scrollInput(e.target, touchY - y);
+      touchY = y;
+    }, { passive: true });
     main.addEventListener('pointerdown', markGesture, { passive: true });
-    main.addEventListener('keydown', markGesture, { passive: true });
+    main.addEventListener('keydown', keydown, { passive: true });
     // 右下のボタンや文書全体で受ける操作も、読み手が動かした操作として扱う
     const ownerDoc = main.ownerDocument;
-    const outsideInput = (/** @type {Event} */ e) => {
+    const outsideInput = (/** @type {WheelEvent|KeyboardEvent} */ e) => {
       if (e.target instanceof Node && main.contains(e.target)) return;
       rememberReaderInput();
+      if (e instanceof KeyboardEvent) keydown(e);
+      if (e instanceof WheelEvent && e.target instanceof Element && e.target.closest('#nlPopTopBtn, #composeQuickOpenBtn')) wheel(e);
     };
     ownerDoc.addEventListener('wheel', outsideInput, { passive: true, capture: true });
     ownerDoc.addEventListener('keydown', outsideInput, { passive: true, capture: true });
@@ -115,6 +163,8 @@ export function createNlMainScrollGuard() {
         }
         const movedUp = !automaticShiftUp && readerMovedUp(main);
         const goingUp = !automaticShiftUp && main.scrollTop < state.lastSeenTop;
+        // スクロールバーで実際に底へ戻った場合も追従を再開する。
+        if (!layoutShift && main.scrollTop > state.lastSeenTop && distanceFromBottom(main) <= 1) leavingBottom = false;
         state.lastSeenScrollHeight = main.scrollHeight;
         state.lastSeenTop = main.scrollTop;
         state.lastSeenClientHeight = currentClientHeight;
@@ -134,7 +184,7 @@ export function createNlMainScrollGuard() {
         if (main.scrollHeight - main.clientHeight <= 8) return;
         // 底へ動かした瞬間に列が伸びると、今の高さでは底に見えない。読み手が見ていた高さでも比べる
         const compareToPreviousHeight = viewportShrunk && !goingUp && main.scrollTop > 0;
-        const nearBottom = isNlMainNearBottom({
+        const nearBottom = !leavingBottom && isNlMainNearBottom({
           scrollTop: main.scrollTop,
           scrollHeight: Math.min(main.scrollHeight, seenScrollHeight),
           clientHeight: compareToPreviousHeight ? seenClientHeight : main.clientHeight

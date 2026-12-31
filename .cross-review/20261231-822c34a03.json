@@ -1,0 +1,71 @@
+{
+  "reviewedSha": "822c34a03c7be8d91970943966f6f5650b042937",
+  "base": "eb5fb22d871fee69f1b3482edfc2b13febc19fb1",
+  "at": "2026-12-30T18:21:07Z",
+  "fixedBy": "claude",
+  "what": "サポーターコードを替えたとき、前のコードの証明書を残さない",
+  "why": "別のコードに替えても前の証明書が残り、期限までレポートが開いた",
+  "files": [
+    "src/lib/supporterAccess.js",
+    "src/lib/supporterAccess.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "note": "コードと証明書を別々に保存しており、間で失敗すると新しいコードと前の証明書が並ぶ",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "high",
+          "handled": "直した: 1回の保存で替える"
+        },
+        {
+          "note": "前のコードへの遅い返事や、別の画面の保存が、新しい証明書を変える",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "high",
+          "handled": "直した: 確認と保存を Web Locks で1つずつ行う"
+        },
+        {
+          "note": "404 や、有効なのに証明書が無い返事でも前の証明書を消す",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "high",
+          "handled": "直した: どちらも前の証明書を残す"
+        },
+        {
+          "note": "Web Locks の代わりの部品がロックの名前を見ていない",
+          "file": "src/lib/supporterAccess.test.js",
+          "severity": "medium",
+          "handled": "直した: 名前ごとに順番を持つ"
+        },
+        {
+          "note": "保存領域が読めないと端末 ID を作り直し、有効な証明書が消える",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "high",
+          "handled": "直した: 最初に読み、読めなければ何も書かずに止まる"
+        },
+        {
+          "note": "オフラインで別のコードを打ち間違えると、前のコードと証明書を失う",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "medium",
+          "handled": "見送り: 確かめられないコードに前のコードの証明書を使わせないのが、この直しの目的"
+        },
+        {
+          "note": "自動更新の 404・409 で前の証明書が残る",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "medium",
+          "handled": "見送り: 前からの作りで、この差分では変えていない。7日の猶予の決まりに関わる"
+        },
+        {
+          "note": "保存領域が読めないあとの再判定で端末 ID を作り直し、お試し扱いで開く",
+          "file": "src/lib/supporterAccess.js",
+          "severity": "low",
+          "handled": "見送り: 確かめられないときは開ける前からの方針。この差分では変えていない"
+        }
+      ]
+    }
+  ],
+  "note": "ステージした差分を読ませた。最後の判定は差し戻しで、残った指摘は見送りの理由を書いた。"
+}

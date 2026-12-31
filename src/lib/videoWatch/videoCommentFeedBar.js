@@ -104,7 +104,8 @@ export function videoFeedEndLine(state) {
   const phase = videoFeedPhase(state);
   if (phase === 'full') return { text: VIDEO_FEED_END_FULL, kind: 'done' };
   const left = count(state?.unreadReplies) || 0;
-  if (left && ['done', 'parents-done'].includes(phase)) return { text: `${videoRepliesLeftText(left)}（ページで開くと読みます）`, kind: 'done' };
+  if (left && phase === 'done') return { text: videoRepliesMissingText(left), kind: 'done' };
+  if (left && phase === 'parents-done') return { text: `${videoRepliesLeftText(left)}（ページで開くと読みます）`, kind: 'done' };
   if (phase === 'parents-done') return { text: VIDEO_FEED_END_PARENTS, kind: 'done' };
   if (phase === 'done') return { text: Number(state?.total) > Number(state?.loaded) ? VIDEO_FEED_END_SHORT : VIDEO_FEED_END_DONE, kind: 'done' };
   if (phase === 'wall') return { text: videoFeedWallErrorText(state?.error), kind: 'done' };
@@ -134,6 +135,9 @@ export function videoCommentFeedProgressText(n, total) {
 
 /** 最後まで読んだが、たたまれた返信が残っている @param {number} n */
 const videoRepliesLeftText = (n) => `返信があと ${n.toLocaleString('ja-JP')} 件残っています`;
+
+/** 返信の続きも全部たどって読み終わったのに、サービスが件数だけ出して中身を返さなかった分。待っても開いても増えない @param {number} n */
+export const videoRepliesMissingText = (n) => `返信 ${n.toLocaleString('ja-JP')} 件は取れませんでした`;
 
 /** @param {unknown} n */
 export function videoUnreadRepliesText(n) {
@@ -197,7 +201,7 @@ export function videoCommentFeedLine(state, opts = {}) {
   if (phase === 'done') {
     const unread = Math.max(0, Math.floor(Number(opts.unreadReplies ?? s.unreadReplies) || 0));
     if (unread > 0) {
-      return { ...base, text, status: videoRepliesLeftText(unread), action: '', actionLabel: '', busy: false };
+      return { ...base, text, status: videoRepliesMissingText(unread), action: '', actionLabel: '', busy: false };
     }
     if (total != null && total > 0 && n < total) {
       return { ...base, text, status: '一覧の最後まで読み込み済み（公開件数との差は返信や非表示分を含む場合があります）', action: '', actionLabel: '', busy: false };

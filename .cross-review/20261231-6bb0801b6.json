@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "6bb0801b69f0e87c42c14b9d8b35d0b69e99d6cc",
+  "base": "ea28c186edf02e20b21b3def05e629b832821d88",
+  "at": "2026-12-30T22:44:08Z",
+  "fixedBy": "claude",
+  "what": "ニコ生のタイムシフトで会場の段が0人になる不具合の回帰試験",
+  "why": "同じ不具合が2回起きたので、マージの必須の検査で止める",
+  "files": [
+    "tests/e2e/nico-timeshift-lanes.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "file": "tests/e2e/nico-timeshift-lanes.spec.js",
+          "severity": "high",
+          "note": "ページの中の横の欄が満員の顔ぶれで書き直すと、直しが無くても通る",
+          "handled": "直した: 横の欄に書き直させない条件にし、直しを外すと赤になることを確かめた"
+        },
+        {
+          "file": "tests/e2e/nico-timeshift-lanes.spec.js",
+          "severity": "high",
+          "note": "会場が順位を自分で読む間は、直しが無くても通る",
+          "handled": "直した: 順位を自分で読む間を過ぎてから数える。直しを外すと赤になることを確かめた"
+        }
+      ]
+    },
+    {
+      "name": "grok (直した後)",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "2つの直しを外すと2件とも赤になることを実行して確かめた"
+}

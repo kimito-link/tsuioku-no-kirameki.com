@@ -1295,8 +1295,8 @@ export function panelExtraChips(platformId, facts, nowMs) {
     });
   }
   // アーカイブの再生回数はこん太カード(sidePanelKontaCount)に出す。チップを足すと二重になる。
-  // 終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
-  if (facts?.contentKind === 'live_replay') {
+  // 動画と終わった配信では、読めない数は待っても埋まらない。「読み込み中」のまま止めずに出さない
+  if (isVideoVenueContentKind(facts?.contentKind)) {
     for (let i = chips.length - 1; i >= 0; i -= 1) if (chips[i].placeholder === true) chips.splice(i, 1);
   }
   if (id === 'youtube' && facts?.contentKind === 'video') {
