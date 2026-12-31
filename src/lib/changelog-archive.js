@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2715',
+    date: '2026-12-30',
+    summary: 'レポートに指定語と場所の質問の人数を追加しました',
+    items: Object.freeze([
+      'マーケレポートに、キャプションの呼びかけ語を書いた人数と場所を聞いた人数を分けて数える欄を追加しました（全サービス共通）',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2714',
     date: '2026-12-30',
     summary: 'レポートの人のIDと配信者のURLを読める形に直しました',
