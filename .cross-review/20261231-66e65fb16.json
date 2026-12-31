@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "66e65fb16a605ae568fe57e8598ac8aa5fe528b5",
+  "base": "b94a15bc2d4a0ba8c985467b95dccd0949603574",
+  "at": "2026-12-31T02:43:45Z",
+  "fixedBy": "claude",
+  "what": "ギフトの書き込みが時間切れのあとで断られたら、覚えて書き直す(小さく書き直した版)",
+  "why": "待つのをやめた書き込みの、その後の失敗を見ていなかったので、ギフトが黙って消えていた",
+  "files": [
+    "src/lib/giftStorageRmw.js",
+    "src/lib/giftStorageRmwLateFailure.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "前の2回の記録は、印と見張りを足した作りへの指摘。その作りはやめた"
+}

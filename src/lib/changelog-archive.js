@@ -24,6 +24,17 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2714',
+    date: '2026-12-30',
+    summary: 'レポートの人のIDと配信者のURLを読める形に直しました',
+    platforms: Object.freeze(['all']),
+    items: Object.freeze([
+      '分析レポートの配信者プロフィールに、存在しないニコニコの住所が出ることがあったのを、その配信サービスのページの住所に直しました',
+      '分析レポートの人のIDから、アプリの中だけで使う「mx:」などの印を外しました',
+      '「記録の開始」の説明を、開く前に受け取れたコメントも数に入ることが分かる文に直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2713',
     date: '2026-12-30',
     summary: 'サポーターの契約の説明を直しました',
