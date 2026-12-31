@@ -54,6 +54,18 @@ export function createNicoTimeshiftSurface(opts) {
   let liveId = '';
   /** @type {HTMLElement|null} */ let element = null;
   let signature = '';
+  // 何の折りたたみを開いているか。描き直しでも、終了の証拠が一度読めずに消えたあとでも、番組が同じ間は覚える。
+  /** @type {Map<string|undefined, boolean>} */ const folds = new Map();
+  const rememberFolds = () => { element?.querySelectorAll('details').forEach((d) => folds.set(d.dataset.tsFold, d.open)); };
+  // 見出しを押してから離すまでの間に描き直すと、押した見出しが入れ替わって開かない。離すまで待ってから描く(離したのが届かなくても1秒で描く)。
+  let pressing = 0;
+  const release = () => { clearTimeout(pressing); pressing = 0; paint(); };
+  const released = () => { setTimeout(release, 0); };
+  const press = () => {
+    clearTimeout(pressing);
+    pressing = /** @type {any} */ (setTimeout(release, 1000));
+    for (const type of ['pointerup', 'pointercancel']) opts.document.addEventListener(type, released, { once: true });
+  };
   // 会場の右の詳細は最初は折りたたむ(開いたままだと席に重なって隠す)。人が開いた・閉じた状態は、描き直しでも番組が同じ間は覚える。
   let venueDetailOpen = false;
   // 狭い画面(<=720px)で開いている間は席のスクロール枠の先頭へ移して重ねない。
@@ -81,9 +93,10 @@ export function createNicoTimeshiftSurface(opts) {
     if (element.style.cssText !== want) element.style.cssText = want;
   };
   if (opts.venue && opts.document.defaultView) opts.document.defaultView.addEventListener('resize', () => layoutVenueDetail());
-  const clear = () => { if (opts.venue) opts.parent.classList?.remove?.('nls-ts-detail-open'); element?.remove(); element = null; signature = ''; };
+  const clear = () => { rememberFolds(); if (opts.venue) opts.parent.classList?.remove?.('nls-ts-detail-open'); element?.remove(); element = null; signature = ''; };
   const paint = () => {
     if (opts.getLiveId && opts.getLiveId() !== liveId) { snapshot = null; rows = null; gifts = null; clear(); return; }
+    if (pressing) return;
     const model = buildNicoTimeshiftModel({ snapshot, liveId, rows, readState, gifts: gifts && readStoredGiftEvents(gifts), ads });
     if (!model) { clear(); return; }
     const html = nicoTimeshiftHtml(model);
@@ -101,12 +114,13 @@ export function createNicoTimeshiftSurface(opts) {
         const fallback = target?.getAttribute?.('data-timeshift-fallback');
         if (fallback && target?.tagName === 'IMG') { target.removeAttribute('data-timeshift-fallback'); target.src = fallback; }
       }, true);
+      element.addEventListener('pointerdown', press);
       appendPageUi(opts.parent, element, opts.before || null);
     }
     // 描き直しても開閉を保つ。新しい順に人が並び替わるので、順番ではなく何の折りたたみかで戻す。
-    const open = new Map(Array.from(element.querySelectorAll('details')).map((d) => [d.dataset.tsFold, d.open]));
+    rememberFolds();
     element.innerHTML = opts.venue ? `<details data-ts-fold="venue"${venueDetailOpen ? ' open' : ''}><summary>タイムシフトの詳細（折りたたみ）</summary>${html}</details>` : html;
-    Array.from(element.querySelectorAll('details')).forEach((d) => { d.open = open.get(d.dataset.tsFold) ?? d.open; });
+    Array.from(element.querySelectorAll('details')).forEach((d) => { d.open = folds.get(d.dataset.tsFold) ?? d.open; });
     if (opts.venue) {
       const outer = element.querySelector(':scope > details');
       if (outer) {
@@ -140,7 +154,7 @@ export function createNicoTimeshiftSurface(opts) {
     /** @param {any} input */
     update(input) {
       if (opts.getLiveId && input.liveId !== opts.getLiveId()) return;
-      if (input.liveId !== liveId) { generation++; readSupport = false; liveId = input.liveId; snapshot = null; rows = null; gifts = null; ads = null; clear(); }
+      if (input.liveId !== liveId) { generation++; readSupport = false; liveId = input.liveId; snapshot = null; rows = null; gifts = null; ads = null; clear(); folds.clear(); }
       if (Object.hasOwn(input, 'snapshot')) snapshot = input.snapshot;
       if (Object.hasOwn(input, 'rows')) {
         rows = input.append ? [...(rows || []), ...input.rows].slice(-200) : input.rows;

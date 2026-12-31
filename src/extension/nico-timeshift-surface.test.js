@@ -251,3 +251,37 @@ describe('開いた折りたたみは、並びが変わっても同じ人のま�
     expect(openPeople(f.parent)).toEqual([]);
   });
 });
+
+describe('折りたたみを押している最中や、終了の証拠が一瞬読めないとき', () => {
+  const lines = (n) => Array.from({ length: n }, (_, i) => ({ ...row, commentNo: String(i + 1), text: `${i + 1}行目` }));
+  it('押してから離すまでの間に行が増えても、押した見出しは入れ替わらず、離したあとに増えた行が出る', async () => {
+    const { doc, parent, surface } = fixture(); const win = doc.defaultView;
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: lines(4) });
+    const summary = parent.querySelector('[data-ts-fold^="person:"] > summary');
+    summary.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true }));
+    surface.update({ liveId: 'lv123', rows: lines(5) });
+    expect(parent.contains(summary)).toBe(true);
+    summary.parentElement.open = true;
+    summary.dispatchEvent(new win.PointerEvent('pointerup', { bubbles: true }));
+    await new Promise((done) => setTimeout(done, 20));
+    expect(parent.textContent).toContain('5行目');
+    expect(parent.querySelector('[data-ts-fold^="person:"]').open).toBe(true);
+  });
+  it('終了の証拠が一度読めずに表示が消えても、戻ったときに開いた人は開いたまま', () => {
+    const { parent, surface } = fixture();
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: lines(4) });
+    parent.querySelector('[data-ts-fold^="person:"]').open = true;
+    surface.update({ liveId: 'lv123', snapshot: null });
+    expect(parent.querySelector('.nls-ts-surface')).toBe(null);
+    surface.update({ liveId: 'lv123', snapshot: snap() });
+    expect(parent.querySelector('[data-ts-fold^="person:"]').open).toBe(true);
+  });
+  it('別の番組へ移ったら、前の番組で開いた人を引き継がない', () => {
+    const { parent, surface, active } = fixture();
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: lines(4) });
+    parent.querySelector('[data-ts-fold^="person:"]').open = true;
+    active('lv456');
+    surface.update({ liveId: 'lv456', snapshot: snap('lv456'), rows: lines(4).map((r) => ({ ...r, liveId: 'lv456' })) });
+    expect(parent.querySelector('[data-ts-fold^="person:"]').open).toBe(false);
+  });
+});
