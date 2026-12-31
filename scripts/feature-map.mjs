@@ -583,6 +583,8 @@ function extractStorageAccess(text) {
   const patterns = [
     { re: /chrome\s*\??\.\s*storage\s*\??\.\s*local\s*\??\.\s*get\s*(?:\?\.\s*)?\(/g, role: 'consumer' },
     { re: /chrome\s*\??\.\s*storage\s*\??\.\s*local\s*\??\.\s*(?:set|remove)\s*(?:\?\.\s*)?\(/g, role: 'producer' },
+    // 同意待ちなら書かない共通の書き手(consentGiftRankingWrite.js)。引数をそのまま chrome.storage.local.set へ渡す。
+    { re: /\bsetGiftRankingStorageIfConsented\s*\(/g, role: 'producer' },
     { re: /\bsetStorageLocalSilent\s*\(/g, role: 'producer' },
     // content-entry.js のギフト用 read-modify-write(src/lib/giftStorageRmw.js)。第1引数のキーへ set する。
     { re: /\bboundedGiftStorageRmw\s*\(/g, role: 'producer' },
