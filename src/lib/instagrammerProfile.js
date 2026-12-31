@@ -10,7 +10,7 @@ import { escapeHtml } from './htmlEscape.js';
 import { formatDateTime } from './formatDateTime.js';
 import { videoMetricCount } from './videoWatch/videoFacts.js';
 import { igProfileUrl, igShortcodeFromUrl, isIgShortcode, safeIgImageUrl } from './instagram/igParse.js';
-import { readInfluenceCount } from './influentialViewer.js';
+import { reportInfluenceEntry } from './reportInfluence.js';
 import { videoCardKey } from './videoWatch/videoCardMarketingSource.js';
 import { vodIdentityFromPageKey, vodPageHrefFromPageKey } from './videoWatch/vodWatchUrl.js';
 
@@ -119,11 +119,10 @@ export function instagrammerProfileFromCard(wrap, opts = {}) {
   /** @type {number | null} */
   let cachedFollowersAt = null;
   if (username) {
-    const key = `ig:${username.toLowerCase()}`;
-    const saved = readInfluenceCount(opts.influenceCache, key, opts.nowMs ?? Date.now());
-    if (typeof saved === 'number') {
-      cachedFollowers = saved;
-      cachedFollowersAt = Number(/** @type {any} */ (opts.influenceCache)[key].at) || null;
+    const saved = reportInfluenceEntry(opts.influenceCache, `ig:${username.toLowerCase()}`, opts.nowMs ?? Date.now());
+    if (saved) {
+      cachedFollowers = saved.count;
+      cachedFollowersAt = saved.at;
     }
   }
   if (followers == null && cachedFollowers != null) {

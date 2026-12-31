@@ -1,5 +1,5 @@
 ---
-summary: Instagramのレポートに、保存済みのインスタグラマーの比較表を出す
+summary: Instagramのレポートにインスタグラマーの比較表を出す
 platforms: instagram
 ---
 - この端末に保存した投稿の記録どうしだけを比べ、インスタグラマーの比較表を出す
