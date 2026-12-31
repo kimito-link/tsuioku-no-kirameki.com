@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { createPhoneNative } from '../../app/live-view-native.js';
+import { createPhoneNative, mountPhoneNativeUi, PHONE_NOTIFY_DENIED_GUIDE } from '../../app/live-view-native.js';
 import { createDemoSource } from '../../app/live-view-demo.js';
 
 const liveView = readFileSync(new URL('../../app/live-view.js', import.meta.url), 'utf8');
@@ -49,9 +50,72 @@ describe('iPhone アプリだけの機能(live-view-native.js)', () => {
     f.LocalNotifications.requestPermissions.mockResolvedValueOnce({ display: 'denied' });
     const n = createPhoneNative({ cap: f.cap, isHidden: () => true });
     expect(await n.toggle()).toBe(false);
+    expect(n.deniedNote()).toBe('');
     n.onRows([gift(1)]);
     n.onRows([gift(1), gift(2)]);
     expect(f.LocalNotifications.schedule).not.toHaveBeenCalled();
+  });
+
+  it('前に許可を断っていると OFF のまま、設定で許可する案内を残す', async () => {
+    const f = fakeCap();
+    f.LocalNotifications.checkPermissions.mockResolvedValue({ display: 'denied' });
+    f.LocalNotifications.requestPermissions.mockResolvedValue({ display: 'denied' });
+    const n = createPhoneNative({ cap: f.cap, isHidden: () => true });
+    expect(await n.toggle()).toBe(false);
+    expect(n.isOn()).toBe(false);
+    expect(n.deniedNote()).toBe(PHONE_NOTIFY_DENIED_GUIDE);
+    expect(f.LocalNotifications.requestPermissions).toHaveBeenCalledTimes(1);
+    n.onRows([gift(1)]);
+    n.onRows([gift(1), gift(2)]);
+    expect(f.LocalNotifications.schedule).not.toHaveBeenCalled();
+  });
+
+  it('前に断っていても、聞き直して許可されれば ON になり案内は消える', async () => {
+    const f = fakeCap();
+    f.LocalNotifications.checkPermissions.mockResolvedValue({ display: 'denied' });
+    f.LocalNotifications.requestPermissions.mockResolvedValue({ display: 'granted' });
+    const n = createPhoneNative({ cap: f.cap });
+    expect(await n.toggle()).toBe(true);
+    expect(n.deniedNote()).toBe('');
+  });
+
+  it('🔔 を押して前に断られていると、オフのまま案内を出す', async () => {
+    const win = new Window();
+    const prev = {
+      document: globalThis.document,
+      ResizeObserver: globalThis.ResizeObserver,
+      localStorage: globalThis.localStorage
+    };
+    const store = new Map();
+    globalThis.document = win.document;
+    globalThis.ResizeObserver = win.ResizeObserver;
+    globalThis.localStorage = {
+      getItem: (k) => store.get(k) ?? null,
+      setItem: (k, v) => { store.set(k, String(v)); }
+    };
+    try {
+      const f = fakeCap();
+      f.LocalNotifications.checkPermissions.mockResolvedValue({ display: 'denied' });
+      f.LocalNotifications.requestPermissions.mockResolvedValue({ display: 'denied' });
+      const n = createPhoneNative({ cap: f.cap });
+      mountPhoneNativeUi(n, () => ({ title: '配信', url: 'https://example.com/live' }));
+      const btn = win.document.getElementById('lvWebNotifyBtn');
+      expect(btn).toBeTruthy();
+      btn.click();
+      await new Promise((r) => setTimeout(r, 0));
+      const dlg = win.document.getElementById('lvWebNotifyGuide');
+      expect(dlg?.open).toBe(true);
+      expect(dlg?.querySelector('p')?.textContent).toBe(PHONE_NOTIFY_DENIED_GUIDE);
+      expect(btn.dataset.on).toBe('0');
+      expect(n.isOn()).toBe(false);
+    } finally {
+      globalThis.document = prev.document;
+      if (prev.ResizeObserver) globalThis.ResizeObserver = prev.ResizeObserver;
+      else delete globalThis.ResizeObserver;
+      if (prev.localStorage) globalThis.localStorage = prev.localStorage;
+      else delete globalThis.localStorage;
+      await win.happyDOM.abort();
+    }
   });
 
   it('★読み上げが ON の間だけ、画面を閉じても取りに行き続ける', () => {
