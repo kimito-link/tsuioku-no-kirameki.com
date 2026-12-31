@@ -276,6 +276,14 @@ describe('折りたたみを押している最中や、終了の証拠が一瞬�
     surface.update({ liveId: 'lv123', snapshot: snap() });
     expect(parent.querySelector('[data-ts-fold^="person:"]').open).toBe(true);
   });
+  it('押している最中に別の番組へ移っても、新しい番組をすぐ描く', () => {
+    const { doc, parent, surface, active } = fixture();
+    surface.update({ liveId: 'lv123', snapshot: snap(), rows: lines(4) });
+    parent.querySelector('summary').dispatchEvent(new doc.defaultView.PointerEvent('pointerdown', { bubbles: true }));
+    active('lv456');
+    surface.update({ liveId: 'lv456', snapshot: snap('lv456'), rows: [{ ...row, liveId: 'lv456', text: '次の番組の声' }] });
+    expect(parent.textContent).toContain('次の番組の声');
+  });
   it('別の番組へ移ったら、前の番組で開いた人を引き継がない', () => {
     const { parent, surface, active } = fixture();
     surface.update({ liveId: 'lv123', snapshot: snap(), rows: lines(4) });

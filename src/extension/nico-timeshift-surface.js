@@ -61,9 +61,12 @@ export function createNicoTimeshiftSurface(opts) {
   let pressing = false;
   const release = () => { pressing = false; paint(); };
   const released = () => { opts.document.defaultView?.requestAnimationFrame(release); };
-  const press = () => {
+  /** @param {Event} event */
+  const press = (event) => {
+    if (!(/** @type {Element|null} */ (event.target)?.closest?.('summary'))) return;
     pressing = true;
-    for (const type of ['pointerup', 'pointercancel']) opts.document.addEventListener(type, released, { once: true });
+    for (const type of ['pointerup', 'pointercancel']) opts.document.addEventListener(type, released, { once: true, capture: true });
+    opts.document.defaultView?.addEventListener('blur', released, { once: true });
   };
   // 会場の右の詳細は最初は折りたたむ(開いたままだと席に重なって隠す)。人が開いた・閉じた状態は、描き直しでも番組が同じ間は覚える。
   let venueDetailOpen = false;
@@ -92,7 +95,7 @@ export function createNicoTimeshiftSurface(opts) {
     if (element.style.cssText !== want) element.style.cssText = want;
   };
   if (opts.venue && opts.document.defaultView) opts.document.defaultView.addEventListener('resize', () => layoutVenueDetail());
-  const clear = () => { rememberFolds(); if (opts.venue) opts.parent.classList?.remove?.('nls-ts-detail-open'); element?.remove(); element = null; signature = ''; };
+  const clear = () => { rememberFolds(); pressing = false; if (opts.venue) opts.parent.classList?.remove?.('nls-ts-detail-open'); element?.remove(); element = null; signature = ''; };
   const paint = () => {
     if (opts.getLiveId && opts.getLiveId() !== liveId) { snapshot = null; rows = null; gifts = null; clear(); return; }
     if (pressing) return;
