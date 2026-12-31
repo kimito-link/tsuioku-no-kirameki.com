@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  instagrammerDateText,
   instagrammerEngagementRate,
   instagrammerProfileFromCard,
   instagrammerProfileHtml,
@@ -83,5 +84,11 @@ describe('インスタグラマーのプロフィール', () => {
     }
     const live = sectionVideoPageChapterHtml({ ...base, platformId: 'instagram', contentKind: 'live', instagrammer: profile });
     expect(live).toBe('');
+  });
+});
+
+describe('日時の書き方', () => {
+  it('PC の時間帯によらず、日本時間で書く', () => {
+    expect(instagrammerDateText(Date.UTC(2026, 11, 30, 19, 30))).toBe('2026/12/31 04:30');
   });
 });

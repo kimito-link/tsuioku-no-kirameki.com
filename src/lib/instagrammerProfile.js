@@ -7,6 +7,7 @@
  */
 
 import { escapeHtml } from './htmlEscape.js';
+import { formatDateTime } from './formatDateTime.js';
 import { videoMetricCount } from './videoWatch/videoFacts.js';
 import { igProfileUrl, igShortcodeFromUrl, isIgShortcode, safeIgImageUrl } from './instagram/igParse.js';
 import { readInfluenceCount } from './influentialViewer.js';
@@ -43,12 +44,8 @@ export function instagrammerPostKey(wrap) {
 
 /** @param {unknown} ms */
 export function instagrammerDateText(ms) {
-  const n = Number(ms);
-  if (!(n > 0)) return INSTAGRAMMER_MISSING;
-  const d = new Date(n);
-  if (Number.isNaN(d.getTime())) return INSTAGRAMMER_MISSING;
-  const p = (/** @type {number} */ v) => String(v).padStart(2, '0');
-  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const text = formatDateTime(/** @type {number} */ (ms));
+  return text === '-' ? INSTAGRAMMER_MISSING : text.slice(0, 16);
 }
 
 /** 投稿した日時。時刻まで分からないカードは日付だけ。 @param {{ postedAt?: number | null, postedText?: string }} p */
