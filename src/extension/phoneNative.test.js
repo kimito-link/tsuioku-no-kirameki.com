@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Window } from 'happy-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { createPhoneNative, mountPhoneNativeUi, PHONE_NOTIFY_DENIED_GUIDE } from '../../app/live-view-native.js';
+import { createPhoneNative, mountPhoneNativeUi } from '../../app/live-view-native.js';
 import { createDemoSource } from '../../app/live-view-demo.js';
 
 const liveView = readFileSync(new URL('../../app/live-view.js', import.meta.url), 'utf8');
@@ -50,7 +50,7 @@ describe('iPhone アプリだけの機能(live-view-native.js)', () => {
     f.LocalNotifications.requestPermissions.mockResolvedValueOnce({ display: 'denied' });
     const n = createPhoneNative({ cap: f.cap, isHidden: () => true });
     expect(await n.toggle()).toBe(false);
-    expect(n.deniedNote()).toBe('');
+    expect(n.deniedNote()).toContain('本体の「設定」');
     n.onRows([gift(1)]);
     n.onRows([gift(1), gift(2)]);
     expect(f.LocalNotifications.schedule).not.toHaveBeenCalled();
@@ -63,18 +63,19 @@ describe('iPhone アプリだけの機能(live-view-native.js)', () => {
     const n = createPhoneNative({ cap: f.cap, isHidden: () => true });
     expect(await n.toggle()).toBe(false);
     expect(n.isOn()).toBe(false);
-    expect(n.deniedNote()).toBe(PHONE_NOTIFY_DENIED_GUIDE);
-    expect(f.LocalNotifications.requestPermissions).toHaveBeenCalledTimes(1);
+    expect(n.deniedNote()).toContain('本体の「設定」');
+    expect(f.LocalNotifications.requestPermissions).not.toHaveBeenCalled();
     n.onRows([gift(1)]);
     n.onRows([gift(1), gift(2)]);
     expect(f.LocalNotifications.schedule).not.toHaveBeenCalled();
   });
 
-  it('前に断っていても、聞き直して許可されれば ON になり案内は消える', async () => {
+  it('設定で許可してから押し直すと ON になり案内は消える', async () => {
     const f = fakeCap();
     f.LocalNotifications.checkPermissions.mockResolvedValue({ display: 'denied' });
-    f.LocalNotifications.requestPermissions.mockResolvedValue({ display: 'granted' });
     const n = createPhoneNative({ cap: f.cap });
+    expect(await n.toggle()).toBe(false);
+    f.LocalNotifications.checkPermissions.mockResolvedValue({ display: 'granted' });
     expect(await n.toggle()).toBe(true);
     expect(n.deniedNote()).toBe('');
   });
@@ -105,7 +106,7 @@ describe('iPhone アプリだけの機能(live-view-native.js)', () => {
       await new Promise((r) => setTimeout(r, 0));
       const dlg = win.document.getElementById('lvWebNotifyGuide');
       expect(dlg?.open).toBe(true);
-      expect(dlg?.querySelector('p')?.textContent).toBe(PHONE_NOTIFY_DENIED_GUIDE);
+      expect(dlg?.querySelector('p')?.textContent).toContain('本体の「設定」');
       expect(btn.dataset.on).toBe('0');
       expect(n.isOn()).toBe(false);
     } finally {

@@ -5,7 +5,7 @@
  *   window.Capacitor が無い・isNativePlatform() が true でないときは、ボタンも出さず、通知も振動もしない。
  * ■ できること
  *   1. ギフトが届いたら通知(画面を閉じて読み上げを聞いている間も)。🔔 で ON/OFF(既定 OFF・押したときに許可を聞く)。
- *      前に通知を断っていると端末はもう聞き直さない。そのときはオフのまま、設定で許可する案内を出す。
+ *      断られたときはオフのまま、本体の設定で許可する案内を出す。
  *   2. ギフトが届いたら振動(🔔 が ON のとき・画面を見ている間)。
  *   3. 画面を閉じても読み上げを続ける(🗣 が ON のとき)。iOS の「裏で音を鳴らす」許可(Info.plist の
  *      UIBackgroundModes=audio)とあわせて、声と新着の取りに行きを止めない。
@@ -18,11 +18,9 @@
  */
 import { giftNoticeText, pickNewGiftsForNotice } from '../src/lib/phoneNativeCues.js';
 import { addToPhoneDock, PHONE_DOCK_ORDER } from './live-view-dock.js';
+import { onNoticeSwitch } from './notice-core.mjs';
 
 const NOTIFY_KEY = 'nls_phone_native_notify_v1';
-
-/** 前に通知を断っていて、もう端末が聞き直さないときの案内。 */
-export const PHONE_NOTIFY_DENIED_GUIDE = '前に通知を断ったのでオンになりません。スマホの設定でこのアプリの通知を許可してください。';
 
 function readOn() {
   try { return globalThis.localStorage?.getItem(NOTIFY_KEY) === 'on'; } catch { return false; }
@@ -50,7 +48,7 @@ export function createPhoneNative(a = {}) {
   };
   let voiceOn = a.voiceOn || (() => false);
   let on = native && readOn();
-  /** 直前に ON にできなかった理由。前に断っているときだけ文がある。 */
+  /** 直前に ON にできなかった理由。断られているときだけ文がある。 */
   let deniedNote = '';
   /** @type {Set<string>|null} */
   let seen = null;
@@ -58,22 +56,14 @@ export function createPhoneNative(a = {}) {
   const listeners = new Set();
   const notify = () => listeners.forEach((f) => { try { f(); } catch { /* 描き直しの失敗は無視 */ } });
 
+  /** 許可を確かめて、まだなら聞く。断られていれば deniedNote に設定への案内を残す。 */
   async function ensurePermission() {
     const ln = plugin('LocalNotifications');
     if (!ln) return false;
-    try {
-      const cur = await ln.checkPermissions();
-      const before = cur && cur.display;
-      if (before === 'granted') return true;
-      // denied は「前に断った」状態。requestPermissions はダイアログを出さず、すぐ denied を返す。
-      if (before === 'denied') deniedNote = PHONE_NOTIFY_DENIED_GUIDE;
-      const req = await ln.requestPermissions();
-      const ok = Boolean(req && req.display === 'granted');
-      if (ok) deniedNote = '';
-      return ok;
-    } catch {
-      return false;
-    }
+    const status = async (/** @type {Promise<any>} */ asked) => ({ status: (await asked)?.display });
+    const r = await onNoticeSwitch({ turnedOn: true, check: () => status(ln.checkPermissions()), request: () => status(ln.requestPermissions()) });
+    deniedNote = r.guide || '';
+    return r.value;
   }
 
   /** @param {{ name: string, itemName: string, point: number }[]} gifts */
@@ -100,7 +90,7 @@ export function createPhoneNative(a = {}) {
     keepAliveInBackground: () => native && Boolean(voiceOn()),
     /** @param {() => boolean} f */
     setVoiceOn(f) { voiceOn = f; },
-    /** タップの中で呼ぶ。ON にするときに通知の許可を聞く(断られたら OFF のまま)。前に断っているときは deniedNote() に案内が入る。 */
+    /** タップの中で呼ぶ。ON にするときに通知の許可を聞く(断られたら OFF のまま)。断られたときは deniedNote() に案内が入る。 */
     async toggle() {
       if (!native) return false;
       deniedNote = '';
@@ -160,7 +150,7 @@ export function mountPhoneNativeUi(n, shareTarget) {
   const paint = () => {
     bell.dataset.on = n.isOn() ? '1' : '0';
     bell.textContent = n.isOn() ? '🔔' : '🔕';
-    bell.setAttribute('aria-label', n.isOn() ? 'ギフトの通知と振動: あり(押すと止める)' : 'ギフトの通知と振動: なし(押すと知らせる)');
+    bell.setAttribute('aria-label', n.isOn() ? 'ギフトのお知らせと振動: あり(押すと止める)' : 'ギフトのお知らせと振動: なし(押すと知らせる)');
   };
   bell.addEventListener('click', (ev) => {
     ev.stopPropagation();
@@ -182,7 +172,7 @@ export function mountPhoneNativeUi(n, shareTarget) {
   addToPhoneDock(bell, PHONE_DOCK_ORDER.notify);
 }
 
-/** 前に通知を断っているとき、オフのまま黙らない。 @param {string} text */
+/** お知らせを断っているとき、オフのまま黙らない。 @param {string} text */
 function showNotifyGuide(text) {
   let dlg = /** @type {HTMLDialogElement|null} */ (document.getElementById('lvWebNotifyGuide'));
   if (!dlg) {
