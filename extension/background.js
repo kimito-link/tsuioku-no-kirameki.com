@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 602f1eece9c5
+// nls-sw-fingerprint: 76f2a9c41242
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -1230,11 +1230,10 @@ async function openWelcomeOnFirstInstall(details) {
   try {
     const self = await chrome.management.getSelf();
     if (self.installType === 'development') { ok = true; return; }
-    // 同意をもらうまで記録しない。ページを開くより先に止める。PC が重いと時間切れになるので、もう一度だけ書く
-    await globalThis.__nlsRecordingConsent.begin().catch(() => globalThis.__nlsRecordingConsent.begin());
+    await globalThis.__nlsRecordingConsent.begin(); // 同意をもらうまで記録しない。ページを開くより先に止める
     ok = true;
   } catch {
-    // 書けたか分からないので、自動の通信は止めたままページは開く
+    // PC が重いと時間切れになる。頼んだ書き込みはあとで届くので書き直さず(同意を上書きしないため)、ページは開く
   } finally {
     globalThis.__nlsEndInitialConsentWrite?.(ok);
   }
