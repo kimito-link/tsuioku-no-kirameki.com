@@ -1,0 +1,48 @@
+{
+  "reviewedSha": "2843951654b3555d8e352c4340298a0e83ddf8cb",
+  "base": "824f4099d35f14abe4e61aa2cff81f34c513b48c",
+  "at": "2026-12-31T09:54:55+00:00",
+  "fixedBy": "claude",
+  "what": "Instagram の投稿レポートにプロフィールと比較を組み込み、前に開いた動画のレポートで保存済みカードを使う。verify:extension の空振りを合格にしない",
+  "why": "前に開いた投稿の本文が読めていませんになっていた。通し検査が何も確かめずに OK と出ていた",
+  "focus": "HTML のエスケープ、伏せ字の共有版に名前が出ないか、保存カードの読み込み失敗時、ほかのサービスのレポートの退行",
+  "files": [
+    ".pending-changelog/instagrammer-compare.md",
+    ".pending-changelog/instagrammer-profile.md",
+    ".pending-changelog/saved-card-report.md",
+    "scripts/run-verify-cc.mjs",
+    "src/extension/instagrammerSavedCards.js",
+    "src/extension/instagrammerSavedCards.test.js",
+    "src/extension/marketing-export-entry.js",
+    "src/lib/extensionVerifyReport.js",
+    "src/lib/extensionVerifyReport.test.js",
+    "src/lib/instagram/igPostReportInput.js",
+    "src/lib/instagram/igPostReportInput.test.js",
+    "src/lib/instagrammerCompare.js",
+    "src/lib/instagrammerCompare.test.js",
+    "src/lib/instagrammerProfile.js",
+    "src/lib/instagrammerProfile.test.js",
+    "src/lib/instagrammerReport.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/reportInfluence.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 119h36m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
