@@ -33,6 +33,12 @@ describe('書き出しの記録を、インスタの投稿レポートの入力�
     expect(igPostReportInput({ videoReport, comments: [] }).postedAtMs).toBeNull();
     expect(igPostReportInput({ videoReport, comments: [], postedAtMs: 5000 }).postedAtMs).toBe(5000);
   });
+  it('サービス名だけのページの題は、投稿の題にも言語の判定にも使わない', () => {
+    const input = igPostReportInput({ videoReport: { ...videoReport, title: 'Instagram', head: null }, comments: [] });
+    expect(input.title).toBe('');
+    expect(buildIgPostReport(input).caption_signals.language.summaryText).not.toContain('英語');
+    expect(igPostReportInput({ videoReport: { ...videoReport, title: 'Instagram の使い方' }, comments: [] }).title).toBe('Instagram の使い方');
+  });
   it('壊れた入力でも落ちない', () => {
     expect(igPostReportInput(/** @type {any} */ (null)).comments).toEqual([]);
     expect(igPostReportInput(/** @type {any} */ ({ comments: [null, 3, row('1', 'a', 'x')] })).comments).toHaveLength(1);
