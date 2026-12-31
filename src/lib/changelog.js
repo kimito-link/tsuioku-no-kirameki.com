@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2733',
+    date: '2026-12-31',
+    summary: '投稿日が1日前になることがあるのを直しました',
+    items: Object.freeze([
+      'Instagram などの投稿で、日本時間の朝9時より前に投稿されたものの投稿日が1日前になっていたのを、日本時間の日付で出すようにしました。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2732',
     date: '2026-12-31',
     summary: '投稿のレポートに、本人が返信した数を足しました',
@@ -225,14 +233,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '分析レポートの配信者プロフィールに、存在しないニコニコの住所が出ることがあったのを、その配信サービスのページの住所に直しました',
       '分析レポートの人のIDから、アプリの中だけで使う「mx:」などの印を外しました',
       '「記録の開始」の説明を、開く前に受け取れたコメントも数に入ることが分かる文に直しました',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2713',
-    date: '2026-12-30',
-    summary: 'サポーターの契約の説明を直しました',
-    items: Object.freeze([
-      'サポーターのページと利用規約から、使えない「一時停止」の説明を消しました。解約とカードの変更は今までどおりです',
     ]),
   })
 ]);

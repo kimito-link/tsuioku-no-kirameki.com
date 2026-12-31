@@ -546,6 +546,30 @@
       ]
     },
     {
+      "file": "src/lib/kouhaku/time.js",
+      "featureCount": 8,
+      "features": [
+        "comeview",
+        "content",
+        "live-ranking",
+        "page-intercept",
+        "pickup",
+        "popup",
+        "status",
+        "venue"
+      ],
+      "labels": [
+        "コメビュ(別窓)",
+        "記録エンジン(watchページ常駐)",
+        "Web版 追憶のきらめき ランキング(/live/)",
+        "ページ傍受",
+        "PICK UP だけの別ウィンドウ",
+        "ポップアップ(応援レーン)",
+        "状態速報ページ",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/parseArrivalComment.js",
       "featureCount": 8,
       "features": [
@@ -725,28 +749,6 @@
         "コメビュ(別窓)",
         "記録エンジン(watchページ常駐)",
         "ページ傍受",
-        "PICK UP だけの別ウィンドウ",
-        "ポップアップ(応援レーン)",
-        "状態速報ページ",
-        "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/kouhaku/time.js",
-      "featureCount": 7,
-      "features": [
-        "comeview",
-        "content",
-        "live-ranking",
-        "pickup",
-        "popup",
-        "status",
-        "venue"
-      ],
-      "labels": [
-        "コメビュ(別窓)",
-        "記録エンジン(watchページ常駐)",
-        "Web版 追憶のきらめき ランキング(/live/)",
         "PICK UP だけの別ウィンドウ",
         "ポップアップ(応援レーン)",
         "状態速報ページ",

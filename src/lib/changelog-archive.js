@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2713',
+    date: '2026-12-30',
+    summary: 'サポーターの契約の説明を直しました',
+    items: Object.freeze([
+      'サポーターのページと利用規約から、使えない「一時停止」の説明を消しました。解約とカードの変更は今までどおりです',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2712',
     date: '2026-12-30',
     summary: '記録を OFF にすると動画・録画のコメントも記録しません',
