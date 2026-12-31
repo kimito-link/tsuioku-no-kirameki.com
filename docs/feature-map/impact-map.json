@@ -4186,6 +4186,20 @@
       ]
     },
     {
+      "file": "src/extension/recordingConsentGate.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/extension/recordingConsentUi.js",
       "featureCount": 3,
       "features": [
@@ -5796,6 +5810,20 @@
       ]
     },
     {
+      "file": "src/lib/storageMirror.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/storyDiagMirrorKey.js",
       "featureCount": 3,
       "features": [
@@ -6678,6 +6706,20 @@
       ]
     },
     {
+      "file": "src/lib/youtube/ytRecordingSetting.js",
+      "featureCount": 3,
+      "features": [
+        "content",
+        "popup",
+        "venue"
+      ],
+      "labels": [
+        "記録エンジン(watchページ常駐)",
+        "ポップアップ(応援レーン)",
+        "会場モード(standalone)"
+      ]
+    },
+    {
       "file": "src/lib/yukkuriBroadcastSummary.js",
       "featureCount": 3,
       "features": [
@@ -6799,18 +6841,6 @@
       "labels": [
         "ポップアップ(応援レーン)",
         "状態速報ページ"
-      ]
-    },
-    {
-      "file": "src/extension/recordingConsentGate.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
       ]
     },
     {
@@ -8386,18 +8416,6 @@
       ]
     },
     {
-      "file": "src/lib/storageMirror.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
-      ]
-    },
-    {
       "file": "src/lib/storyUserLaneRenderProbe.js",
       "featureCount": 2,
       "features": [
@@ -9355,18 +9373,6 @@
       "labels": [
         "記録エンジン(watchページ常駐)",
         "会場モード(standalone)"
-      ]
-    },
-    {
-      "file": "src/lib/youtube/ytRecordingSetting.js",
-      "featureCount": 2,
-      "features": [
-        "content",
-        "popup"
-      ],
-      "labels": [
-        "記録エンジン(watchページ常駐)",
-        "ポップアップ(応援レーン)"
       ]
     },
     {
