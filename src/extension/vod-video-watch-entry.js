@@ -16,6 +16,7 @@ import { KEY_VOD_VIDEO_WATCH_CARD } from '../lib/storageKeys.js';
 import {
   rememberInfluenceCounts,
   scheduleWwArchiveCommenterFollowers,
+  scheduleMxMovieCommenterFollowers,
   scheduleKkVodCommenterFollowers,
   scheduleTcCommenterSupporters,
   scheduleTtCommenterFollowers,
@@ -265,6 +266,7 @@ function refresh() {
   const read = readVodWatchDom(document, { ...page, loadedHref: LOADED_HREF }, isTcMovie ? { tcRows: tcVodWalk.rows(page.ownerId, page.videoId) } : isTwVod ? { twSeedRows: twVodSeed.rows(page.videoId), counts: twVodSeed.counts(page.videoId) } : isWwArchive ? { wwSeedRows: wwArchiveSeed.rows(page.videoId), pageInfo: wwArchiveSeed.info(page.videoId), commentTotal: wwArchiveSeed.total(page.videoId) } : isKkVod ? { kkSeedRows: kkVodSeed.rows(page.videoId), counts: kkVodSeed.counts(page.videoId) } : isTtVideo ? { ttSeedRows: ttVodFeed.rows(page.videoId) } : isMxMovie ? { mxRows: mxMovieFeed.rows(page.videoId), pageInfo: mxMovieFeed.info(page.videoId), commentTotal: mxMovieFeed.total(page.videoId) } : igFeed ? { igRows: igFeed.rows(igMediaIdFromShortcode(page.videoId)), igPost: igFeed.post(page.videoId) } : undefined);
   // 2026-12-17/18: 録画・動画ページでも、コメントした人のフォロワー数・サポーター数を公開情報から控える
   if (isWwArchive) scheduleWwArchiveCommenterFollowers(read.authors);
+  if (isMxMovie) scheduleMxMovieCommenterFollowers(read.authors);
   if (isKkVod) scheduleKkVodCommenterFollowers(read.authors);
   if (isTcMovie) scheduleTcCommenterSupporters(read.authors);
   if (isTtVideo) scheduleTtCommenterFollowers(read.authors);

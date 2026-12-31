@@ -11,6 +11,7 @@ import {
   KEY_VOICE_VOLUME_PERCENT,
   normalizeVoiceVolumePercent
 } from '../../lib/voiceVolume.js';
+import { showSavedValue } from './savedControl.js';
 
 /**
  * @param {Document|null|undefined} root
@@ -40,7 +41,5 @@ export function wireVoiceVolumeSlider(root, storage) {
     void Promise.resolve(storage.set({ [KEY_VOICE_VOLUME_PERCENT]: pct })).catch(() => {});
   });
 
-  void Promise.resolve(storage.get(KEY_VOICE_VOLUME_PERCENT))
-    .then((bag) => show(normalizeVoiceVolumePercent(bag?.[KEY_VOICE_VOLUME_PERCENT])))
-    .catch(() => show(normalizeVoiceVolumePercent(undefined)));
+  showSavedValue(input, storage, KEY_VOICE_VOLUME_PERCENT, (value) => { show(normalizeVoiceVolumePercent(value)); });
 }

@@ -1,0 +1,24 @@
+{
+  "reviewedSha": "8152ae51f9de62314a940834ae99988ae86174cd",
+  "base": "137a3e00d1141f1653941e3a5e6ffd597b5bcdda",
+  "at": "2026-12-30T17:13:57Z",
+  "fixedBy": "claude",
+  "what": "自動で開いた応援タイムラインを、手で開いたものとして保存しない",
+  "why": "toggle は open を変えた後に届くので、止める印が先に消えていた",
+  "files": [
+    "src/extension/popup-entry.js",
+    "src/extension/popup/supportTimelineOpen.js",
+    "src/extension/popup/supportTimelineOpen.test.js",
+    "tests/e2e/timeline-fill-standalone-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

@@ -1,0 +1,76 @@
+{
+  "reviewedSha": "eb5a231d4",
+  "base": "589a4b924",
+  "at": "2026-12-30T11:49:21.312Z",
+  "fixedBy": "grok",
+  "what": "TikTok の数字だけのユーザー名と uid が同じ数字の別人を分け、イベント配信者の顔を計器の部品外から外す",
+  "why": "Muse の再レビューの指摘と、ニコ生・ニコニコ動画の POP の確認結果への対応",
+  "focus": "473c19aa2..eb5a231d4 の追加差分（2428-v6.diff、sha256 5adaaec950bf13c17d99186847bcdff7901614d0f4dd02b572da24abe2f2cfe4）",
+  "files": [
+    ".pending-changelog/influence-vod-numeric-login-mixch-movie.md",
+    "src/lib/influenceFaceAudit.test.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.js",
+    "src/lib/paintTopSupportRankStyleIntoElement.test.js",
+    "src/lib/personTileDom.js",
+    "src/lib/videoWatch/videoWatchCardStorage.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js",
+    "src/lib/videoWatch/vodInfluenceNumericLogin.test.js",
+    "src/lib/youtube/ytCommentFeed.test.js",
+    "src/lib/youtube/ytCommentFeedStore.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "reviewedHead": "473c19aa2",
+      "thread": "https://muse.ai/thread/25a03e20-6aa3-4b86-aa39-d83aa9b87e97",
+      "verdict": "要修正",
+      "note": "前回の5件は直ったと判定。新しく1件の指摘があり、eb5a231d4 で直した。",
+      "findings": [
+        {
+          "severity": "high",
+          "file": "src/lib/videoWatch/vodCommentsFromDom.js",
+          "line": 1018,
+          "summary": "数字だけのユーザー名の人と、uid がその数字の別人（uniqueId 無し）が、同じ tt:<数字> の id で1人にまとめられる",
+          "handled": "直した: eb5a231d4 で、数字だけのユーザー名の人を tt:@<ユーザー名> にした。保存済みの行も、login がその数字と同じなら tt:@<数字> にそろえる。Muse が eb5a231d4 で直ったことを確認した"
+        }
+      ]
+    },
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "reviewedHead": "eb5a231d4",
+      "thread": "https://muse.ai/thread/25a03e20-6aa3-4b86-aa39-d83aa9b87e97",
+      "verdict": "承認",
+      "note": "承認、止める問題0。Muse は追加分の差分のみを確認し、実リポジトリでのテストは実行していない。",
+      "findings": [
+        {
+          "severity": "low",
+          "file": "src/lib/videoWatch/videoWatchCardStorage.js",
+          "summary": "推測: 差分の外で保存した行の channelId を新しい id と直接比べていれば、古い行と新しい人が別扱いになる可能性がある（数字が別人へ付く方向ではない）",
+          "handled": "見送り: カードの描き直しは hydrateVideoWatchCardBehavior で古い行を同じ規則にそろえている。ほかの経路は全ては確かめておらず、そろえ方を1か所にまとめる改善はあとで行う"
+        },
+        {
+          "severity": "low",
+          "file": "src/lib/youtube/ytCommentFeedStore.js",
+          "summary": "login を保存する前の古い行は、数字だけのユーザー名の人と uid 本人を見分けられない。すでに汚染された控えの tt:<数字> も残る",
+          "handled": "見送り: 今回の直しで新しく生まれたものではない既存データの問題。login が無い行は区別できず、控えは本物の uid の人数とも区別できないため、読み直しか表示期限まで残す"
+        },
+        {
+          "severity": "low",
+          "file": "src/lib/personTileDom.js",
+          "summary": "推測: 配信者の顔の箱の中に別の人の顔が入れ子なら、その顔も数えから外れる",
+          "handled": "見送り: 箱の中は配信者の画像と札だけで、入れ子の作りは無い"
+        },
+        {
+          "severity": "low",
+          "file": "src/lib/personTileDom.js",
+          "summary": "数える対象の画像ごとに祖先を1回たどるが、描画のたびには走らない",
+          "handled": "見送り: 確認のときだけ動く計器の処理で、負荷の問題はないと Muse も判断した"
+        }
+      ]
+    }
+  ]
+}

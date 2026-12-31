@@ -1,0 +1,26 @@
+{
+  "reviewedSha": "08b81b9e4b92a203fcb412fdd2da031690dffe5d",
+  "base": "b4508fe47c9471b0a5a38205e470f281b301bb5c",
+  "at": "2026-12-30T19:11:33Z",
+  "fixedBy": "claude",
+  "what": "鍵のかかったツイキャス録画で、読めない理由を言う",
+  "why": "1件も読めていないのに「✓ 読み込み完了」と出ていた",
+  "files": [
+    "src/lib/twitcasting/tcLockedVod.test.js",
+    "src/lib/twitcasting/tcPageInfo.js",
+    "src/lib/videoVenueGrid.js",
+    "src/lib/videoWatch/videoTopStats.js",
+    "src/lib/videoWatch/videoWatchCard.js",
+    "src/lib/videoWatch/vodCommentsFromDom.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "指摘なし"
+}

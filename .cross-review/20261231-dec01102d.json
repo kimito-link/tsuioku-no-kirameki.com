@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "dec01102dba718f1a524f3b5499ec0c55a52b61d",
+  "base": "b441b0538a7b84b0f5802d41a0ddee7a4b3cdb11",
+  "at": "2026-12-31T00:24:30Z",
+  "fixedBy": "claude",
+  "what": "投稿日の文字を日本時間の日付にする",
+  "why": "日本の朝9時より前の投稿が1日前の日付になるため",
+  "files": [
+    "src/lib/videoWatch/videoFacts.extra.test.js",
+    "src/lib/videoWatch/videoFacts.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "承認。"
+}

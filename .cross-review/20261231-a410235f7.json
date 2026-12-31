@@ -1,0 +1,55 @@
+{
+  "reviewedSha": "a410235f70503b00d49126155ea285315dec5c61",
+  "base": "43f286fde04f0e19a68396492fd685aa0559ddc9",
+  "at": "2026-12-30T21:51:24Z",
+  "fixedBy": "claude",
+  "what": "会場を開いたままページ内で別の投稿・配信へ移ると、前の話題と場の空気が残るのを直した",
+  "why": "席の集計が移動に先に気づくと、話題の元を捨てる切り替えが呼ばれなかった",
+  "files": [
+    "src/extension/venueBar.js",
+    "src/extension/venueLiveSwitch.wiring.test.js",
+    "tests/e2e/instagram-venue-move.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "file": "src/extension/venueBar.js",
+          "severity": "high",
+          "note": "閉じているあいだに移ってから開き直すと、30秒ごとの集計が二重に動く",
+          "handled": "直した: 開くときの切り替えは集計を始め直さない"
+        },
+        {
+          "file": "src/extension/venueBar.js",
+          "severity": "high",
+          "note": "前の投稿の PICK UP の控えが、帯の話題をもう一度描く",
+          "handled": "直した: 切り替えで控えを捨てる"
+        },
+        {
+          "file": "src/extension/venueBar.js",
+          "severity": "medium",
+          "note": "先に今の投稿の印を書き換えるので、前の投稿の集計を待つ条件が効かない",
+          "handled": "直した: 集計中の投稿を別に覚えて比べる"
+        },
+        {
+          "file": "src/extension/venueBar.js",
+          "severity": "medium",
+          "note": "新しい投稿のコメントが先に届いていると、その控えまで捨てる",
+          "handled": "直した: 控えが前の投稿のものときだけ捨てる"
+        }
+      ]
+    },
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "Codex の最後の指摘を直したあとの版を Grok が確認した"
+}

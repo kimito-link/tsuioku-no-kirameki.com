@@ -163,7 +163,10 @@ export function createPhonePostClient(opts) {
       }
       const late = unsure && unsure === state.unsure ? parsePhonePostState(body.states?.[unsure.id]) : null;
       if (late) {
-        addPost({ id: unsure.id, text: unsure.text, at: unsure.at, state: late.state, reason: late.reason, seen: false });
+        // 照会が重なると、同じ番号を2回並べてしまう。すでに並んでいる番号は足さない。
+        if (!state.posts.some((p) => p.id === unsure.id)) {
+          addPost({ id: unsure.id, text: unsure.text, at: unsure.at, state: late.state, reason: late.reason, seen: false });
+        }
         if (late.state === 'failed') state.unsure = null;
         else unsure.arrived = true;
       }

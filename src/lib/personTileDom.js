@@ -313,6 +313,8 @@ export function collectUnregisteredFaces(root, selector) {
   const out = [];
   for (const img of root.querySelectorAll(selector)) {
     if (img.closest('.nlsb-entry-proj')) continue; // 席へ飛ぶ演出の間だけの写し(本人の顔は席にある)
+    // イベントランキングの配信者の顔。配信者の行には影響力の札を付けない決まり（paintTopSupportRankStyleIntoElement.js）なので、部品の抜けではない
+    if (img.closest('[data-nl-influence-skip="broadcaster"]')) continue;
     if (!img.getAttribute('src') || nearestNoted(img)) continue; // 顔がまだ入っていない画像(使い回すカードの空きなど)は数えない
     const box = img.parentElement ? img.parentElement.closest('[id]') : null;
     out.push({ where: box ? box.id : 'unknown', cls: String(img.getAttribute('class') || img.tagName.toLowerCase()) });

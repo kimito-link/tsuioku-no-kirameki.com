@@ -1,0 +1,52 @@
+{
+  "reviewedSha": "b150b5ffd4403b3716491b91b9bc16dbb0e7a7ff",
+  "base": "ea28c186edf02e20b21b3def05e629b832821d88",
+  "at": "2026-12-30T22:26:14Z",
+  "fixedBy": "claude",
+  "what": "投稿のレポートに本人が返信した数を足す",
+  "why": "コメントにどれだけ答えているかを、読めている範囲で正直に出すため",
+  "files": [
+    "src/extension/marketing-export-entry.js",
+    "src/extension/marketingBroadcasterSameInChapters.test.js",
+    "src/extension/marketingMissingPartsNotice.test.js",
+    "src/extension/popup/report/htmlReportDocument.js",
+    "src/extension/popup/report/htmlReportPostWords.test.js",
+    "src/lib/atmosphereBalanceRender.js",
+    "src/lib/broadcasterProfileCard.js",
+    "src/lib/kiramekiAwardsSectionHtml.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/marketingComparisonCounts.test.js",
+    "src/lib/marketingEmotionColors.test.js",
+    "src/lib/marketingOperatorReport.js",
+    "src/lib/marketingOperatorReportHtml.js",
+    "src/lib/platform/marketingPageKind.test.js",
+    "src/lib/platform/marketingPlatformPlan.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/platform/postOwnerReplies.js",
+    "src/lib/platform/postOwnerReplies.test.js",
+    "src/lib/youtube/exportStoredComments.js"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": [
+        {
+          "file": "src/lib/platform/postOwnerReplies.js",
+          "severity": "high",
+          "note": "画面のスレッドから足した返信は isReply が無く、数に入らない",
+          "handled": "直した: replyLevel か parentId がある行も返信として数える"
+        },
+        {
+          "file": "src/lib/platform/postOwnerReplies.js",
+          "severity": "high",
+          "note": "チャンネル名があるだけで、本人の印を読めていないのに 0 件と書く",
+          "handled": "直した: YouTube は本人の印が付いた行が1つも無ければ「確認できず」と書く"
+        }
+      ]
+    }
+  ],
+  "note": "初回は差し戻し2件。直した差分を同じ AI に見せ直して承認。"
+}

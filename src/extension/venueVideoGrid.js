@@ -69,7 +69,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-venue-lane-stack.nlsb-vgrid .nl-story-userlane {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(188px, calc(50% - 5px)), 1fr));
-    align-items: flex-start;
+    align-items: stretch;
     gap: 8px 10px;
   }
   .nlsb-vgrid .nlsb-vgrid-unit {
@@ -81,6 +81,7 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   }
   .nlsb-vgrid .nlsb-vgrid-bubble {
     position: relative;
+    flex: 1 0 auto;
     box-sizing: border-box;
     width: 100%;
     padding: 5px 8px 6px;
@@ -219,9 +220,22 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     text-align: left;
   }
   .nlsb-vgrid .nlsb-vgrid-replies-head { font-weight: 700; color: #1d4ed8; margin-bottom: 2px; }
-  .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; }
+  .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion]:not(.nl-emotion-compact) .nlsb-vgrid-replies { margin-left: -16px; }
+  .nlsb-vgrid .nlsb-vgrid-reply { margin-top: 3px; overflow-wrap: anywhere; word-break: normal; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 4px;
+    min-height: 28px;
+    padding-left: 32px;
+  }
+  .nlsb-vgrid .nlsb-vgrid-reply :is(.nl-reply-author__face-link, .nl-reply-author > .nl-reply-author__face) { position: absolute; left: 0; top: 0; }
   .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__face { width: 28px; height: 28px; font-size: 13px; }
-  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; padding-left: 32px; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__name { max-width: 100%; }
+  .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__handle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; }
   .nlsb-vgrid .nlsb-vgrid-replies-more { font-size: 10px; }
 ` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid') + VIDEO_REPLY_AUTHOR_CSS;
 
@@ -295,6 +309,9 @@ export function createVenueVideoGrid(deps) {
   let videoGridReadAt = 0;
   /** 処理中の読み取りの番号(0=なし)。v0.1.2271: 古い読み取りが後の読み取りの印を消さないように */
   let videoGridInFlight = 0;
+  let videoGridInFlightSince = 0;
+  /** 席に反映した読み取りの番号。これより古い読み取りが後から返っても使わない */
+  let videoGridAppliedSeq = 0;
   let videoGridPending = false;
   let videoGridReadSeq = 0;
   /** v0.1.2271(TNKC-52): ライブへの切り替え・reset で増やす。読み取りの結果は、始めたときと同じ世代のときだけ使う */
@@ -320,6 +337,8 @@ export function createVenueVideoGrid(deps) {
   // 人がまだ居ない冷開きだけ短くする。人が出たあとは 5 秒のまま。
   // 既存の見回り（pollSpeech → paintStatStrip）に相乗りする。新しいタイマーは作らない。
   const VIDEO_GRID_COLD_GAP_MS = 1500;
+  /** 返事の来ない読み取りを待つ上限。過ぎたら次の見回りで読み直す */
+  const VIDEO_GRID_READ_WAIT_MS = 15_000;
   /**
    * v0.1.2354: 開いただけで最初の 1 ページ(more・約20件)を読んだ動画の鍵。動画 1 本につき 1 回だけ。
    *   全部読む(all)は自動で始めない(低スペック機で数千件を続けて読まない)。reset・別の動画で消す。
@@ -820,7 +839,7 @@ export function createVenueVideoGrid(deps) {
     const now = Date.now();
     // v0.1.2271(TNKC-52 #4): 間隔は「最後に読みに行った時刻」だけで決める。
     // v0.1.2359: 人が居るあとは 5 秒に 1 回。まだ 0 人の冷開きだけ 1.5 秒（キャッシュ済みは最初の読みで人が居るので 5 秒のまま）。
-    if (videoGridInFlight) { videoGridPending = true; return; }
+    if (videoGridInFlight && now - videoGridInFlightSince < VIDEO_GRID_READ_WAIT_MS) { videoGridPending = true; return; }
     const readGap = videoGridTotal > 0 ? VIDEO_GRID_READ_GAP_MS : VIDEO_GRID_COLD_GAP_MS;
     if (videoGridReadAt && now - videoGridReadAt < readGap) return;
     videoGridPending = false;
@@ -828,6 +847,7 @@ export function createVenueVideoGrid(deps) {
     const seq = videoGridReadSeq;
     const gen = videoGridGen;
     videoGridInFlight = seq;
+    videoGridInFlightSince = now;
     videoGridReadAt = now;
     // v0.1.2354: commentFeed が無い動画ページは、会場が開いているこの 5 秒に 1 回の読み取りに相乗りして読み直しを頼む(新しいタイマーなし)
     if (!deps.commentFeed || deps.commentFeed.alsoReread === true) askPageToReread(); // v0.1.2369: Twitch 録画は続きの読み込みと DOM の読み直しの両方
@@ -836,7 +856,8 @@ export function createVenueVideoGrid(deps) {
     Promise.resolve()
       .then(() => deps.getVideoBoard())
       .then((board) => {
-        if (!stillCurrent()) return;
+        if (!stillCurrent() || seq < videoGridAppliedSeq) return;
+        videoGridAppliedSeq = seq;
         // 同じ動画のカードを読めなかったときだけ前回の席を保つ。正常な空配列は反映する。
         if (videoGridSeatCount && videoGridBoardKey === forLive &&
             (board?.contentKind !== 'video' || !Array.isArray(board.rows))) return;

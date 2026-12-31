@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "b07dc6f09",
+  "base": "8d5a41ef8",
+  "at": "2026-12-30T08:42:00+00:00",
+  "fixedBy": "grok",
+  "what": "記録係が書けなかったコメントの書き直し(retryUnwrittenYtChatRows)でも、横の欄で記録を OFF にしている間は保存しない",
+  "why": "保存に失敗したあと記録を OFF にすると、書き直しが OFF の間にコメントを保存することがあったため",
+  "files": [
+    "extension-youtube/src/background-entry.js",
+    "src/lib/youtube/ytUnwrittenChatRows.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "gemini-4-neon-high",
+      "model": "Antigravity Gemini Neon (High)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/youtube/ytUnwrittenChatRows.test.js",
+          "line": 153,
+          "reason": "既存の順番の試験が bg.indexOf で最初の判定を探すため、書き直しに足した同じ判定を拾い、保存の仕事から判定が消えても通る",
+          "handled": "直した: YT_CHAT_ITEMS の位置より後ろだけで探すようにした(085c8ab47)"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/youtube/ytUnwrittenChatRows.test.js",
+          "line": 169,
+          "reason": "新しい試験が OFF のときの return と、覚え直しの予約先を確かめていない",
+          "handled": "直した: keep の予約先と return まで確かめるようにし、return を外すと赤になることを確かめた(085c8ab47)"
+        },
+        {
+          "severity": "低",
+          "file": "extension-youtube/src/background-entry.js",
+          "line": 446,
+          "reason": "OFF の間は 60 秒ごとに覚え直しが続く。ON に戻したあと新着が無いと最大 60 秒待つ",
+          "handled": "見送り: 書き直しの間隔は既存のまま。OFF の間は保存しない目的は満たしており、覚えているのは OFF の前に失敗した分だけ"
+        }
+      ]
+    }
+  ],
+  "note": "Antigravity の Gemini Neon に読み取り専用で差分と周辺コードを読ませた。指摘はコードで裏を取り、試験の2件を直した"
+}

@@ -205,7 +205,9 @@ const FEEL_METRICS = Object.freeze({
   newToBadgeMs: 'feel-new-to-badge-ms',
   pressToPaintMs: 'feel-press-ms',
   idleChangesPerMin: 'feel-idle-changes',
-  wrongPeople: 'feel-wrong-people'
+  wrongPeople: 'feel-wrong-people',
+  venueOpenMs: 'feel-venue-open-ms',
+  popOpenMs: 'feel-pop-open-ms'
 });
 
 /**

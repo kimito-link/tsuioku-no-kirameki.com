@@ -1,0 +1,78 @@
+{
+  "reviewedSha": "bd6ce88fd3fc6b118d80d3b408d63e48649124ad",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T12:05:00Z",
+  "fixedBy": "grok",
+  "what": "fix(consent): 同意と記録スイッチの読み書きを共有の Web Locks で順番に行う",
+  "why": "追憶の申請前点検(TNKC-155) 同意・契約・権限",
+  "files": [
+    ".pending-changelog/recording-consent-switch-race-1230.md",
+    "scripts/lib/discover-target.mjs",
+    "src/extension/popup-entry.js",
+    "src/extension/recording-consent-sw-entry.js",
+    "src/extension/recordingConsentInterleave.test.js",
+    "src/extension/recordingConsentUi.js",
+    "src/extension/recordingConsentYouTubeButton.test.js",
+    "src/extension/recordingToggle.js",
+    "src/extension/venueFirstHint.js",
+    "src/extension/venueFirstHintConsent.test.js",
+    "src/lib/recordingConsent.js",
+    "src/lib/recordingConsent.test.js",
+    "src/lib/recordingConsentLastAction.test.js",
+    "src/lib/recordingConsentLateOff.test.js",
+    "src/lib/recordingConsentOrder.test.js",
+    "src/lib/recordingConsentRestart.test.js",
+    "src/lib/recordingConsentSwitchRace.test.js",
+    "src/lib/recordingConsentWriteInventory.test.js",
+    "src/lib/youtube/ytMergedIsolation.js",
+    "tests/e2e/recording-consent.spec.js",
+    "tests/setup/recordingLocks.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "承認",
+      "url": "https://muse.ai/thread/c17f9e19-d27f-4cea-902c-69fabfd49ce8",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 112,
+          "reason": "書き込みが5秒の時間切れを超えて止まり、その間に画面や裏方が閉じると、遅れて届いた ON を OFF に戻す処理も消える",
+          "handled": "見送り: 保存が5秒止まる異常時に限られる。閉じた画面をまたいで元に戻すには永続的な記録が要り、承認済みの書き込み処理を大きく変えるため"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 120,
+          "reason": "時間切れのあと ON を OFF に戻す処理が、その後に利用者が改めて押した ON まで OFF に戻す",
+          "handled": "見送り: 保存値だけでは、遅れて届いた前の ON と利用者が後から押した ON を区別できない。後からの操作を見分けるには、別の画面や裏方も含めて操作ごとの記録が必要で、承認済みの処理を変えるため再レビューが要る。ずれる場合も記録しない側に倒れる"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 75,
+          "reason": "鍵の待ち時間が15秒を超えた OFF は実行されず、表示が保存済みの状態へ戻り、再操作が必要になる",
+          "handled": "見送り: 通常は各操作が5秒で鍵を放す。15秒を超えた場合も黙って消えず、表示は保存済みの状態に戻る。待ち時間の変更は再レビューが要るため今回は変えない"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 236,
+          "reason": "OFF と初期化の前に読む readBeforeStop は結果を使わず、読み出しが止まると最大1.5秒、後ろの操作を待たせる",
+          "handled": "見送り: 外すだけの小さな変更だが、承認済みの書き込み前の動作が変わり再レビューが要る。通常は読み出しがすぐ返り、止まる場合も上限があるため、後の整理に回す"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 305,
+          "reason": "Web Locks が無い環境では更新時の知らせ（noticeOnUpdate）も失敗する",
+          "handled": "見送り: 裏方の呼び出し元（extension/background.js）は catch で受け止めており、未処理の例外にはならない。Web Locks が無いときは記録を始めない今の動きを保つ"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の再レビュー #2438 v8。前回の2件（同じスイッチの素早い ON→OFF、別の窓のボタンが古い読み出しで両方を ON に戻す）は解消、止める問題なし。Muse は添付差分のみで確認し、実リポジトリでのテストは実行していない。"
+}

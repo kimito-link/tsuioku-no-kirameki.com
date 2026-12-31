@@ -5,8 +5,8 @@ import { normalizeVideoComment } from '../videoWatch/videoCommentDetail.js';
 import { classifyCommentEmotion, summarizeVenueMood } from '../commentEmotionHeatmap.js';
 import { commentSentiment } from '../commentSentiment.js';
 import { isNegativeHidden } from '../negativeVisibility.js';
-import { isNiconicoAnonymousUserId } from '../nicoAnonymousDisplay.js';
-import { anonymousDisplayLabel, nicoUserPageUrl } from '../nicoUserPage.js';
+import { anonymousNumberedDisplayName, isNiconicoAnonymousUserId } from '../nicoAnonymousDisplay.js';
+import { nicoUserPageUrl } from '../nicoUserPage.js';
 import { resolveViewerBehaviorAvatarUrl } from '../viewerBehavior.js';
 import { faceForRowKey } from '../avatarFallbackFromUrl.js';
 import { buildPageCaptureGauge } from '../pageCaptureGauge.js';
@@ -53,7 +53,10 @@ function personOf(row) {
   const id = typeof rawId === 'string' || (typeof rawId === 'number' && Number.isFinite(rawId)) ? String(rawId).trim() : '';
   const anon = isNiconicoAnonymousUserId(id);
   const rawName = row?.nickname || row?.name;
-  const name = anon ? anonymousDisplayLabel(id) : (typeof rawName === 'string' ? rawName.trim() : '') || '名前は未取得';
+  // 保存の名前が、見える文字のない名前(ハングルの穴埋め U+3164 だけ等)なら名前は無いものとして扱う。
+  const visibleName = typeof rawName === 'string' ? rawName.replace(/[\s\u3164\u115f\u1160\u2800\uffa0]+/g, ' ').trim() : '';
+  // 匿名(タイムシフトの hashed ID・a:)でも、保存に本当の名前があればそれを出す。名前が「匿名」などの置き字だけなら従来どおり「匿名NNN」。
+  const name = anon ? anonymousNumberedDisplayName(id, visibleName) : visibleName || '名前は未取得';
   let avatar = '';
   try { const u = new URL(String(row?.avatarUrl || '')); if (u.protocol === 'https:' && /(^|\.)(nimg\.jp|nicovideo\.jp)$/.test(u.hostname)) avatar = u.href; } catch { /* 導出か個別identicon */ }
   const inline = typeof row?.avatarUrl === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(row.avatarUrl) ? row.avatarUrl : '';
