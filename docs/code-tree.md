@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1926 件
+## ⚠️ 役割コメントが無いソース 24 / 1928 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (563)
+- 📁 **.cross-review/** (565)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -611,8 +611,10 @@
   - `20261231-3fa003d30.json`
   - `20261231-66e65fb16.json`
   - `20261231-6bb0801b6.json`
+  - `20261231-71b6343d.json`
   - `20261231-763a5514e.json`
   - `20261231-778cf957e.json`
+  - `20261231-7cf8928f.json`
   - `20261231-822c34a03.json`
   - `20261231-86d500b78.json`
   - `20261231-a410235f7.json`
@@ -1955,7 +1957,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4140)
+- 📁 **src/** (4144)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2569,7 +2571,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3538)
+  - 📁 **lib/** (3542)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2600,12 +2602,16 @@
     - 📁 **fixtures/** (2)
       - `interceptLearn.sample.json`
       - `nicoliveVisitorJoinSignal.placeholder.json`
-    - 📁 **instagram/** (6)
+    - 📁 **instagram/** (10)
       - `igHomePost.js` — Instagram の一覧(ホーム・プロフィール・発見)で、いま見えている投稿のリンクを探す(DOM を読むだけ)。
       - `igHomePost.test.js`
       - `igParse.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `igParse.test.js`
       - `igPostCard.test.js`
+      - `igPostReport.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `igPostReport.test.js`
+      - `igPostReportInput.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+      - `igPostReportInput.test.js`
       - `igReelComments.js` — 【層】L2 ページの物を探す層(渡された doc を読むだけ・通信・storage なし)
     - 📁 **kick/** (14)
       - `kickApi.js` — kick.com のページ自身が使う API(/api/v2/channels/<slug>)の応答を、形を確かめて読む(純関数)

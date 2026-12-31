@@ -1353,6 +1353,8 @@
 | `src/lib/inlinePlacementNarrowHint.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/inlinePopupHostPrimaryPick.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/inlinePopupIframeVisibilityPolicy.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/instagram/igPostReport.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/instagram/igPostReportInput.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/interceptAvatarHydration.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/interceptBinaryTextExtract.js` | 1 | ページ傍受 |
 | `src/lib/interceptCacheMerge.js` | 1 | ポップアップ(応援レーン) |

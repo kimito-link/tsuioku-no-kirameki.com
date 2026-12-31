@@ -1060,7 +1060,7 @@
   - `app/supporter.html`
   - `app/referral-passthrough.js`
   - `tsuioku-no-kirameki/tokushoho.html`
-<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 81</summary>
+<details><summary>🗂 このカテゴリの全担当ファイル(自動分類) 83</summary>
 
 - `extension-youtube/marketing-export-guard.js` — マーケ分析タブ(marketing-export.html)の「何があっても開く」保険。
 - `extension-youtube/marketing-export.js` — ニコ生版 marketing-export-entry.js(本物)+ YouTube の記録を読む入口のバンドル
@@ -1094,6 +1094,8 @@
 - `src/lib/htmlReportConceptGuide.js` — HTML レポート用キャラガイド（この拡張の説明／保存ページの使い方）
 - `src/lib/htmlReportEmbed.js` — v0.1.1854: 旧「HTMLレポート」(コメント全文・検索・CSV・ユーザー別・自分のコメント等)を、
 - `src/lib/htmlText.js` — HTML に文字列を流し込むときの最小の共有部品(純粋関数)。
+- `src/lib/instagram/igPostReport.js` — 【層】L0 判定層(純粋関数・I/O禁止)
+- `src/lib/instagram/igPostReportInput.js` — 【層】L0 判定層(純粋関数・I/O禁止)
 - `src/lib/kpiValueSplit.js` — マーケHTMLの KPI カード(v0.1.2315)。
 - `src/lib/liveviewErrorReport.js` — 純Web③(app.tsuioku-no-kirameki.com)専用の最小エラーレポータ(v0.1.1130)。
 - `src/lib/marketingCheers.js` — マーケ分析レポートの「前向きなコメント」の集計の正本(純関数・I/O なし)。
@@ -2199,9 +2201,6 @@
 ### 💾 記録件数 (1版)
 - `v0.1.2732` 2026-12-31 — 投稿のレポートに、本人が返信した数を足しました
 
-### 📥 コメント取得 (1版)
-- `v0.1.2716` 2026-12-30 — /live/ の直近発言が読めなかったとき「なし」に見せない
-
 ### 🏟 会場・席 (10版)
 - `v0.1.2730` 2026-12-31 — 会場の返信つきカードが枠に収まるようになりました
 - `v0.1.2729` 2026-12-31 — 別の投稿へ移ると、会場の話題も替わります
@@ -2233,7 +2232,8 @@
 - `v0.1.2720` 2026-12-30 — 全部隠したときギフトの合計が残るのを直した
 - `v0.1.2719` 2026-12-30 — 同意していないフォロー先の調べものがレポートに出ないようにしました
 
-### その他 (5版)
+### その他 (6版)
+- `v0.1.2736` 2026-12-31 — Instagram投稿のレポートを読みやすくしました
 - `v0.1.2734` 2026-12-31 — タイムシフトの「ほか◯行」が確実に開きます
 - `v0.1.2733` 2026-12-31 — 投稿日が1日前になることがあるのを直しました
 - `v0.1.2728` 2026-12-31 — 合言葉つきのツイキャス録画で理由を表示
