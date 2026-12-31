@@ -2,7 +2,9 @@
 //   全サービスのライブと動画・録画で、横の欄の「シェア」を押し、題・配信者・数字・応援者がカードに載り、
 //   画像として保存でき、X の投稿画面へ渡す文とリンクが合っているかを見る。本物のサイトにはつながない。
 import fs from 'node:fs/promises';
-import { test, expect } from './fixtures.js';
+import { test, testOffline, expect } from './fixtures.js';
+import { expectOwnUiKeptFromTranslate } from './pageTranslateGuard.js';
+import { pressAndReadOpenedUrl } from './personPages.js';
 import { buildNicoVideoWatchCardModel } from '../../src/lib/niconico/nicoVideoWatchCard.js';
 import { buildVodVideoWatchCardModel } from '../../src/lib/videoWatch/videoWatchCard.js';
 import { buildYtVideoWatchCardModel } from '../../src/lib/youtube/ytVideoWatchCard.js';
@@ -53,6 +55,43 @@ async function start(context) {
 }
 
 /**
+ * コメントを記録し、同じ配信のページを開く。
+ * @param {import('@playwright/test').Page} seed
+ * @param {string} url
+ * @param {{ videoId: string, title: string, broadcasterName: string, broadcasterIconUrl?: string, isLive: boolean }} meta
+ * @param {object[]} items
+ */
+async function openLive(seed, url, meta, items) {
+  await seed.evaluate(async ({ url, meta, items }) => {
+    await chrome.storage.local.set({ yt_last_stream_url: { url, key: meta.videoId, at: Date.now() } });
+    await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: meta });
+    await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: meta.videoId, items } });
+  }, { url, meta, items });
+
+  const tab = await seed.context().newPage();
+  const twitch = meta.videoId.startsWith('tw.');
+  if (twitch) {
+    // 配信情報の取得を遮断すると、Twitch の読み取り側は日付から別の配信キーを作り、記録が切り替わる。
+    const [, login, id] = meta.videoId.split('.');
+    const user = {
+      login, stream: { id }, displayName: meta.broadcasterName,
+      broadcastSettings: { title: meta.title }, profileImageURL: meta.broadcasterIconUrl || ''
+    };
+    await tab.route('https://gql.twitch.tv/gql', (route) =>
+      /\bstream\s*\{/.test(route.request().postData() || '')
+        ? route.fulfill({ json: { data: { user } }, headers: { 'access-control-allow-origin': '*' } })
+        : route.abort());
+  }
+  await tab.goto(url);
+  if (twitch) {
+    await expect.poll(() => seed.evaluate(async () =>
+      (await chrome.storage.local.get('yt_diag_tw_chat')).yt_diag_tw_chat?.streamKey
+    )).toBe(meta.videoId);
+  }
+  return tab;
+}
+
+/**
  * 「シェア」を押して、できたカードの中身・投稿の文・保存した画像を返す。
  * @param {import('@playwright/test').Page} panel 横の欄
  * @param {string} name 撮った画面の名前
@@ -86,14 +125,12 @@ for (const [tag, key, url, person] of LIVES) {
     const seed = await context.newPage();
     await seed.goto(`${base}/yt-comeview.html`);
     const now = Date.now();
-    await seed.evaluate(async ([k, u, items]) => {
-      await chrome.storage.local.set({ yt_last_stream_url: { url: u, key: k, at: Date.now() } });
-      await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId: k, title: '冬の夜の見本配信', broadcasterName: '見本の配信者', isLive: true } });
-      await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: k, items } });
-    }, /** @type {const} */ ([key, url, [1, 1, 1, 2, 2, 3].map((n, i) => ({ id: `c${i}`, channelId: person(n), name: `見本さん${n}`, text: `こんばんは${i}`, kind: 'text', amount: 0, currency: '', postedAtMs: now - 9000 + i * 1000, iconUrl: '' }))]));
+    const meta = { videoId: key, title: '冬の夜の見本配信', broadcasterName: '見本の配信者', isLive: true };
+    const tab = await openLive(seed, url, meta, [1, 1, 1, 2, 2, 3].map((n, i) => ({
+      id: `c${i}`, channelId: person(n), name: `見本さん${n}`, text: `こんばんは${i}`, kind: 'text',
+      amount: 0, currency: '', postedAtMs: now - 9000 + i * 1000, iconUrl: ''
+    })));
     await seed.close();
-    const tab = await context.newPage();
-    await tab.goto(url);
     const panel = await context.newPage();
     await panel.setViewportSize({ width: 420, height: 900 });
     await panel.goto(`${base}/yt-sidepanel.html`);
@@ -163,7 +200,7 @@ for (const [tag, platform, key, url, storageKey, build] of VIDEOS) {
   });
 }
 
-for (const width of [390, 1280]) test(`ニコニコ生放送(幅${width}): X へは画像をコピーして渡し、名前は外せて、その選び方を覚える`, async ({ context }) => {
+for (const width of [390, 1280]) testOffline(`ニコニコ生放送(幅${width}): X へは画像をコピーして渡し、名前は外せて、その選び方を覚える`, async ({ context }) => {
   const { sw, base } = await start(context);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await sw.evaluate((rows) => chrome.storage.local.set({ nls_comments_lv888888888: rows, nls_last_watch_url: 'https://live.nicovideo.jp/watch/lv888888888' }),
@@ -207,11 +244,14 @@ for (const width of [390, 1280]) test(`ニコニコ生放送(幅${width}): X へ
   expect(Number(await panel.evaluate(() => document.body.dataset.shots))).toBeGreaterThanOrEqual(2);
 
   await panel.bringToFront();
-  const [x] = await Promise.all([context.waitForEvent('page'), panel.locator('#shareCardXBtn').click()]);
-  await expect.poll(() => x.url()).toMatch(/^https:\/\/x\.com\/intent\/post\?/);
-  expect(new URL(x.url()).searchParams.get('hashtags')).toBe('追憶のきらめき');
-  await panel.bringToFront();
+  // 新しいタブの最初の通信は route より先に出ることがある。外へはつながず、Chrome が開いたタブの行き先を読む。
+  const intent = await pressAndReadOpenedUrl(panel, () => panel.locator('#shareCardXBtn').click());
+  expect(intent).toMatch(/^https:\/\/x\.com\/intent\/post\?/);
+  const params = new URL(intent).searchParams;
+  expect(params.get('hashtags')).toBe('追憶のきらめき');
+  expect(params.get('url')).toBe('https://live.nicovideo.jp/watch/lv888888888');
   expect(await panel.evaluate(async () => (await navigator.clipboard.read())[0].types)).toEqual(['image/png']);
+  await expectOwnUiKeptFromTranslate(context);
 });
 
 test('本人のアイコンは、ボタンで許可したときだけ読みに行く', async ({ context }) => {
@@ -226,13 +266,12 @@ test('本人のアイコンは、ボタンで許可したときだけ読みに�
   await panel.setViewportSize({ width: 420, height: 900 });
   await panel.goto(`${base}/yt-comeview.html`);
   const key = 'tw.testchan.41234567890';
-  await panel.evaluate(async (k) => {
-    await chrome.storage.local.set({ yt_last_stream_url: { url: 'https://www.twitch.tv/testchan', key: k, at: Date.now() } });
-    await chrome.runtime.sendMessage({ type: 'YT_STREAM_META', payload: { videoId: k, title: '見本', broadcasterName: '見本の配信者', broadcasterIconUrl: 'https://static-cdn.jtvnw.net/share/c.png', isLive: true } });
-    await chrome.runtime.sendMessage({ type: 'YT_CHAT_ITEMS', payload: { videoId: k, items: [{ id: 'c1', channelId: 'tw:1001', name: '見本さん1', text: 'こんばんは', kind: 'text', amount: 0, currency: '', postedAtMs: Date.now() - 5000, iconUrl: 'https://static-cdn.jtvnw.net/share/p.png' }] } });
-  }, key);
-  const tab = await context.newPage();
-  await tab.goto('https://www.twitch.tv/testchan');
+  const url = 'https://www.twitch.tv/testchan';
+  const meta = { videoId: key, title: '見本', broadcasterName: '見本の配信者', broadcasterIconUrl: 'https://static-cdn.jtvnw.net/share/c.png', isLive: true };
+  const tab = await openLive(panel, url, meta, [{
+    id: 'c1', channelId: 'tw:1001', name: '見本さん1', text: 'こんばんは', kind: 'text',
+    amount: 0, currency: '', postedAtMs: Date.now() - 5000, iconUrl: 'https://static-cdn.jtvnw.net/share/p.png'
+  }]);
   await panel.goto(`${base}/yt-sidepanel.html`);
   await tab.bringToFront();
   await share(panel, 'faces-before', (s) => s.includes('1位 見本さん1'));

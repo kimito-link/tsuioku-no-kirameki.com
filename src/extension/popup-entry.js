@@ -165,6 +165,7 @@ import { buildRoomHeatMirrorSnapshot } from '../lib/roomHeatMirror.js';
 //   が paint に使った rows(IDB read 済み)をそのまま渡すだけ=publish 経路に新規 storage read を足さない。
 import { buildSessionSummaryMirrorSnapshot } from '../lib/sessionSummaryMirror.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
+import { refetchGiftRankingWhenConsentSettled, setGiftRankingStorageIfConsented } from './consentGiftRankingWrite.js';
 import { eventScoreRankingStorageKey, pickEventLaneScoreRows } from '../lib/eventScoreRankingRelay.js';
 import { eventVotingRankingStorageKey } from '../lib/auditionEventRankingApi.js';
 import { buildEventRankingReportModel } from '../lib/eventRankingReportModel.js';
@@ -13339,7 +13340,7 @@ async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
     if (subApp) giftPersist[giftSubKey] = subApp;
     if (throws?.length) giftPersist[giftThrowsKey] = throws;
     if (Object.keys(giftPersist).length > 0) {
-      await chrome.storage.local.set(giftPersist);
+      await setGiftRankingStorageIfConsented(giftPersist);
     }
   } catch {
     /* best-effort */
@@ -13347,6 +13348,19 @@ async function syncKokenGiftHistoryForPopup(liveId, opts = {}) {
     _kokenGiftPopupSyncInFlight = false;
   }
 }
+
+// 同意が済んだら、横の欄のギフト履歴も待ちを戻して取り直す。
+refetchGiftRankingWhenConsentSettled({
+  reset() {
+    _kokenGiftPopupSyncLastAt = 0;
+  },
+  refetch() {
+    if (!hasExtensionContext()) return;
+    const lid = String(watchPopupLastPaintedLiveId || '').trim().toLowerCase();
+    if (!isBroadcastId(lid)) return;
+    void syncKokenGiftHistoryForPopup(lid);
+  }
+});
 
 /**
  * v0.1.616: popup 側の北極星描画経路の可観測化。content の externalFetchProbe で

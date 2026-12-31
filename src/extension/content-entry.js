@@ -418,6 +418,7 @@ import {
   resolveKokenGiftHistoryTarget
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
+import { refetchGiftRankingWhenConsentSettled, setGiftRankingStorageIfConsented } from './consentGiftRankingWrite.js';
 import { shouldRunExternalFetchWhileHidden } from '../lib/hiddenTabExternalFetchGate.js';
 import {
   pickAuditionContextFromEntryItems,
@@ -2588,8 +2589,7 @@ window.addEventListener('message', (e) => {
   if (items.length > 0) {
     const r = aggregateGiftHistoryThrows(items, Date.now());
     if (r.storageTouched) {
-      chrome.storage.local
-        .set({ [`nls_gift_history_throws_${lid}`]: r.next })
+      void setGiftRankingStorageIfConsented({ [`nls_gift_history_throws_${lid}`]: r.next })
         .catch((err) => {
           if (!isContextInvalidatedError(err)) {
             /* best-effort */
@@ -15066,7 +15066,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
         });
         if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
         try {
-          await chrome.storage.local.set({
+          await setGiftRankingStorageIfConsented({
             [kokenContribStorageKey(lid)]: {
               rows: mirror.rows,
               capturedAt: mirror.capturedAt,
@@ -15185,7 +15185,7 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
         });
         if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
         try {
-          await chrome.storage.local.set({
+          await setGiftRankingStorageIfConsented({
             [nicoadContribStorageKey(lid)]: {
               rows: mirror.rows,
               capturedAt: mirror.capturedAt,
@@ -15440,7 +15440,7 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
         if (subApp) persist[subKey] = subApp;
         if (throws?.length) persist[throwsKey] = throws;
         if (Object.keys(persist).length === 0) return;
-        await chrome.storage.local.set(persist);
+        await setGiftRankingStorageIfConsented(persist);
       } catch (err) {
         if (!isContextInvalidatedError(err)) {
           /* best-effort */
@@ -15451,6 +15451,21 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
     /* no-op: 次 tick で自己回復 */
   }
 }
+
+// 同意が済んだら、取り直しの待ちを戻してすぐ取り直す。
+refetchGiftRankingWhenConsentSettled({
+  reset() {
+    _kokenContribApiLastAttemptAt = 0;
+    _nicoadContribApiLastAttemptAt = 0;
+    _kokenGiftHistoryApiLastAttemptAt = 0;
+  },
+  refetch() {
+    if (isAutopatrolTab()) return;
+    maybeFetchKokenContribRankingMirrorOnce();
+    maybeFetchNicoadContribRankingMirrorOnce();
+    maybeFetchKokenGiftHistoryMirrorOnce();
+  }
+});
 
 /** 配信者プロフィール取得（nvapi + プロフィール HTML）の再入抑止。プロフィールは滅多に変わらない。 */
 const BROADCASTER_PROFILE_API_MIN_GAP_MS = 5 * 60 * 1000;
@@ -18277,7 +18292,7 @@ async function persistGiftSubAppHistoryFromIframeRelay(liveId, items, totalCount
     const bag = await chrome.storage.local.get(key);
     const merged = mergeGiftSubAppHistoryPayload(bag?.[key], domPayload);
     if (!merged) return;
-    await chrome.storage.local.set({ [key]: merged });
+    if (!(await setGiftRankingStorageIfConsented({ [key]: merged }))) return;
     _giftSubAppHistoryCache.history = merged.history;
     _giftSubAppHistoryCache.totalCounts = merged.totalCounts;
     _giftSubAppHistoryCache.lastObservedAt = merged.capturedAt;
@@ -18351,7 +18366,7 @@ async function persistGiftSubAppHistoryNow() {
     observedFrames: cache.observedFrames
   };
   try {
-    await chrome.storage.local.set({
+    await setGiftRankingStorageIfConsented({
       [giftSubAppHistoryStorageKey(lid)]: payload
     });
   } catch (err) {
