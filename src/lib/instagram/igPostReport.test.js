@@ -147,6 +147,10 @@ describe('インスタの投稿レポートの表示', () => {
     const r = buildIgPostReport({ ...base, comments: words.map((t, i) => c(String(i), `u${i}`, t)) });
     expect(r.topics.map((t) => t.word)).toEqual([]);
   });
+  it('コメントの日時に年を付ける(昔の投稿で、去年の話か今年の話か分かるように)', () => {
+    const d = dom({ comments: [{ ...c('1', 'ana', 'nice'), postedAtMs: new Date(2025, 2, 4, 20, 52).getTime() }] });
+    expect(d.querySelector('time').textContent).toBe('2025/3/4 20:52');
+  });
   it('話題が1つも無いときは、読めたコメントを最初から開いて見せる', () => {
     expect(dom({ comments: [c('1', 'ana', 'nice')] }).querySelector('.ig-report-all').hasAttribute('open')).toBe(true);
     expect(dom().querySelector('.ig-report-all').hasAttribute('open')).toBe(false);

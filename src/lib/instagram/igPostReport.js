@@ -376,7 +376,7 @@ function timeText(ms) {
   if (!n) return '';
   const d = new Date(n);
   const pad = (/** @type {number} */ x) => String(x).padStart(2, '0');
-  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 /** @param {IgReportComment} c */
