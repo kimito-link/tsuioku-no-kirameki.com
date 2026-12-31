@@ -142,6 +142,15 @@ describe('インスタの投稿レポートの表示', () => {
     expect(a.querySelector('img').hasAttribute('data-face-on-error')).toBe(true);
     expect(b.querySelector('img').src).toMatch(/^data:/);
   });
+  it('go や need のような、それだけでは話題が分からない動詞を話題にしない', () => {
+    const words = ['they must go', 'time to go now', 'go through it', 'I need it', 'you need that', 'need more'];
+    const r = buildIgPostReport({ ...base, comments: words.map((t, i) => c(String(i), `u${i}`, t)) });
+    expect(r.topics.map((t) => t.word)).toEqual([]);
+  });
+  it('話題が1つも無いときは、読めたコメントを最初から開いて見せる', () => {
+    expect(dom({ comments: [c('1', 'ana', 'nice')] }).querySelector('.ig-report-all').hasAttribute('open')).toBe(true);
+    expect(dom().querySelector('.ig-report-all').hasAttribute('open')).toBe(false);
+  });
   it('プロフィールと比較は、渡された部品をその章に置く', () => {
     const d = dom({ profileHtml: '<p id="pf">p</p>', compareHtml: '<p id="cp">c</p>' });
     expect(d.querySelector('#pf').closest('section').querySelector('h2').textContent).toBe('投稿の中身と投稿者');

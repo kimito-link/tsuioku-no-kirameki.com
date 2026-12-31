@@ -154,7 +154,8 @@ function isVisitedText(text) {
 }
 
 /** 話題の名前にならない英語(動詞の添え語・「私の」・「だって」) */
-const NOT_TOPICS = new Set(['away', 'back', 'down', 'off', 'out', 'over', 'up', 'mine', 'yours', 'cause', 'cos', 'coz']);
+const NOT_TOPICS = new Set(['away', 'back', 'down', 'off', 'out', 'over', 'up', 'mine', 'yours', 'cause', 'cos', 'coz',
+  'come', 'did', 'get', 'go', 'going', 'gone', 'got', 'keep', 'know', 'let', 'make', 'need', 'put', 'say', 'see', 'take', 'think', 'want', 'went']);
 
 /** 質問の形のコメントか @param {string} text */
 function isQuestionText(text) {
@@ -471,7 +472,7 @@ function talkSection(r, masked) {
   }
   if (r.readCount > 0 && !r.topics.length) parts.push(note('2人以上が書いた話題は、読めた範囲にはありません。'));
   if (r.comments.length) {
-    parts.push(`<details class="ig-report-all"><summary>読めたコメント全部(${r.comments.length.toLocaleString('ja-JP')}件)</summary>${quoteListHtml(r.comments)}</details>`);
+    parts.push(`<details class="ig-report-all"${r.topics.length ? '' : ' open'}><summary>読めたコメント全部(${r.comments.length.toLocaleString('ja-JP')}件)</summary>${quoteListHtml(r.comments)}</details>`);
   }
   return section('コメントで話されていたこと', parts.join(''));
 }
