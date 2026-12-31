@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1925 件
+## ⚠️ 役割コメントが無いソース 24 / 1926 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (547)
+- 📁 **.cross-review/** (552)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -602,10 +602,13 @@
   - `20261231-04b901956.json`
   - `20261231-08b81b9e4.json`
   - `20261231-126f427d5.json`
+  - `20261231-1b20ac15f.json`
+  - `20261231-3fa003d30.json`
   - `20261231-6bb0801b6.json`
   - `20261231-822c34a03.json`
   - `20261231-86d500b78.json`
   - `20261231-a410235f7.json`
+  - `20261231-b150b5ffd.json`
   - `20261231-bb2dd2800.json`
   - `20261231-bd0c35115.json`
   - `20261231-c165e2326.json`
@@ -613,6 +616,8 @@
   - `20261231-ca69d6abc.json`
   - `20261231-e046674d0.json`
   - `20261231-eb46a29d5.json`
+  - `20261231-eb65b1449.json`
+  - `20261231-ecf578033.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -1939,7 +1944,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4135)
+- 📁 **src/** (4138)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2552,7 +2557,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3534)
+  - 📁 **lib/** (3537)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -2679,7 +2684,7 @@
       - `nicoVideoWatchMeta.js` — 【層】L0 判定層(純粋関数・I/O禁止)
       - `nicoVideoWatchMeta.test.js`
       - `nicoVideoWatchSm9RealDom.test.js`
-    - 📁 **platform/** (125)
+    - 📁 **platform/** (127)
       - 📁 **__fixtures__/** (1)
         - `eventStanding.2026-11-21.json`
       - `backlogOnReopen.wiring.test.js`
@@ -2760,6 +2765,8 @@
       - `platformSubBoard.js` — 各サービスの「2つめの公式ランキング」(Twitch・Kick のギフトサブの順位など)を、
       - `platformSubBoard.test.js`
       - `popLoadingEnds.test.js`
+      - `postOwnerReplies.js` — 投稿した本人が返信した数。読めたコメントの中の返信だけを数える。
+      - `postOwnerReplies.test.js`
       - `recordKeyPlatform.js` — 記録の鍵(配信キー・録画の鍵) → サービス。横の欄が「いまどのサービスの記録を見せているか」を決める正本。
       - `recordKeyPlatform.test.js`
       - `recordKeyPlatform.wiring.test.js`
@@ -4588,6 +4595,7 @@
     - `marketingHeroCopyFallback.test.js`
     - `marketingHtmlAdvisorAvatars.js` — マーケ分析HTML内のキャラアイコン（単体HTMLで表示するため data URI）。
     - `marketingHtmlFollowerNounParity.test.js`
+    - `marketingNarrowCss.test.js`
     - `marketingNumberDrift.test.js`
     - `marketingNumberLocale.test.js`
     - `marketingOperatorDashboard.test.js`
@@ -6167,7 +6175,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (301)
+- 📁 **tests/** (302)
   - 📁 **contract/** (13)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6182,7 +6190,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (277)
+  - 📁 **e2e/** (278)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6282,6 +6290,7 @@
     - `marketing-gift-sub-ledger-label.spec.js`
     - `marketing-growth-meter-zero.spec.js`
     - `marketing-report-contrast.spec.js`
+    - `marketing-report-narrow.spec.js`
     - `marketing-report-truth.spec.js`
     - `marketing-support-arrival-currency-unit.spec.js`
     - `marketing-yt-superchat-moment-amount.spec.js`

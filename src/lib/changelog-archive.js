@@ -24,6 +24,14 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2712',
+    date: '2026-12-30',
+    summary: '記録を OFF にすると動画・録画のコメントも記録しません',
+    items: Object.freeze([
+      '横の欄の記録のスイッチを OFF にしている間は、動画・録画のコメントを記録の箱に残さないようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2711',
     date: '2026-12-30',
     summary: '1年前の同じ日の番組を別の配信として数えます',
