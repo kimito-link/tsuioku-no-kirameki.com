@@ -302,6 +302,8 @@ export function createRecordingConsentOwner(storage) {
         ...Object.fromEntries(RECORDING_KEYS.map((k) => [k, false]))
       });
     }, { allowWithoutLock: true }),
+    /** 同意の値が保存にあるか */
+    isWritten: async () => (await storage.get([KEY_RECORDING_CONSENT]))[KEY_RECORDING_CONSENT] !== undefined,
     /** 更新したとき: まだ何も知らせていない人に一度だけ知らせる */
     async noticeOnUpdate() {
       await withRecordingConsentLock(async (tx) => {
