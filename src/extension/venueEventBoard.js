@@ -9,6 +9,7 @@ import { eventScoreRankingStorageKey } from '../lib/eventScoreRankingRelay.js';
 import { showFaceOnError } from '../lib/faceOnError.js';
 import { buildVenueEventBoardView, eventBoardsFromNicoStore } from '../lib/venueEventBoardView.js';
 import { isYtPseudoLvShape } from '../lib/youtube/ytPseudoLv.js';
+import { recordingConsentBecameSettled } from './recordingConsentGate.js';
 
 export const VENUE_EVENT_BOARD_READ_MS = 60_000;
 /** まだ何も出せていないうちに読めなかったときの、次に読むまでの間(失敗が続けば倍にする) */
@@ -129,6 +130,7 @@ export function createVenueEventBoard(deps) {
   let nextReadAt = 0;
   let failures = 0;
   let reading = false;
+  let consentReread = false;
   let sig = '';
 
   /** @param {number} nowMs */
@@ -185,6 +187,7 @@ export function createVenueEventBoard(deps) {
   });
 
   const reset = () => {
+    consentReread = false;
     live = '';
     boards = [];
     index = 0;
@@ -214,6 +217,13 @@ export function createVenueEventBoard(deps) {
     } finally {
       reading = false;
     }
+    if (consentReread) {
+      consentReread = false;
+      nextReadAt = 0;
+      paint(nowMs);
+      await tick();
+      return;
+    }
     const wait = failures && !boards.length ? VENUE_EVENT_BOARD_RETRY_MS * 2 ** (failures - 1) : VENUE_EVENT_BOARD_READ_MS * 2 ** failures;
     nextReadAt = nowMs + Math.min(MAX_WAIT_MS, wait);
     paint(nowMs);
@@ -222,6 +232,11 @@ export function createVenueEventBoard(deps) {
   /** ニコ生の保存値が新しくなったら次の見回りで読む @param {Record<string, unknown>} changes */
   const onStorageChanged = (changes) => {
     if (live && eventScoreRankingStorageKey(live) in changes) nextReadAt = 0;
+    if (live && !isYtPseudoLvShape(live) && recordingConsentBecameSettled(changes)) {
+      nextReadAt = 0;
+      if (reading) consentReread = true;
+      else void tick();
+    }
   };
 
   return { el, tick, onStorageChanged, reset };
