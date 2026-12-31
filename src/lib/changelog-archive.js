@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2718',
+    date: '2026-12-30',
+    summary: '記録を OFF にしたあとにコメントが保存されないようにしました',
+    items: Object.freeze([
+      '保存に失敗して書き直しを待っていたコメントが、記録を OFF にしたあとでも保存されることがあったのを直しました',
+      '会場で人を押して開く画面を広げ、背景を不透明にして、その人の発言が一度に多く読めるようにしました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2717',
     date: '2026-12-30',
     summary: '会場の上の「場の空気」が読みやすくなりました',

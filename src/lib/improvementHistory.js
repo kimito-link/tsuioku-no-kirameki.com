@@ -17416,5 +17416,50 @@ export const IMPROVEMENT_HISTORY = Object.freeze([
     version: '0.1.2737', metric: 'feel-pop-open-ms', value: 403,
     source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・1a4945808',
     note: '自動リリース 0.1.2737（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'bundle-kb', value: 2333,
+    source: '[auto] extension/dist/popup.js のファイルサイズ',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'gate-selftest', value: 5,
+    source: '[auto] npm run audit:gates（--selftest を持つ検査の本数）',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'cross-checked-claims', value: 8,
+    source: '[auto] 直近30日のコミット本文で「別の手段でも確かめた」と書かれた回数',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'feel-new-to-badge-ms', value: 1443,
+    source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・088937837',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'feel-press-ms', value: 96,
+    source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・088937837',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'feel-idle-changes', value: 0,
+    source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・088937837',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'feel-wrong-people', value: 0,
+    source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・088937837',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'feel-venue-open-ms', value: 113,
+    source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・088937837',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
+  }),
+  Object.freeze({
+    version: '0.1.2738', metric: 'feel-pop-open-ms', value: 474,
+    source: '[auto] measure-feel/4・CPU 4倍・3回の中央値(同時)・088937837',
+    note: '自動リリース 0.1.2738（.pending-changelog のメモから）'
   })
 ]);

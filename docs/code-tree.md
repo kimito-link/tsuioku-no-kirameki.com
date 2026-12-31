@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1932 件
+## ⚠️ 役割コメントが無いソース 24 / 1933 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (567)
+- 📁 **.cross-review/** (569)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -633,6 +633,8 @@
   - `20261231-eb65b1449.json`
   - `20261231-ecf578033.json`
   - `20261231-edb1361d3.json`
+  - `20270101-96bdf9957.json`
+  - `20270101-de1bd4d30.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
 - 📁 **_docs/** (5)
@@ -655,7 +657,7 @@
   - `live-recent-comments.js` — /api/live-recent-comments — `/live/` の「コメントで応援した人」にホバーしたとき、
   - `post.js` — スマホからのコメントの受け渡し口(v0.1.1734・スマホからコメントを届ける)。
   - `status.js` — status 受け口 Vercel Serverless Function。
-- 📁 **app/** (135)
+- 📁 **app/** (136)
   - 📁 **audio-test/** (7)
     - `t-opus.mp4`
     - `t.caf`
@@ -797,6 +799,7 @@
   - `live-view.html`
   - `live-view.js` — global NL_BUILD_ID
   - `live.html`
+  - `notice-core.mjs` — お知らせの入口（右上のベル・やること・通知の許可）の判定だけを置く。依存なし。
   - `phone-live-list.js` — 開始画面(/phone)の「いま放送中の番組」。放送の URL を探して貼らなくても、選ぶだけで開ける。
   - `phone.html`
   - `phone.js` — スマホの開始画面(/phone・iPhone アプリが最初に開くページ)。
@@ -1959,7 +1962,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4153)
+- 📁 **src/** (4154)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -1996,7 +1999,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (393)
+  - 📁 **extension/** (394)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2195,6 +2198,7 @@
     - `phoneApiRecovery.test.js`
     - `phoneAtmosphere.test.js`
     - `phoneAudioRewake.test.js`
+    - `phoneBackLink.test.js`
     - `phoneBlockNames.test.js`
     - `phoneDemoFeed.test.js`
     - `phoneFit.wiring.test.js`
@@ -6205,7 +6209,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (302)
+- 📁 **tests/** (303)
   - 📁 **contract/** (13)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6220,7 +6224,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (278)
+  - 📁 **e2e/** (279)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6365,6 +6369,7 @@
     - `pc-voice-retry-on-toggle.spec.js`
     - `person-links.spec.js`
     - `personPages.js` — 人を押したときに開くはずのページの正解表(全サービス)。試験はここから入力と正解の両方を取る。
+    - `phone-back-link.spec.js`
     - `phone-confirm-waiting.spec.js`
     - `phone-demo-pwa.spec.js`
     - `phone-wide-layout.spec.js`
