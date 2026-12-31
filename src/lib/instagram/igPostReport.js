@@ -11,6 +11,8 @@
 import { isBlockedTopicWord, tokensForTopic, COMMENT_TOPICS_MAX_SHOW, COMMENT_TOPICS_MIN_PEOPLE } from '../commentTopics.js';
 import { isLocationQuestionText, tallyCommentIntents } from '../commentIntentTally.js';
 import { analyzeCaptionSignals } from '../captionMarketingSignals.js';
+import { faceForRowKey } from '../avatarFallbackFromUrl.js';
+import { faceOnErrorAttr } from '../faceOnError.js';
 import { escapeAttr, escapeHtml } from '../htmlEscape.js';
 import { igProfileUrl, safeIgImageUrl } from './igParse.js';
 
@@ -28,6 +30,8 @@ export const IG_REPORT_SUMMARY_MAX = 3;
  *   username?: string,
  *   name?: string,
  *   avatarUrl?: string,
+ *   userId?: string,
+ *   followerText?: string,
  *   text: string,
  *   isCreator?: boolean,
  *   postedAtMs?: number
@@ -355,13 +359,14 @@ function numText(n) {
 /** @param {IgReportComment} c */
 function personHtml(c) {
   const name = str(c.name).trim() || str(c.username).trim() || '名前なし';
-  const img = safeIgImageUrl(c.avatarUrl);
-  const icon = img ? `<img class="ig-report-avatar" src="${escapeAttr(img)}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">` : '';
+  const personKey = str(c.userId) || (c.username ? `ig:${c.username}` : '');
+  const src = safeIgImageUrl(c.avatarUrl) || (personKey ? faceForRowKey(personKey) : '');
+  const icon = src ? `<img class="ig-report-avatar" src="${escapeAttr(src)}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer" ${faceOnErrorAttr(src, personKey)}>` : '';
   const url = igProfileUrl(c.username);
   const label = url
     ? `<a class="ig-report-name" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(name)}</a>`
     : `<span class="ig-report-name">${escapeHtml(name)}</span>`;
-  return `<span class="ig-report-person">${icon}${label}</span>`;
+  return `<span class="ig-report-person">${icon}${label}${c.followerText ? `<span class="ig-report-followers">${escapeHtml(c.followerText)}</span>` : ''}</span>`;
 }
 
 /** @param {unknown} ms */
@@ -572,6 +577,7 @@ export const IG_POST_REPORT_CSS = `
 .ig-report-missing{margin:4px 0 0 16px;color:#8a4b12;font-size:13px}
 .ig-report-all{margin-top:12px}
 .ig-report-all summary{cursor:pointer;font-weight:700}
+.ig-report-followers{margin-left:6px;font-size:12px;color:#5f5444}
 .ig-report-table{width:100%;table-layout:fixed;border-collapse:collapse}
 .ig-report-table th,.ig-report-table td{padding:6px 4px;border:1px solid #e6dccb;text-align:left;vertical-align:top;overflow-wrap:anywhere}
 .ig-report-table th{width:8em;font-weight:700;color:#5f5444}

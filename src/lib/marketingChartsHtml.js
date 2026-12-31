@@ -3986,7 +3986,7 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   yield;
   // Instagram の投稿は、読む人が知りたい順の7章を本文にする。今までの表は消さず、折りたたみの中へ移す
   const igPostHtml = pageKind === 'post' && videoReportIn
-    ? igPostReportHtml(buildIgPostReport(igPostReportInput({ videoReport: videoReportIn, comments: allCommentsRaw, profileHtml: maskShare ? '' : broadcasterProfileCardHtml })), { maskShare })
+    ? igPostReportHtml(buildIgPostReport(igPostReportInput({ videoReport: videoReportIn, comments: allCommentsRaw, followerTextOf: mktInfluenceLabel, profileHtml: maskShare ? '' : broadcasterProfileCardHtml })), { maskShare })
     : '';
   const summaryHtml = `${operatorHtml}${videoChapterHtml ? `\n${videoChapterHtml}` : ''}`;
   const appendixHtml = wrapLegacyAnalysisAppendix(

@@ -15,6 +15,7 @@ const commentNumber = (raw) => String(raw ?? '').trim().replace(/^ig:.*#c/, '');
  *   nowMs?: number,
  *   profileHtml?: string,
  *   compareHtml?: string,
+ *   followerTextOf?: (userId: string) => string,
  * }} src postedAtMs: 時刻まで分かるときだけ渡す。facts.publishedText は世界標準時の日付なので、日本では1日ずれることがある
  * @returns {import('./igPostReport.js').IgPostReportInput}
  */
@@ -43,6 +44,8 @@ export function igPostReportInput(src) {
       username: String(c.login || ''),
       name: String(c.name || c.nickname || ''),
       avatarUrl: String(c.avatarUrl || ''),
+      userId: String(c.userId || ''),
+      followerText: src?.followerTextOf?.(String(c.userId || '')) || '',
       text: String(c.text || ''),
       postedAtMs: Number(c.capturedAt) || 0,
       ...(c.isCreator === true ? { isCreator: true } : {}),

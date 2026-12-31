@@ -132,6 +132,16 @@ describe('インスタの投稿レポートの表示', () => {
   it('配信向けの言葉と、総合点・推定の数を出さない', () => {
     expect(dom().body.textContent).not.toMatch(/配信|視聴|ギフト|沈黙|スコア|推定|未計測|NaN|undefined|null/);
   });
+  it('アイコンが読めなくなったときの印を付け、控えにあるフォロワー数を名前の横に出す', () => {
+    const d = dom({ comments: [
+      { ...c('1', 'ana', 'nice'), userId: 'ig:ana', followerText: 'フォロワー 1.2万', avatarUrl: 'https://scontent-nrt6-1.cdninstagram.com/a.jpg' },
+      { ...c('2', 'bob', 'good'), avatarUrl: '' },
+    ] });
+    const [a, b] = [...d.querySelectorAll('.ig-report-all .ig-report-person')];
+    expect(a.textContent).toContain('フォロワー 1.2万');
+    expect(a.querySelector('img').hasAttribute('data-face-on-error')).toBe(true);
+    expect(b.querySelector('img').src).toMatch(/^data:/);
+  });
   it('プロフィールと比較は、渡された部品をその章に置く', () => {
     const d = dom({ profileHtml: '<p id="pf">p</p>', compareHtml: '<p id="cp">c</p>' });
     expect(d.querySelector('#pf').closest('section').querySelector('h2').textContent).toBe('投稿の中身と投稿者');
