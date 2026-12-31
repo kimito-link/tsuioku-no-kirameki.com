@@ -101,6 +101,7 @@ export function exportCommentFromStoredRow(row, index, liveId, opts) {
     ...(row?.subTier ? { subTier: String(row.subTier) } : {}),
     ...(Array.isArray(row?.badges) && row.badges.length ? { badges: row.badges } : {}),
     ...(Number(row?.replyLevel) > 0 || row?.parentId ? { isReply: true } : {}),
+    ...(row?.parentId ? { parentId: String(row.parentId) } : {}),
     ...(row?.isCreator === true ? { isCreator: true } : {}),
     subMonths: row?.subMonths,
     subEvent: row?.subEvent,

@@ -81,6 +81,11 @@ describe('インスタの投稿レポートの集計', () => {
     const ids = r.topics.flatMap((t) => t.quotes.map((q) => q.commentId));
     expect(new Set(ids).size).toBe(ids.length);
   });
+  it('共有用に伏せるときは、名前・原文・話題の言葉・投稿の本文を出さず、人数と件数だけ残す', () => {
+    const html = igPostReportHtml(make({ caption: '秘密の本文 #tag' }), { maskShare: true });
+    for (const w of ['ana', 'arisa', 'Arisa', 'boxes', 'Kyoto', '秘密の本文', '#tag', '箱を手放す', '<img', 'instagram.com']) expect(html, w).not.toContain(w);
+    expect(html).toContain('質問は2件');
+  });
   it('場所に関係ない been / went / 行ったら を「行った」に数えない', () => {
     const texts = ["I've been so busy", 'I went crazy', '行ったら教えて', "I've been there", 'I went to this cafe'];
     const r = make({ comments: texts.map((t, i) => c(String(i), `u${i}`, t)) });
@@ -95,7 +100,7 @@ describe('インスタの投稿レポートの表示', () => {
     expect(rows).not.toContain('題');
   });
   it('7つの章を決まった順に出す', () => {
-    expect(headings(dom())).toEqual(['この投稿で分かったこと', '投稿の成績', 'コメントで話されていたこと', '質問と、本人の返信', '投稿の中身と投稿者', 'ほかの投稿と比べる', '次にできること']);
+    expect(headings(dom({ compareHtml: '<p>c</p>' }))).toEqual(['この投稿で分かったこと', '投稿の成績', 'コメントで話されていたこと', '質問と、本人の返信', '投稿の中身と投稿者', 'ほかの投稿と比べる', '次にできること']);
   });
   it('取れなかった数は 0 にせず未取得、0 は 0 と出す', () => {
     const d = dom({ metrics: { likes: 0, comments: 5, shares: null, reposts: null, views: null } });
@@ -111,6 +116,9 @@ describe('インスタの投稿レポートの表示', () => {
   it('コメントが0件でも、読めていないことと区別して出す', () => {
     expect(dom({ comments: [], metrics: { ...base.metrics, comments: 0 } }).body.textContent).toContain('コメントはまだありません');
     expect(dom({ comments: [], metrics: { ...base.metrics, comments: 8 } }).body.textContent).toContain('コメントを読めていません');
+  });
+  it('比べる投稿が無ければ、比べる章を出さない', () => {
+    expect(headings(dom())).not.toContain('ほかの投稿と比べる');
   });
   it('根拠が無ければ「次にできること」の章を出さない', () => {
     const d = dom({ comments: [c('1', 'a', 'nice')], caption: '提供: 店 #PR' });

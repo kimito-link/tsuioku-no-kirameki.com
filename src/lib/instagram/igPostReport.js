@@ -44,6 +44,7 @@ export const IG_REPORT_SUMMARY_MAX = 3;
  * @typedef {{
  *   title?: string,
  *   caption?: string,
+ *   postedText?: string,
  *   creatorUsername?: string,
  *   creatorName?: string,
  *   postedAtMs?: number | null,
@@ -62,6 +63,7 @@ export const IG_REPORT_SUMMARY_MAX = 3;
  * @typedef {{
  *   title: string,
  *   caption: string,
+ *   postedText: string,
  *   creatorUsername: string,
  *   creatorName: string,
  *   metrics: { likes: number | null, comments: number | null, shares: number | null, reposts: number | null, views: number | null },
@@ -320,6 +322,7 @@ export function buildIgPostReport(input) {
   return {
     title: str(src.title).trim(),
     caption: str(src.caption).trim(),
+    postedText: str(src.postedText).trim(),
     creatorUsername: str(src.creatorUsername).trim(),
     creatorName: str(src.creatorName).trim(),
     metrics: {
@@ -391,11 +394,11 @@ function note(text) {
   return `<p class="ig-report-note">${escapeHtml(text)}</p>`;
 }
 
-/** @param {IgPostReport} r */
-function summaryLines(r) {
+/** @param {IgPostReport} r @param {boolean} masked */
+function summaryLines(r, masked) {
   /** @type {string[]} */
   const lines = [];
-  if (r.topics.length) {
+  if (r.topics.length && !masked) {
     lines.push(`よく出た話題は${r.topics.map((t) => `「${t.word}」(${t.people}人)`).join('、')}です。`);
   }
   if (r.questions.length) {
@@ -442,14 +445,18 @@ function metricsSection(r) {
   return section('投稿の成績', `${dl}${day ? note(day) : ''}${note(readLine(r))}`);
 }
 
-/** @param {IgPostReport} r */
-function talkSection(r) {
+/** @param {IgPostReport} r @param {boolean} masked */
+function talkSection(r, masked) {
   /** @type {string[]} */
   const parts = [];
   if (r.readCount === 0) parts.push(note(readLine(r)));
   for (const i of r.intents) {
     if (i.people <= 0) continue;
-    parts.push(`<div class="ig-report-group"><h3 class="ig-report-subheading">${escapeHtml(`${i.label} ${i.people}人`)}</h3>${quoteListHtml(i.quotes)}</div>`);
+    parts.push(`<div class="ig-report-group"><h3 class="ig-report-subheading">${escapeHtml(`${i.label} ${i.people}人`)}</h3>${masked ? '' : quoteListHtml(i.quotes)}</div>`);
+  }
+  if (masked) {
+    parts.push(note('共有用に伏せる設定のため、話題の言葉とコメントの原文は出していません。'));
+    return section('コメントで話されていたこと', parts.join(''));
   }
   for (const k of r.keywords) {
     parts.push(`<div class="ig-report-group"><h3 class="ig-report-subheading">${escapeHtml(`「${k.label}」と書いた人 ${k.people}人`)}</h3>${k.sample ? `<p class="ig-report-text">${escapeHtml(k.sample)}</p>` : ''}</div>`);
@@ -464,10 +471,14 @@ function talkSection(r) {
   return section('コメントで話されていたこと', parts.join(''));
 }
 
-/** @param {IgPostReport} r */
-function questionSection(r) {
+/** @param {IgPostReport} r @param {boolean} masked */
+function questionSection(r, masked) {
   if (!r.questions.length) return section('質問と、本人の返信', note('質問の形のコメントは、読めた範囲にはありません。'));
   const known = r.ownerReplyCount != null;
+  if (masked) {
+    const answered = r.questions.filter((q) => q.replies.length > 0).length;
+    return section('質問と、本人の返信', note(known ? `質問は${r.questions.length}件、本人の返信が見つかったのは${answered}件です。` : `質問は${r.questions.length}件です。`));
+  }
   const items = r.questions.map((q) => {
     let replies = '';
     if (known) {
@@ -481,16 +492,17 @@ function questionSection(r) {
   return section('質問と、本人の返信', `${head}<ol class="ig-report-questions">${items}</ol>`);
 }
 
-/** @param {IgPostReport} r */
-function contentSection(r) {
+/** @param {IgPostReport} r @param {boolean} masked */
+function contentSection(r, masked) {
   const s = r.caption_signals;
   /** @type {Array<[string, string]>} */
   const rows = [];
-  if (r.title && !r.caption.startsWith(r.title)) rows.push(['題', r.title]);
-  rows.push(['本文', r.caption || '読めていません']);
+  if (r.title && !masked && !r.caption.startsWith(r.title)) rows.push(['題', r.title]);
+  rows.push(['本文', masked ? '共有用に伏せています' : r.caption || '読めていません']);
+  if (r.postedText) rows.push(['投稿日', r.postedText]);
   rows.push(['言語', s.language.summaryText]);
-  rows.push(['PR表記', s.pr.hasCandidate ? s.pr.matches.join('、') : '見つかりません']);
-  rows.push(['ハッシュタグ', s.hashtags.length ? s.hashtags.join(' ') : 'ありません']);
+  rows.push(['PR表記', s.pr.hasCandidate ? (masked ? '候補あり' : s.pr.matches.join('、')) : '見つかりません']);
+  rows.push(['ハッシュタグ', s.hashtags.length ? (masked ? `${s.hashtags.length}件` : s.hashtags.join(' ')) : 'ありません']);
   const table = `<table class="ig-report-table"><tbody>${rows.map(([k, v]) => `<tr><th scope="row">${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table>`;
   const profile = r.profileHtml ? `<div class="ig-report-profile">${r.profileHtml}</div>` : '';
   return section('投稿の中身と投稿者', `${table}${profile}`);
@@ -498,10 +510,7 @@ function contentSection(r) {
 
 /** @param {IgPostReport} r */
 function compareSection(r) {
-  const body = r.compareHtml
-    ? `<div class="ig-report-compare">${r.compareHtml}</div>`
-    : note('この人の別の投稿がまだ保存されていません。投稿を開いて記録すると、ここに並びます。');
-  return section('ほかの投稿と比べる', body);
+  return r.compareHtml ? section('ほかの投稿と比べる', `<div class="ig-report-compare">${r.compareHtml}</div>`) : '';
 }
 
 /** @param {IgPostReport} r */
@@ -518,19 +527,21 @@ function nextSection(r) {
 /**
  * 投稿レポートの HTML 断片(<section> の並び)。<style> は IG_POST_REPORT_CSS を別に入れる。
  * @param {IgPostReport} report
+ * @param {{ maskShare?: boolean }} [opts] maskShare: 人に渡すとき用。名前・原文・投稿の本文を出さない
  * @returns {string}
  */
-export function igPostReportHtml(report) {
-  const lines = summaryLines(report);
+export function igPostReportHtml(report, opts = {}) {
+  const masked = opts.maskShare === true;
+  const lines = summaryLines(report, masked);
   const summary = lines.length
     ? `<ul class="ig-report-summary">${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`
     : note('読めたコメントからは、まだ言えることがありません。');
   return [
     section('この投稿で分かったこと', summary),
     metricsSection(report),
-    talkSection(report),
-    questionSection(report),
-    contentSection(report),
+    talkSection(report, masked),
+    questionSection(report, masked),
+    contentSection(report, masked),
     compareSection(report),
     nextSection(report),
   ].filter(Boolean).join('');
@@ -563,7 +574,7 @@ export const IG_POST_REPORT_CSS = `
 .ig-report-all summary{cursor:pointer;font-weight:700}
 .ig-report-table{width:100%;table-layout:fixed;border-collapse:collapse}
 .ig-report-table th,.ig-report-table td{padding:6px 4px;border:1px solid #e6dccb;text-align:left;vertical-align:top;overflow-wrap:anywhere}
-.ig-report-table th{width:6.5em;font-weight:700;color:#5f5444}
+.ig-report-table th{width:8em;font-weight:700;color:#5f5444}
 .ig-report-profile,.ig-report-compare{margin-top:12px;max-width:100%;overflow-x:auto}
 .ig-report-next{display:grid;gap:8px;margin:0}
 .ig-report-next-item dt{font-weight:700}

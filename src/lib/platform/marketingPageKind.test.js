@@ -63,6 +63,13 @@ describe('Instagram の投稿のレポート', () => {
   it('隠す章は、目次にも本文にも無い', () => {
     for (const id of hiddenChaptersFor('post')) expect(html, id).not.toMatch(new RegExp(`(id="|href="#)${id}"`));
   });
+  it('読む人が知りたい順の章を本文に出し、今までの表は折りたたみの中に残す', () => {
+    const [main, folded] = html.slice(html.indexOf('<main')).split('id="mkt-appendix"');
+    const heads = [...main.matchAll(/<h2 class="ig-report-heading">([^<]*)<\/h2>/g)].map((m) => m[1]);
+    expect(heads.slice(0, 5)).toEqual(['この投稿で分かったこと', '投稿の成績', 'コメントで話されていたこと', '質問と、本人の返信', '投稿の中身と投稿者']);
+    expect(folded).toContain('id="mkt-video-page"');
+    expect(build('youtube', 'video')).not.toContain('ig-report');
+  });
   it('コメントの章は残る', () => {
     for (const id of ['mkt-kpi', 'mkt-top-users', 'mkt-video-page', 'mkt-unique-words']) expect(html, id).toContain(`id="${id}"`);
   });

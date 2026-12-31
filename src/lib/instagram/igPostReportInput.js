@@ -25,6 +25,7 @@ export function igPostReportInput(src) {
   return {
     title: String(report.title || ''),
     caption: String(report.head?.description || ''),
+    postedText: String(facts.publishedText || ''),
     creatorUsername: String(report.ownerId || rows.find((c) => c.isCreator === true)?.login || ''),
     creatorName: String(report.ownerName || report.head?.channelName || ''),
     postedAtMs: src?.postedAtMs ?? null,
