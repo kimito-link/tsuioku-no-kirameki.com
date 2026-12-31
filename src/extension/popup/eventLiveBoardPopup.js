@@ -20,6 +20,7 @@ import {
 } from '../../lib/auditionEventRankingApi.js';
 import { eventParticipationStorageKey } from '../../lib/eventParticipationProgramsApi.js';
 import { buildOnAirByUserId, attachEventBoardOnAir } from '../../lib/eventBoardOnAirJoin.js';
+import { onRecordingConsentSettled } from '../recordingConsentGate.js';
 
 /* ------------------------------------------------------------------ */
 /* 2026-11-21 Phase 2: イベント💎ボード（いまの順位・pt・次の順位まで を先頭に）           */
@@ -59,16 +60,27 @@ function evbAnnotationFor(key) {
   return c && c.ann ? c.ann : null;
 }
 
+let _evbConsentLive = '';
+let _evbConsentWired = false;
+let _evbConsentGen = 0;
+
 /** @param {string} key @param {() => void} onDone */
 function evbRequestAnnotation(key, onDone) {
   const c = _evbAnnotationByKey.get(key);
   if (_evbAnnotationPending.has(key)) return;
   if (c && Date.now() - c.at < EVB_ANNOTATION_RETRY_MS) return;
   _evbAnnotationPending.add(key);
+  const consentGen = _evbConsentGen;
   try {
     chrome.runtime.sendMessage({ type: AUDITION_EVENT_ANNOTATION_MESSAGE_TYPE, key }, (resp) => {
       void chrome.runtime.lastError;
       _evbAnnotationPending.delete(key);
+      if (consentGen !== _evbConsentGen) {
+        // 返事を待つ間に同意された。同じ画面のまま読み直す。
+        _evbAnnotationByKey.delete(key);
+        if (_evbConsentLive) void refreshEventLiveBoardAsync(_evbConsentLive, _evbGetBroadcasterName);
+        return;
+      }
       const ann = resp && resp.ok ? sanitizeServerAnnotation(resp.annotation) : null;
       _evbAnnotationByKey.set(key, { at: Date.now(), ann: ann || (c ? c.ann : null) });
       if (ann) onDone();
@@ -234,6 +246,17 @@ export async function refreshEventLiveBoardAsync(liveId, getBroadcasterName) {
   const board = document.getElementById('nlEventLiveBoard');
   if (!(board instanceof HTMLElement)) return false;
   const lid = String(liveId || '').trim().toLowerCase();
+  _evbConsentLive = lid;
+  if (!_evbConsentWired) {
+    _evbConsentWired = true;
+    onRecordingConsentSettled(() => {
+      _evbConsentGen += 1;
+      for (const [key, value] of _evbAnnotationByKey) {
+        if (!value.ann) _evbAnnotationByKey.delete(key);
+      }
+      if (_evbConsentLive) void refreshEventLiveBoardAsync(_evbConsentLive, _evbGetBroadcasterName);
+    });
+  }
   /** @type {any[]} */
   let events = [];
   if (/^lv\d{1,15}$/.test(lid)) {

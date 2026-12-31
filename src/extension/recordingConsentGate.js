@@ -17,6 +17,23 @@ export async function isRecordingConsentPending(get = (key) => chrome.storage.lo
   return !isRecordingConsentSettled(bag[KEY_RECORDING_CONSENT]);
 }
 
+/** 同意待ちから、通信してよい状態になった変更か。 @param {Record<string, any>} changes */
+export function recordingConsentBecameSettled(changes) {
+  const c = changes?.[KEY_RECORDING_CONSENT];
+  return !!c && !isRecordingConsentSettled(c.oldValue) && isRecordingConsentSettled(c.newValue);
+}
+
+/** @param {() => void} fn */
+export function onRecordingConsentSettled(fn) {
+  try {
+    chrome?.storage?.onChanged?.addListener((/** @type {any} */ changes, /** @type {string} */ area) => {
+      if (area === 'local' && recordingConsentBecameSettled(changes)) fn();
+    });
+  } catch {
+    /* 拡張の外で開いた画面など */
+  }
+}
+
 /**
  * 同意が済んでいる(または案内の対象でない)値か。
  *   'agreed'・'notice'・未設定(開発版や、同意の案内より前から使っている人)だけを済んだ側にする。
