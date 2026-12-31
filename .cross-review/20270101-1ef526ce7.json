@@ -1,7 +1,7 @@
 {
-  "reviewedSha": "8b81771dd89368e5b3eefefc4d4fddac3889f3aa",
+  "reviewedSha": "1ef526ce795fb4c07a478c922fdd67be9d560637",
   "base": "49b2296d358dabb4534a7c45f72fc83956c7e78d",
-  "at": "2026-12-31T15:32:42Z",
+  "at": "2026-12-31T15:58:17Z",
   "fixedBy": "grok と claude",
   "what": "同意の前はギフトと順位の控えを書かない",
   "why": "同意の前に人の名前がPCに残っていた(#2519)",
@@ -12,7 +12,8 @@
     "src/extension/content-entry.js",
     "src/extension/marketing-export-entry.js",
     "src/extension/popup-entry.js",
-    "src/lib/nicoadContribStorage.wiring.test.js"
+    "src/lib/nicoadContribStorage.wiring.test.js",
+    "tests/e2e/video-comment-feed.spec.js"
   ],
   "reviewers": [
     {
