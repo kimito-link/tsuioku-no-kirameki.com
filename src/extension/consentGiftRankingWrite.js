@@ -1,12 +1,15 @@
 // 人の名前が入るギフト履歴・貢献順位・広告順位を、同意待ちの間は chrome.storage.local に書かない。
 import { isRecordingConsentPending, onRecordingConsentSettled } from './recordingConsentGate.js';
+import { GIFT_HISTORY_THROWS_STORAGE_PREFIX } from '../lib/kokenGiftHistoryApi.js';
+import { KOKEN_CONTRIB_STORAGE_PREFIX } from '../lib/kokenContributionRankingApi.js';
+import { NICOAD_CONTRIB_STORAGE_PREFIX } from '../lib/nicoadContributionRankingApi.js';
 
 /** 人の名前が入りうる控えの接頭辞。 */
 export const GIFT_RANKING_NAME_KEY_PREFIXES = Object.freeze([
-  'nls_gift_history_throws_',
+  GIFT_HISTORY_THROWS_STORAGE_PREFIX,
   'nls_gift_subapp_history_',
-  'nls_koken_api_contrib_',
-  'nls_nicoad_api_ranking_'
+  KOKEN_CONTRIB_STORAGE_PREFIX,
+  NICOAD_CONTRIB_STORAGE_PREFIX
 ]);
 
 /**
