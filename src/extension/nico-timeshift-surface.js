@@ -57,13 +57,12 @@ export function createNicoTimeshiftSurface(opts) {
   // 何の折りたたみを開いているか。描き直しでも、終了の証拠が一度読めずに消えたあとでも、番組が同じ間は覚える。
   /** @type {Map<string|undefined, boolean>} */ const folds = new Map();
   const rememberFolds = () => { element?.querySelectorAll('details').forEach((d) => folds.set(d.dataset.tsFold, d.open)); };
-  // 見出しを押してから離すまでの間に描き直すと、押した見出しが入れ替わって開かない。離すまで待ってから描く(離したのが届かなくても1秒で描く)。
-  let pressing = 0;
-  const release = () => { clearTimeout(pressing); pressing = 0; paint(); };
-  const released = () => { setTimeout(release, 0); };
+  // 見出しを押してから離すまでの間に描き直すと、押した見出しが入れ替わって開かない。離して開閉が済んだ次のコマで描く。
+  let pressing = false;
+  const release = () => { pressing = false; paint(); };
+  const released = () => { opts.document.defaultView?.requestAnimationFrame(release); };
   const press = () => {
-    clearTimeout(pressing);
-    pressing = /** @type {any} */ (setTimeout(release, 1000));
+    pressing = true;
     for (const type of ['pointerup', 'pointercancel']) opts.document.addEventListener(type, released, { once: true });
   };
   // 会場の右の詳細は最初は折りたたむ(開いたままだと席に重なって隠す)。人が開いた・閉じた状態は、描き直しでも番組が同じ間は覚える。
