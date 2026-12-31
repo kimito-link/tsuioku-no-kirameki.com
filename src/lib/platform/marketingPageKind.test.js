@@ -63,6 +63,22 @@ describe('Instagram の投稿のレポート', () => {
   it('隠す章は、目次にも本文にも無い', () => {
     for (const id of hiddenChaptersFor('post')) expect(html, id).not.toMatch(new RegExp(`(id="|href="#)${id}"`));
   });
+  it('読む人が知りたい順の章を本文に出し、今までの表は折りたたみの中に残す', () => {
+    const [main, folded] = html.slice(html.indexOf('<main')).split('id="mkt-appendix"');
+    const heads = [...main.matchAll(/<h2 class="ig-report-heading">([^<]*)<\/h2>/g)].map((m) => m[1]);
+    expect(heads.slice(0, 5)).toEqual(['この投稿で分かったこと', '投稿の成績', 'コメントで話されていたこと', '質問と、本人の返信', '投稿の中身と投稿者']);
+    expect(folded).toContain('id="mkt-video-page"');
+    expect(build('youtube', 'video')).not.toContain('ig-report');
+  });
+  it('話題の人数は上の章だけに出し、折りたたみの中で別の数を出さない', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, userId: `ig:t${i}`, name: `t${i}`, text: ['Throw away the boxes', 'My boxes are in the drawer', 'Boxes everywhere again', 'Love this so much', 'Happy new year', 'What a lovely video'][i % 6], capturedAt: 1_790_000_000_000 + i * 1000 }));
+    const make = (platform) => buildMarketingDashboardHtml(aggregateMarketingReport(rows, 'lv900000001', { contentKind: 'video' }), {
+      platform, contentKind: 'video', commentsForAnalytics: rows,
+      videoReport: { platformId: platform, contentKind: 'video', title: '合成の題', facts: { commentCount: 12 } },
+    });
+    expect(make('instagram').split('id="mkt-appendix"')[1]).not.toContain('<th>よく出た話題</th>');
+    expect(make('youtube')).toContain('<th>よく出た話題</th>');
+  });
   it('コメントの章は残る', () => {
     for (const id of ['mkt-kpi', 'mkt-top-users', 'mkt-video-page', 'mkt-unique-words']) expect(html, id).toContain(`id="${id}"`);
   });

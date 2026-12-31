@@ -41,6 +41,8 @@ import { splitKpiText, orderKpiCards, kpiCardHtml } from './kpiValueSplit.js';
 import { followerSeriesForPlatform } from './platform/followerSampleStore.js';
 import { marketingCheersSteps } from './marketingCheers.js';
 import { buildOperatorReportModel, resolveOperatorContentKind, operatorServiceLabel, operatorPublicId, operatorDisplayName } from './marketingOperatorReport.js';
+import { IG_POST_REPORT_CSS, buildIgPostReport, igPostReportHtml } from './instagram/igPostReport.js';
+import { igPostReportInput } from './instagram/igPostReportInput.js';
 import { countOwnerReplies } from './platform/postOwnerReplies.js';
 import { VIDEO_CHAPTER_ID, sectionVideoPageChapterHtml, videoChapterTocLabel } from './platform/marketingVideoChapter.js';
 import { ATMOSPHERE_SECTION_ID, ATMOSPHERE_SECTION_LABEL, ATMOSPHERE_REPORT_CSS, sectionAtmosphereBalanceSteps } from './atmosphereBalanceRender.js';
@@ -3240,7 +3242,7 @@ function buildSectionRevealScriptHtml() {
  *   pageFacts?: object | null,
  *   videoPageKey?: string,
  *   contentKind?: string,
- *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[], ownerName?: string | null } | null,
+ *   videoReport?: { platformId?: string, contentKind?: string, facts?: object | null, title?: string, head?: any, related?: any[], ownerName?: string | null, ownerId?: string } | null,
  *   relatedChip?: object | null,
  *   videoThreads?: readonly object[],
  *   visitorCount?: number,
@@ -3691,6 +3693,7 @@ function* marketingDashboardHtmlSteps(r, opts = {}) {
       ownerReplies: countOwnerReplies(allCommentsRaw, { platformId: String(videoReportIn.platformId || view?.id || 'niconico'), ownerKnown: !!videoReportIn.ownerName }),
       // v0.1.2309: 動画の頭(題・チャンネル・登録者・概要)と関連動画
       title: videoReportIn.title, head: videoReportIn.head, related: videoReportIn.related,
+      topicsShownAbove: pageKind === 'post',
     })
     : '';
   yield;
@@ -3982,8 +3985,13 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
   yield;
   const operatorHtml = renderOperatorReportHtml(operatorModel, { maskShare, identiconResolver });
   yield;
+  // Instagram の投稿は、読む人が知りたい順の7章を本文にする。今までの表は消さず、折りたたみの中へ移す
+  const igPostHtml = pageKind === 'post' && videoReportIn
+    ? igPostReportHtml(buildIgPostReport(igPostReportInput({ videoReport: videoReportIn, comments: allCommentsRaw, followerTextOf: mktInfluenceLabel, profileHtml: maskShare ? '' : broadcasterProfileCardHtml })), { maskShare })
+    : '';
+  const summaryHtml = `${operatorHtml}${videoChapterHtml ? `\n${videoChapterHtml}` : ''}`;
   const appendixHtml = wrapLegacyAnalysisAppendix(
-    `${finalBody}\n${idWrap('mkt-json', sectionMachineReadableJson(embedJson, maskShare))}`
+    `${igPostHtml ? `${summaryHtml}\n` : ''}${finalBody}\n${idWrap('mkt-json', sectionMachineReadableJson(embedJson, maskShare))}`
   );
   const programWord = operatorModel.programWord || '配信';
   const serviceLabel = operatorServiceLabel(operatorModel.platformId, operatorModel.contentKind);
@@ -4007,7 +4015,7 @@ ${typeof opts.htmlReportHtml === 'string' ? sectionHtmlReportChapter(opts.htmlRe
 <title>${escapeHtml(pageTitle)}</title>
 ${buildSectionRevealBootScriptHtml()}
 ${faceOnErrorScriptHtml()}
-<style>${CSS_BODY}${ATMOSPHERE_REPORT_CSS}${OPERATOR_REPORT_CSS}${SUPPORTERS_GIFTS_CSS}${BROADCASTER_PROFILE_MARKETING_CSS}${yukkuriBroadcastSummaryEmbeddedCss()}${mangaBroadcastSummaryEmbeddedCss()}</style>
+<style>${CSS_BODY}${ATMOSPHERE_REPORT_CSS}${OPERATOR_REPORT_CSS}${igPostHtml ? IG_POST_REPORT_CSS : ''}${SUPPORTERS_GIFTS_CSS}${BROADCASTER_PROFILE_MARKETING_CSS}${yukkuriBroadcastSummaryEmbeddedCss()}${mangaBroadcastSummaryEmbeddedCss()}</style>
 </head>
 <body class="mkt-shell--warm">
 <header class="mkt-header">
@@ -4017,8 +4025,7 @@ ${faceOnErrorScriptHtml()}
 <p class="mkt-header__source">このレポートに出すのは、このPCに残っている記録と、書き出したときに画面に出ていたものだけです。分からない項目は載せていません。</p>
 </header>
 <main class="mkt-main">
-${broadcasterProfileCardHtml}
-${operatorHtml}${videoChapterHtml ? `\n${videoChapterHtml}` : ''}
+${igPostHtml || `${broadcasterProfileCardHtml}\n${summaryHtml}`}
 ${appendixHtml}
 </main>
 <footer class="mkt-footer">君斗りんくの追憶のきらめき · この${escapeHtml(programWord)}の記録（手元用） — ${escapeHtml(`${formatBroadcastDateYmdJst(Date.parse(exportedAtIso))} ${formatClockJst(Date.parse(exportedAtIso))}`)} 書き出し</footer>

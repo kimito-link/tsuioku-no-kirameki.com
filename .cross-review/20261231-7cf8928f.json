@@ -1,0 +1,42 @@
+{
+  "reviewedSha": "7cf8928fdd35b1168424cabf66faed922caf3fe4",
+  "base": "b94a15bc2d4a0ba8c985467b95dccd0949603574",
+  "at": "2026-12-31T03:00:39+00:00",
+  "fixedBy": "claude",
+  "what": "Instagram の投稿のレポートを読む人が知りたい順の章にし、話題の人数を1か所だけに出す",
+  "why": "従来の表では知りたいことが分からず、話題の人数が2か所で食い違っていたため",
+  "focus": "HTML エスケープ、href と src の URL、共有版(maskShare)に名前や本文が漏れないか、ほかのサービスのレポートが変わっていないか",
+  "files": [
+    ".cross-review/20261231-71b6343d.json",
+    ".pending-changelog/ig-post-report-chapters.md",
+    "src/extension/marketing-export-entry.js",
+    "src/lib/influenceFaceAudit.js",
+    "src/lib/instagram/igPostReport.js",
+    "src/lib/instagram/igPostReport.test.js",
+    "src/lib/instagram/igPostReportInput.js",
+    "src/lib/instagram/igPostReportInput.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/platform/marketingPageKind.test.js",
+    "src/lib/platform/marketingVideoChapter.js",
+    "src/lib/platform/marketingVideoChapter.test.js",
+    "src/lib/youtube/exportStoredComments.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 126h30m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

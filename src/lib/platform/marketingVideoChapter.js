@@ -195,6 +195,7 @@ export function videoChapterTocLabel(input) {
  *   head?: any,
  *   related?: readonly any[] | null,
  *   ownerReplies?: { read: number, byOwner: number | null },
+ *   topicsShownAbove?: boolean,
  * }} input
  * @returns {string}
  */
@@ -315,7 +316,8 @@ export function sectionVideoPageChapterHtml(input) {
     : `読めた ${intent.readComments.toLocaleString('ja-JP')} 件（公式件数は確認できず）`;
   intentRows.push(['コメント件数（読めた数／公式）', countCell]);
   if (src.ownerReplies) intentRows.push(['本人が返信した数', ownerRepliesText(src.ownerReplies)]);
-  if (intent.topics.length) {
+  // 上の章が話題を人数つきで出しているとき、数え方の違う人数をもう1つ並べない
+  if (intent.topics.length && !src.topicsShownAbove) {
     intentRows.push([
       'よく出た話題',
       intent.topics.map((t) => `${t.word}（${t.people.toLocaleString('ja-JP')}人）`).join('・'),
@@ -323,12 +325,12 @@ export function sectionVideoPageChapterHtml(input) {
   }
   const intentNote = intent.keywordSource === 'caption'
     ? 'キャプションの呼びかけから指定語を自動で拾い、場所を聞いた人と分けて数えました。'
-    : '本文から場所を聞いた人と話題を、ローカルの規則だけで数えました（指定語の呼びかけはキャプションに見当たらず）。';
+    : `本文から場所を聞いた人${src.topicsShownAbove ? '' : 'と話題'}を、ローカルの規則だけで数えました（指定語の呼びかけはキャプションに見当たらず）。`;
   const locSamplesHtml = intent.locationAsk.samples.length
     ? `<ul class="mkt-list">${intent.locationAsk.samples.map((s) => `<li><strong>場所の質問例</strong>：${escapeHtml(s)}</li>`).join('')}</ul>`
     : '';
   const intentHtml = intent.readComments > 0 || intent.keywordTallies.length > 0
-    ? `<h3>コメントの反応（指定語・場所の質問・話題）</h3>
+    ? `<h3>コメントの反応（指定語・場所の質問${src.topicsShownAbove ? '' : '・話題'}）</h3>
 <p class="mkt-note">${escapeHtml(intentNote)}</p>
 <div class="mkt-table-scroll"><table class="mkt-rank"><thead><tr><th>項目</th><th>結果</th></tr></thead><tbody>${intentRows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</tbody></table></div>
 ${locSamplesHtml}`

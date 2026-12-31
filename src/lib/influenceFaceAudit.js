@@ -43,7 +43,7 @@ export const NOT_PERSON_FACE_IMG_CLASSES = Object.freeze([
   'nlsb-gift-proj-img', 'nlsb-speech-gifts__img', 'nl-celebration-drop', 'nl-gift-bahamut__img', 'nlsb-related__thumb', 'yt-venue-video-fallback__thumb', 'thumbnail',
   'nl-gift-ledger-thumb', 'nl-gift-ledger-row__thumb', 'mkt-gift-thumb', 'mkt-gift-ledger-item__thumb', 'mkt-gift-ledger-row__thumb', 'mkt-cf-thumb', 'mkt-spd-thumb',
   // 配信が終わってから見るレポート・サイト・コメビュの NG 一覧
-  'mkt-departed-thumb', 'mkt-event-rank__thumb', 'mkt-op-av', 'mkt-rank-av', 'mkt-supporter-avatar', 'mkt-thumb-grid__avatar', 'mkt-vr__av', 'avatar',
+  'mkt-departed-thumb', 'mkt-event-rank__thumb', 'mkt-op-av', 'mkt-rank-av', 'mkt-supporter-avatar', 'mkt-thumb-grid__avatar', 'mkt-vr__av', 'ig-report-avatar', 'avatar',
   'event-rank__thumb', 'kirameki-award__avatar', 'report-comment-av', 'report-room-av', 'report-thumb-grid__avatar', 'yukkuri-avatar-img',
   'ava', 'face', 'direct-icon', 'pulse-dot-avatar', 'shotimg', 'sicon', 'tava', 'tava-identicon', 'cv-ng-avatar',
 ]);
