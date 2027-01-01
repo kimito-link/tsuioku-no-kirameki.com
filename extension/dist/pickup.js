@@ -83,12 +83,6 @@
     box-shadow: none;
     max-width: min(22ch, 28vw);
   }
-  .nlsb-bubble.nl-emotion-compact .nlsb-bubble-text {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .nlsb-bubble.nl-emotion-compact .nlsb-bubble__ico {
     display: none;
   }

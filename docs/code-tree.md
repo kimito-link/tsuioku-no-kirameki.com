@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (571)
+- 📁 **.cross-review/** (575)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -634,8 +634,12 @@
   - `20261231-ecf578033.json`
   - `20261231-edb1361d3.json`
   - `20270101-1b79acd50.json`
+  - `20270101-3891093f.json`
+  - `20270101-511396cb.json`
+  - `20270101-75e14689a.json`
   - `20270101-96bdf9957.json`
   - `20270101-aaa30de86.json`
+  - `20270101-c9a49654.json`
   - `20270101-de1bd4d30.json`
 - 📁 **.pending-changelog/** (1)
   - `README.md`
@@ -1964,7 +1968,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4157)
+- 📁 **src/** (4158)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2001,7 +2005,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (397)
+  - 📁 **extension/** (398)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2291,6 +2295,7 @@
     - `venueBar.js` — 会場モード UI 本体。観客の席割り・群衆・吹き出し・ギフト演出・読み上げ連動を描く。
     - `venueBarGiftDeltaSoundWiring.test.js`
     - `venueBarPopupOcclusion.wiring.test.js`
+    - `venueBubbleFullText.test.js`
     - `venueBubblePlacement.wiring.test.js`
     - `venueBubblePlacer.js` — 会場(PC)の吹き出しを DOM の実寸から置く薄い層。
     - `venueBubbleSeatWait.js` — 会場で「まだ席の無い人」が話したとき、席の作り直しをその場でせず、
