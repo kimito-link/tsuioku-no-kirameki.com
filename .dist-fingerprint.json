@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "mode": "default",
-  "fingerprint": "0939b08555b18dec0ae66732e9b316a933c8f1353c768519b91491afbb01acd5",
+  "fingerprint": "3ce92a1f7ecec50c1727563977bfa7f42fef63ae367422342a1302e8543bae7c",
   "inputs": [
     "app/app-update-notice.js",
     "app/app.js",
@@ -823,6 +823,7 @@
     "src/lib/nicoAnonymousDisplay.js",
     "src/lib/nicoCommentPanelAssetLauncher.js",
     "src/lib/nicoEngineBoot.js",
+    "src/lib/nicoReloadBuffer.js",
     "src/lib/nicoUserFollowingApi.js",
     "src/lib/nicoUserPage.js",
     "src/lib/nicoUserProfileApi.js",
@@ -1568,7 +1569,7 @@
     "extension/dist/profile-cache-sw.js": "62f96f4aa1c7ffb2e441cb22622e8de041f41a52b89c1d91d45fdf7645b0ee01",
     "extension/dist/comment-merge-sw.js": "34dcc402b75662fd3165fb73f802df8f400926e21ba6c3e1dde31485e032c203",
     "extension/dist/recording-consent-sw.js": "e8840d0b11edfc7b54065abdc7a77649dbdb913898980c5a5b02193b54dd0b19",
-    "extension/dist/content.js": "3b8c701bd1e84b32c20c852d6af092e73693a6e3dd6b4bf1b367b630d9ce19e1",
+    "extension/dist/content.js": "adcd9fc667c3ea2774efd11e98aaec3a4e47a3b889e87ec1ca3ae156d01451be",
     "extension/dist/content-boot.js": "d9c81a64b4fac3e2e6e8ccf6cabb4849975a1c461f2908a651a383689cb25d2a",
     "extension/dist/nico-video-watch.js": "86e2ef4217c16e7d2e94d39c07e89304722ea3f1778e4bb9b775b9e6f8b47c31",
     "extension/dist/vod-video-watch.js": "5548945bcfaf618c611397dd5d232e69ea64ec0f7ed0d2de56d73743562bc9e6",
