@@ -676,6 +676,8 @@ export function attachVenuePickupDrag(root, layoutEl, replace, openWho, windowed
     if (openWho && ev.target instanceof Element && whoTargets().some((el) => el.contains(/** @type {Node} */ (ev.target)))) return; // 顔・名前はクリック=発言パネル
     savedPos = null;
     void safeStorageLocalSet({ [KEY_VENUE_PICKUP_POS]: null }).catch(() => {});
+    // 映像が見つからないと、大きくしている時の置き直しは今の位置を保つ。先に上の真ん中へ戻しておく。
+    writePos(layoutEl.getBoundingClientRect().width / 2, 20);
     relayout();
   });
   return {
