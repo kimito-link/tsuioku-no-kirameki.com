@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "90ae35b7d8acf680ad1237dc39009a67349cca59",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T10:03:00Z",
+  "fixedBy": "grok",
+  "what": "fix(billing): 確保のあとで失敗しても読み直しで戻り、登録とコード出しで台帳を書き換えない",
+  "why": "追憶の申請前点検(TNKC-155) 同意・契約・権限",
+  "files": [
+    "src/server/billingApi.js",
+    "src/server/billingApi.test.js",
+    "src/server/billingClaimDeviceRace.test.js",
+    "src/server/billingClaimDeviceRecovery.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/server/billingApi.js",
+          "line": 626,
+          "reason": "解約が巻き戻る道が2つ残っている。(a) devicesReset が最新の台帳を読み直したあと・保存する前に webhook が解約を保存する。(b) claim が upsertFromSubscription で台帳を読み直したあと・保存する前に解約が入る。claim は upsertFromSubscription 経由で台帳を書く",
+          "handled": "直した: 台帳の保存を、読んだときの中身のままなら書く比べて書く方式(EVAL)にし、変わっていたら読み直して重ね直す。版番号は足さないので古い台帳の形は変わらない。reset は最新の台帳に PC の項目だけを重ねる。upsert は競合したら Stripe に契約を聞き直してから重ね直す。billingLedgerCas.test.js で、reset と claim のどちらでも canceled のまま・版番号の無い台帳でも動くことを確認(直す前は reset で active に戻る)"
+        },
+        {
+          "severity": "中",
+          "file": "src/server/billingApi.js",
+          "line": 591,
+          "reason": "未登録コードへ2台が同時に license し、負けた側の SET NX が失敗したあと・held を読む前に devicesReset が devbind を消すと、held が空で止めずに進み、2台とも証明書を受け取る",
+          "handled": "直した: 確保できなかった側は held !== tag(空を含む)なら 409 device_limit にした。登録が空なら次に取りに来たときに登録できる。billingLedgerCas.test.js で証明書が出るのが1台だけになることを確認(直す前は2台)"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の再レビュー(2026-12-30 19:03 JST、box の muse/m1900/out)の結果をそのまま記録し、各指摘を実コードで確かめた結果を handled に書いた"
+}

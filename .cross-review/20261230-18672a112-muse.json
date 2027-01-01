@@ -1,0 +1,47 @@
+{
+  "reviewedSha": "18672a112",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T10:30:00Z",
+  "fixedBy": "grok",
+  "what": "fix(billing): 台帳は読んだときから変わっていなければ書く",
+  "why": "追憶の申請前点検(TNKC-155) Muse 再レビュー",
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "高",
+          "file": "src/server/billingApi.js",
+          "line": 366,
+          "reason": "比べて書く Lua に括弧の誤りがあり EVAL が毎回失敗する。試験は EVAL の代わりでスクリプトを実行していないため素通りする",
+          "handled": "直した: 手元の Redis 8 と本物の Lua(fengari)で ')' expected near 'then' を再現。括弧を外し、一致・不一致・未登録・未登録と思ったあとに出来ていた、の4通りを billingCasLua.test.js で本物の Lua として実行。直す前は4件とも構文エラーで落ちる。リポジトリ内の Lua はこの1本だけ"
+        },
+        {
+          "severity": "中",
+          "file": "src/server/billingLedgerCas.test.js",
+          "line": 85,
+          "reason": "claim 側の競合試験は GET と EVAL のあとに解約を書いており、比べて書く判定の失敗と Stripe への聞き直しを通っていない",
+          "handled": "直した: 台帳がある状態から始め、EVAL の前に解約を書き、判定の失敗1回と聞き直し1回を確かめる形に書き換えた"
+        },
+        {
+          "severity": "低",
+          "file": "src/server/billingApi.js",
+          "line": 633,
+          "reason": "証明書を出す直前に、登録 PC が変わっていないか見直していない",
+          "handled": "直した: 署名の直前に devbind(無ければ最新の deviceTag)を読み、自分の印と一致するときだけ出す。途中で別 PC が登録されたら 409 になる試験を追加(見直しを外すと落ちる)"
+        },
+        {
+          "severity": "中",
+          "file": "src/server/billingApi.js",
+          "line": 483,
+          "reason": "競合時の聞き直しが空なら、古い契約で解約を上書きする",
+          "handled": "直した: 聞き直しが空・契約 ID が無い・聞き直しの手段が無いときは subscription_refetch_failed で止め、古い写しで書かない。聞き直しに null を返させ canceled のままであることを試験で確認"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の再レビュー(2026-12-30 19:30 JST 台)の結果をそのまま記録し、各指摘を確かめた結果を handled に書いた"
+}
