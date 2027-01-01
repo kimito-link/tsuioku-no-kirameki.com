@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "cc0e01748090f7e642ddb24da24e1eea1b19a079",
+  "base": "824f4099d35f14abe4e61aa2cff81f34c513b48c",
+  "at": "2026-12-31T07:25:39Z",
+  "fixedBy": "claude",
+  "what": "ストアに貼る宣伝画像2枚の差し替えと 0.1.2735 の申請記録",
+  "why": "前の画像の「外部送信なし」「完全ローカル」が今の機能と合わないため",
+  "files": [
+    "AGENTS.md",
+    "src/images/googlechrom/marquee-1400x560.jpg",
+    "src/images/googlechrom/promo-tile-440x280.jpg"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "Grok が画像2枚を開いて承認。指摘なし"
+}

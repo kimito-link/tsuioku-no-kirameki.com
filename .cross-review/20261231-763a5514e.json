@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "763a5514ea71b00770f0804f3438fb60cd6ed4da",
+  "base": "cc1ec4dfd4683fa65c3b53924975a4f90c3794b3",
+  "at": "2026-12-31T03:58:23Z",
+  "fixedBy": "claude",
+  "what": "同意待ちの間は当プロジェクトのサーバーと紹介ページへ自動で送らない",
+  "why": "同意待ちで止めていたのは記録だけだった",
+  "files": [
+    "extension/background.js",
+    "scripts/forbidden-wording-allowlist.json",
+    "scripts/privacy-share-hosts.test.js",
+    "src/extension/popup/eventLiveBoardPopup.js",
+    "src/extension/recording-consent-sw-entry.js",
+    "src/extension/recordingConsentGate.js",
+    "src/extension/recordingConsentNetwork.test.js",
+    "src/extension/storeUpdateReady.js",
+    "src/extension/venueEventBoard.js",
+    "src/lib/recordingConsent.js",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "1回目は差し戻し（privacy.html の4章の前文・4-3・4-4c に同意前の扱いが無い）。書き足して2回目に承認。同意文の更新の案内の書き方は、起こり得る通信の説明なので変えていない"
+}

@@ -29,6 +29,7 @@ graph LR
   n_page_intercept --> n_src_lib_interceptVisitorProbeDebug_js["lib/interceptVisitorProbeDebug.js"]
   n_page_intercept --> n_src_lib_intlReuse_js["lib/intlReuse.js"]:::shared
   n_page_intercept --> n_src_lib_jaCompoundCount_js["lib/jaCompoundCount.js"]:::shared
+  n_page_intercept --> n_src_lib_kouhaku_time_js["lib/kouhaku/time.js"]:::shared
   n_page_intercept --> n_src_lib_lengthDelimitedStream_js["lib/lengthDelimitedStream.js"]:::shared
   n_page_intercept --> n_src_lib_letterFace_js["lib/letterFace.js"]:::shared
   n_page_intercept --> n_src_lib_ndgrChatRows_js["lib/ndgrChatRows.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_page_intercept --> n_src_lib_supportGrowthTileSrc_js["lib/supportGrowthTileSrc.js"]:::shared
   n_page_intercept --> n_src_lib_timeAuthority_js["lib/timeAuthority.js"]:::shared
   n_page_intercept --> n_src_lib_timingConstants_js["lib/timingConstants.js"]:::shared
-  n_page_intercept --> n_src_lib_trimMap_js["lib/trimMap.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 5 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 6 ファイル省略（全件は storage-bus.md / metafile 参照）。

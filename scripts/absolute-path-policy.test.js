@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
 import { findAbsolutePaths, occurrenceCounts, judgeAbsolutePaths, validatePathBaseline } from './lib/absolute-path-policy.mjs';
 import { readRepositoryTextFiles, runAbsolutePathCheck } from './check-absolute-paths.mjs';
 import { isolatedGitEnvironment } from './copy-ext.mjs';
@@ -168,4 +169,13 @@ describe('repository CLI (tracked/untracked, fail-closed)', () => {
     fs.writeFileSync(path.join(dir, 'absolute-path-baseline.json'), '{');
     expect(runAbsolutePathCheck(dir, quiet)).toBe(1);
   }), 30000);
+});
+
+describe('正規表現がビルド後にパスと誤認されない', () => {
+  // 0.1.2719: 文字クラスの \s の直後に句読点を書くと、ビルドで句読点が Unicode エスケープになり UNC パスに見えた。
+  it('commentIntentTally.js をビルドと同じ設定で変換してもパスが出ない', () => {
+    const source = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/lib/commentIntentTally.js'), 'utf8');
+    const { code } = transformSync(source, { target: 'chrome111', minifyWhitespace: true, minifySyntax: true });
+    expect(findAbsolutePaths(code)).toEqual([]);
+  });
 });

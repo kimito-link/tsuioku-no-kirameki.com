@@ -4,7 +4,7 @@
  * - 初回インストール/ブラウザ起動時: 既存 watch タブへ注入して即利用可能にする
  * - 拡張更新時: 既存 watch タブをリロードし、古い extension context を残さない
  */
-// nls-sw-fingerprint: 9501eddacc9c
+// nls-sw-fingerprint: ccdd8b510fd8
 
 // @ts-nocheck — service worker; Chrome API と動的インデックスが多く checkJs コストが高い
 // 2026-12-07: Chrome が「この service worker はもう止まった」と判断した後に届いた API 呼び出しは、
@@ -1226,10 +1226,18 @@ async function migrateClearStaleSelfPostedOnce(previousVersion) {
  */
 async function openWelcomeOnFirstInstall(details) {
   if (details?.reason !== 'install') return;
+  let ok = false;
   try {
     const self = await chrome.management.getSelf();
-    if (self.installType === 'development') return;
+    if (self.installType === 'development') { ok = true; return; }
     await globalThis.__nlsRecordingConsent.begin(); // 同意をもらうまで記録しない。ページを開くより先に止める
+    ok = true;
+  } catch {
+    // PC が重いと時間切れになる。頼んだ書き込みはあとで届くので書き直さず(同意を上書きしないため)、ページは開く
+  } finally {
+    globalThis.__nlsEndInitialConsentWrite?.(ok);
+  }
+  try {
     await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
   } catch {
     /* 開けなくても拡張は動く */
@@ -1237,6 +1245,8 @@ async function openWelcomeOnFirstInstall(details) {
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
+  // 他の処理より先に、同意待ちの書き込みを待つ約束を作る。
+  if (details?.reason === 'install') globalThis.__nlsBeginInitialConsentWrite?.();
   const welcomed = openWelcomeOnFirstInstall(details);
   if (details?.reason === 'update') void globalThis.__nlsRecordingConsent?.noticeOnUpdate().catch(() => {});
   ensureSelfUpdateAlarm();
@@ -3026,6 +3036,8 @@ async function _auditionCachedFetch(cache, key, gapMs, run) {
   return entry.pending;
 }
 
+// 全員一覧はニコニコ(audition.nicovideo.jp)から直接読む公開情報。当プロジェクトのサーバーへは送らない。
+// 画面を出すために読むものなので、同意する前も読む。
 async function fetchAuditionFullListPages(key) {
   const pages = [];
   for (let p = 1; p <= AUDITION_EVENT_FULL_LIST_MAX_PAGES; p++) {
@@ -3041,8 +3053,21 @@ async function fetchAuditionFullListPages(key) {
   return pages.length ? { ok: true, key, pagesJson: pages, gotAt: Date.now() } : { ok: false };
 }
 
+async function _auditionConsentPending() {
+  try {
+    if (typeof globalThis.__nlsWaitForInitialConsentWrite === 'function') {
+      if (!(await globalThis.__nlsWaitForInitialConsentWrite())) return true;
+    }
+    const pending = globalThis.__nlsIsRecordingConsentPending;
+    return typeof pending === 'function' ? await pending() : true;
+  } catch {
+    return true;
+  }
+}
+
 async function fetchAuditionAnnotation(key) {
   try {
+    if (await _auditionConsentPending()) return { ok: false, consentPending: true };
     const res = await fetch(
       'https://app.tsuioku-no-kirameki.com/api/event-ranking?key=' + encodeURIComponent(key),
       { method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000) }
@@ -3073,11 +3098,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   const p =
     msg.type === AUDITION_EVENT_FULL_LIST_MESSAGE_TYPE
+      // 全員一覧は配信サービスから直接読む。自社サーバーへ送らないので同意する前も読む。
       ? _auditionCachedFetch(_auditionFullListCache, key, AUDITION_EVENT_FULL_LIST_MIN_GAP_MS, () =>
           fetchAuditionFullListPages(key)
         )
-      : _auditionCachedFetch(_auditionAnnotationCache, key, AUDITION_EVENT_ANNOTATION_MIN_GAP_MS, () =>
-          fetchAuditionAnnotation(key)
+      : _auditionConsentPending().then((pending) =>
+          pending
+            ? { ok: false, consentPending: true }
+            : _auditionCachedFetch(_auditionAnnotationCache, key, AUDITION_EVENT_ANNOTATION_MIN_GAP_MS, () =>
+                fetchAuditionAnnotation(key)
+              )
         );
   p.then((v) => {
     try {
@@ -3679,7 +3709,11 @@ async function closeAllOurExtensionPopupWindows() {
           const isStandalone = 
             base === chrome.runtime.getURL('venue.html') ||
             base === chrome.runtime.getURL('comeview.html') ||
-            base === chrome.runtime.getURL('status.html');
+            base === chrome.runtime.getURL('status.html') ||
+            // PICK UP と、ニコ生以外のサービスの別窓の会場・コメビュも独立ウィンドウ(POP を開いても閉じない)
+            base === chrome.runtime.getURL('pickup.html') ||
+            base === chrome.runtime.getURL('yt-venue.html') ||
+            base === chrome.runtime.getURL('yt-comeview.html');
           if (!isStandalone) {
             ours = true;
           }
@@ -3738,7 +3772,11 @@ async function focusOurExtensionPopupOrCleanupOrphans() {
         const isStandalone = 
           base === chrome.runtime.getURL('venue.html') ||
           base === chrome.runtime.getURL('comeview.html') ||
-          base === chrome.runtime.getURL('status.html');
+          base === chrome.runtime.getURL('status.html') ||
+          // PICK UP と、ニコ生以外のサービスの別窓の会場・コメビュも独立ウィンドウ(POP を開いても閉じない)
+          base === chrome.runtime.getURL('pickup.html') ||
+          base === chrome.runtime.getURL('yt-venue.html') ||
+          base === chrome.runtime.getURL('yt-comeview.html');
         if (isStandalone) {
           hostsStandalone = true;
           break;

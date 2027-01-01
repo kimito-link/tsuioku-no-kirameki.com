@@ -11,6 +11,7 @@ import {
   KEY_VOICE_NARROW_MODE,
   normalizeVoiceNarrowMode
 } from '../../lib/voiceNarrowing.js';
+import { showSavedValue } from './savedControl.js';
 
 /**
  * @param {Document|null|undefined} root
@@ -31,7 +32,5 @@ export function wireVoiceNarrowSelect(root, storage) {
     void Promise.resolve(storage.set({ [KEY_VOICE_NARROW_MODE]: mode })).catch(() => {});
   });
 
-  void Promise.resolve(storage.get(KEY_VOICE_NARROW_MODE))
-    .then((bag) => { select.value = normalizeVoiceNarrowMode(bag?.[KEY_VOICE_NARROW_MODE]); })
-    .catch(() => { select.value = 'off'; });
+  showSavedValue(select, storage, KEY_VOICE_NARROW_MODE, (value) => { select.value = normalizeVoiceNarrowMode(value); });
 }

@@ -140,7 +140,9 @@ describe.each(PLATFORMS)('%s: 公式の数の表', (platform) => {
     }
     expect(html).toContain(`この${videoPageWordFor(platform)}の公式の数字と気持ち`);
     // 折りたたみ(詳しい分析)の外に置き、目次からも飛べる
-    expect(html.indexOf(`id="${VIDEO_CHAPTER_ID}"`)).toBeLessThan(html.indexOf('id="mkt-appendix"'));
+    // Instagram の投稿だけは、投稿用の7章が本文で、この表は折りたたみの中
+    const beforeFold = html.indexOf(`id="${VIDEO_CHAPTER_ID}"`) < html.indexOf('id="mkt-appendix"');
+    expect(beforeFold).toBe(platform !== 'instagram');
     expect(html).toContain(`href="#${VIDEO_CHAPTER_ID}"`);
   });
 

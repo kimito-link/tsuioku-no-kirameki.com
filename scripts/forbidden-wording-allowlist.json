@@ -232,24 +232,6 @@
     {
       "file": "tsuioku-no-kirameki/privacy.html",
       "label": "LINE",
-      "excerpt": "る台帳へ送ります。メールアドレスそのもの・名前・LINEのIDは送りません。メールがある支払いだけ、本人",
-      "todo": "既存の文言。UIは変えない"
-    },
-    {
-      "file": "tsuioku-no-kirameki/privacy.html",
-      "label": "LINE",
-      "excerpt": "3. お問い合わせ 質問や削除の相談は、 公式 LINE にどうぞ。返信までちょっと時間かかることもある",
-      "todo": "既存の文言。UIは変えない"
-    },
-    {
-      "file": "tsuioku-no-kirameki/privacy.html",
-      "label": "LINE",
-      "excerpt": "リシーおよび本拡張に関するお問い合わせは、公式 LINE までご連絡ください。公開ページではメールアドレ",
-      "todo": "既存の文言。UIは変えない"
-    },
-    {
-      "file": "tsuioku-no-kirameki/privacy.html",
-      "label": "LINE",
       "excerpt": "株式会社ベストトラスト お問い合わせ： 公式 LINE「Kimito-Link Project」（ @",
       "todo": "既存の文言。UIは変えない"
     },
@@ -257,12 +239,6 @@
       "file": "tsuioku-no-kirameki/privacy.html",
       "label": "紹介・リファラル",
       "excerpt": "に記録したコメントは消えません。紹介リンクまたは紹介コードを付けて新しく申し込んだとき、そのコードはブラウ",
-      "todo": "既存の文言。UIは変えない"
-    },
-    {
-      "file": "tsuioku-no-kirameki/privacy.html",
-      "label": "紹介・リファラル",
-      "excerpt": "0円より大きい支払いと返金のときは、請求の番号・紹介コード・金額（円）・時刻と、出所が追憶のきらめきである",
       "todo": "既存の文言。UIは変えない"
     },
     {
@@ -276,6 +252,186 @@
       "label": "紹介・リファラル",
       "excerpt": "この仕組みより前から続いている契約には、あとから紹介コードを付けません 4-4. サジェスト（ sugge",
       "todo": "既存の文言。UIは変えない"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "「有料」",
+      "excerpt": "た記録 、あと 拡張の設定値 の 3 種類だよ。有料プランの契約や紹介の情報は第4章に書いてあるよ。",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "料を計算する台帳へ送ります。問い合わせた内容は LINE を通して届きます。 広告のための行動追跡はしま",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "、Stripe、Sentry、X、紹介料の台帳、LINE などと通信します（ 送信の一覧（4章） ）。",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "示・削除を希望するときは 当プロジェクトの公式 LINE「Kimito-Link Project」（@k",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "・削除を希望するときは、 当プロジェクトの公式 LINE「Kimito-Link Project」（@k",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "Sentry が削除します。削除の依頼は公式 LINE で受け付けます（詳細：4-3） サポーターの申",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "b） 問い合わせ 利用者が当プロジェクトの公式 LINE で問い合わせたとき LINE（当プロジェクトの",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "ロジェクトの公式 LINE で問い合わせたとき LINE（当プロジェクトの公式 LINE「Kimito-",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "い合わせたとき LINE（当プロジェクトの公式 LINE「Kimito-Link Project」） 利",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "ject」） 利用者が送った問い合わせの内容と、LINE でやりとりするために必要な情報 当プロジェクト",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "仕組みがなく、自動で消える期限は設けていません。LINE 側は LINE のプライバシーポリシーによりま",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "動で消える期限は設けていません。LINE 側は LINE のプライバシーポリシーによります（詳細：13章",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "や削除を希望するときは、 当プロジェクトの公式 LINE「Kimito-Link Project」（@k",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "ることも伝えます。メールアドレスそのもの・名前・LINEのIDは送りません。メールがある支払いだけ、本人",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "try（スマホ画面の不具合の報告）、X（共有）、LINE（問い合わせ）が含まれます。ほかに提供するのは、",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "せん。これらの情報、Sentry のエラー報告、LINE の問い合わせは、削除の依頼を受けても自動では消",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "は、対象の情報を書いて、 当プロジェクトの公式 LINE「Kimito-Link Project」（@k",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "せ 質問や削除の相談は、 当プロジェクトの公式 LINE にどうぞ。返信までちょっと時間かかることもある",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "LINE",
+      "excerpt": "く表記の開示のご請求は、 当プロジェクトの公式 LINE「Kimito-Link Project」（@k",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "DK も組み込まれていません）。紹介料の計算には紹介コード、契約の確認にはPCごとの識別子、使いすぎの防止",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "ー Stripe には支払いの情報と、ある場合は紹介コード。当プロジェクトには契約の状態・プラン・Stri",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "の方針によります（詳細：4-3） 紹介料の計算 紹介コードを付けて申し込んだとき、紹介経由で0円より大きい",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "ストトラストが運営）、Stripe 申し込み時は紹介コード。支払い・返金時は請求の番号・紹介コード・金額・",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "込み時は紹介コード。支払い・返金時は請求の番号・紹介コード・金額・時刻・出所と、メールアドレスから作った照",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "から作った照合値 ブラウザのローカルストレージに紹介コードを保存し、90日を過ぎると使いません。台帳は報酬",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "0円より大きい支払いと返金のときは、請求の番号・紹介コード・金額（円）・時刻を紹介料の台帳へ送り、出所が追",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "は戻せません）を一緒に送ります。申し込むときは、紹介コードが実在するかを確かめるため、そのコードだけを台帳",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "タグも入れてないよ。ただし、紹介料の計算のために紹介コードをブラウザのローカルストレージに保存して90日間",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "介リンクから開いたときは、紹介料を計算するために紹介コードをブラウザのローカルストレージ（ tnk_ref",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
+    },
+    {
+      "file": "tsuioku-no-kirameki/privacy.html",
+      "label": "紹介・リファラル",
+      "excerpt": "コードをブラウザのローカルストレージ（ tnk_referral_v1 ）に保存し、90日間使います。90日を過",
+      "todo": "プライバシーポリシーで実際の送信先・保存・問い合わせ先を説明するために必要な文言"
     }
   ]
 }

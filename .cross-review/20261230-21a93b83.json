@@ -1,0 +1,94 @@
+{
+  "reviewedSha": "21a93b83f",
+  "base": "4cc20e439",
+  "at": "2026-12-30T08:31:48.025Z",
+  "fixedBy": "grok",
+  "what": "会場の PICK UP をどの窓の大きさでも見やすくする",
+  "why": "狭い窓では本文と名前が欠け、大きい窓では文字が 18px のままだったため",
+  "files": [
+    "src/extension/venuePickupDrag.js",
+    "src/lib/venuePickupBanner.js",
+    "src/lib/venuePickupBanner.test.js",
+    "tests/e2e/venue-pickup-any-window.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 290,
+          "reason": "大きい窓で細くした後に A− を押すと文字が大きくなる",
+          "handled": "直した: 大きい窓では 18px まで自分で小さくでき、保存した幅も保つ(80eaeaa5b)"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 437,
+          "reason": "狭い窓で右上へ移したつまみが角の拡大縮小になる",
+          "handled": "直した: つまみの上では拡大縮小にせず移動する(80eaeaa5b)"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 264,
+          "reason": "320px の窓で最大を押しても 18px のまま",
+          "handled": "見送り: いつもの余白を保つため窓に収まる大きさを先に決める。320px でも 18px で全文と名前が読める"
+        },
+        {
+          "severity": "高",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 268,
+          "reason": "320x240 の非常に低い窓で長い名前と本文が下端に欠ける可能性",
+          "handled": "見送り: 18px の下限は以前から同じ。名前を折り返して全部出せば縦に長くなる。今回の 280x600 から 3840x2160 の14サイズでは全文が収まった"
+        },
+        {
+          "severity": "中",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 260,
+          "reason": "窓サイズが同じで映像幅だけ変わると再計測されない",
+          "handled": "見送り: 以前からのキャッシュ動作。幅そのものは placePickup が更新する"
+        },
+        {
+          "severity": "低",
+          "file": "tests/e2e/venue-pickup-any-window.spec.js",
+          "line": 65,
+          "reason": "ニコ生の試験会場で DOM を書き換える検査が中心",
+          "handled": "見送り: 11サービスの試験会場で 110/110 件を別途確認した"
+        }
+      ]
+    },
+    {
+      "name": "antigravity",
+      "model": "gemini-4-neon-high",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "src/lib/venuePickupBanner.js",
+          "line": 653,
+          "reason": "極端に小さい幅を保存すると 0 になり得る",
+          "handled": "見送り: 0.00005 未満という通常の操作では起きない値。離した時点で 0 は解除される"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 295,
+          "reason": "旧版で大画面のふちを引いて保存した幅にも窓倍率が掛かる",
+          "handled": "見送り: 以前保存した文字倍率も同じく窓倍率に合わせる仕様で、旧ユーザーも大きい窓では大きい PICK UP になる。幅は窓の内側で止まる"
+        },
+        {
+          "severity": "低",
+          "file": "src/extension/venuePickupDrag.js",
+          "line": 268,
+          "reason": "9回の二分探索では 16 から探す精度が 0.03 程度",
+          "handled": "見送り: 以前から最大でも同じ9回で、遅い PC の負荷を抑えるため。切り捨てるので窓からはみ出さない"
+        }
+      ]
+    }
+  ],
+  "note": "Codex CLI 2件の読み取り専用レビューを headless で確認し、再現した2件を修正した"
+}

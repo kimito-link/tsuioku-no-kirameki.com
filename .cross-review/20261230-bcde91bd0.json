@@ -1,0 +1,29 @@
+{
+  "reviewedSha": "bd225c4a3",
+  "base": "8d5a41ef8",
+  "at": "2026-12-30T09:15:00+00:00",
+  "fixedBy": "grok",
+  "what": "シェアのカードを読み直すとき、開いている窓をもう一度開いて止まらないようにする",
+  "why": "読み込みを待つ間に配信が替わって読み直すと、開いている窓に showModal を呼んで例外になり止まっていたため",
+  "files": [
+    "src/extension/popup/wireShareCard.js",
+    "src/extension/popup/wireShareCardReopen.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/extension/popup/wireShareCard.js",
+          "line": 233,
+          "reason": "読み直しの途中で利用者が窓を閉じると、読み込みのあとの if (!dialog.open) dialog.showModal() が閉じた窓を開き直す",
+          "handled": "直した: 読み直しは open(true) で呼び、読み込みのあとに窓が閉じていたら開き直さず戻るようにした。happy-dom で窓を実際に開いて閉じる試験を足し、この判定を外すと落ちることを確かめた (cfe576935)"
+        }
+      ]
+    }
+  ],
+  "note": "Muse のレビュー結果 をコードで確かめた。指摘は本物だった。"
+}

@@ -453,6 +453,20 @@ export function influenceKeysForPerson(entry) {
       if (/^\d{1,18}$/.test(s) && !PSEUDO_UID_RE.test(s)) add(influenceCacheKey('nico', s));
     }
   }
+  // 2026-12-30: 録画・動画の行の id は tw:<login> / tt:<uniqueId>。数字だけのログイン名・ユーザー名だと、同じ数字のユーザーID の別人の控え(tw:<userId> / tt:<uid>)を先に引いてしまう。
+  //   login がその数字と同じなら、その id はログイン名・ユーザー名なので、数字のユーザーID の鍵は外して tw:@login / tt:@login だけで引く。
+  const loginBody = String(row.login ?? '').trim().replace(/^@/, '').toLowerCase();
+  if (/^\d+$/.test(loginBody)) {
+    for (const code of ['tw', 'tt']) {
+      const bare = `${code}:${loginBody}`;
+      const at = keys.indexOf(bare);
+      if (at < 0) continue;
+      const uid = String(row.userId ?? '').trim().replace(new RegExp(`^${code}:`), '');
+      if ((code === 'tt' || code === 'tw') && uid && uid === loginBody) continue;
+      keys.splice(at, 1);
+      add(`${code}:@${loginBody}`);
+    }
+  }
   const login = String(row.login ?? '').trim().toLowerCase();
   const handleBody = String(row.handle ?? '').trim().replace(/^@/, '').toLowerCase();
   const hasKk = keys.some((key) => key.startsWith('kk:'));

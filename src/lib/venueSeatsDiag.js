@@ -11,6 +11,8 @@
  *   contentKind: string,         // v0.1.2276: 'video'|'live'|''。取り込み計器が動画の席診断を取り違えないため
  *   videoSentiments: { positive: number, negative: number, neutral: number, summaryLabel?: string, colors?: string[] }|null, // 出ている吹き出しの色。計器の「気持ち」用
  *   seatsShown: number,          // 同時表示している席数(visibleSeats の数)
+ *   paintedSeatCount: number,    // 段に描いた席数
+ *   unpaintedSeatCount: number,  // 見せるはずの席数 − 描いた席数(0 でなければ席が抜けている)
  *   participantCount: number,    // 会場参加者数(buildVenueSeating の論理席=実コメントした人)
  *   otherCount: number,          // 席に表示しきれなかった「ほか N 人」
  *   broadcasterInSeats: boolean, // 配信者本人が席に混入しているか(true=除外漏れ=異常)
@@ -71,6 +73,8 @@ export function makeInitialVenueSeatsDiag() {
     contentKind: '',
     videoSentiments: /** @type {VenueSeatsDiagState['videoSentiments']} */ (null),
     seatsShown: 0,
+    paintedSeatCount: 0,
+    unpaintedSeatCount: 0,
     participantCount: 0,
     otherCount: 0,
     broadcasterInSeats: false,
@@ -377,6 +381,8 @@ export function buildVenueSeatsDiagSnapshot(diag, nowMs) {
     })(),
     seatsShown: num(d.seatsShown, base.seatsShown),
     participantCount,
+    paintedSeatCount: num(d.paintedSeatCount, 0),
+    unpaintedSeatCount: Math.max(0, num(d.seatsShown, 0) - num(d.paintedSeatCount, 0)),
     otherCount: num(d.otherCount, base.otherCount),
     broadcasterInSeats: !!d.broadcasterInSeats,
     broadcasterKnown: !!d.broadcasterKnown,

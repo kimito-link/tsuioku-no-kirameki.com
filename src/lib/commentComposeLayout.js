@@ -23,6 +23,12 @@ export const COMMENT_COMPOSE_LAYOUT_CSS = `
   min-width: 0;
   max-width: 100%;
   padding-bottom: 24px;
+  /*
+   * 2026-12-30 POP inner scrollbar: bottom padding 24px for the counter plus one line
+   * did not fit under the ~52px max-height, so an empty field showed a vertical scrollbar.
+   * Keep at least one line plus paddings and borders. If min-height exceeds max-height, min-height wins.
+   */
+  min-height: calc(1lh + 36px);
 }
 .nl-comment-compose__counter,
 .nlsb-compose-counter {

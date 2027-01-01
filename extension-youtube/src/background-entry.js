@@ -1,4 +1,5 @@
 import { chatSendWasPressed } from '../../src/lib/chat/chatSendConfirm.js';
+import { postMessageNeverArrived } from '../../src/lib/commentPostRetriable.js';
 import { moderationCommandOf } from '../../src/lib/moderationActions.js';
 import { storeVideoRecordedCard, readVideoRecordedCard } from './videoRecordedCardStore.js';
 // background-entry.js — YouTube Live コメントの IndexedDB 全件記録・配信要約・Offscreen 読み上げ管理 Service Worker
@@ -27,6 +28,7 @@ import {
 } from '../../src/lib/youtube/ytVoiceAssignLru.js';
 import { YT_READ_CHUNK_ROWS_BACKGROUND } from '../../src/lib/youtube/ytChunkedRead.js';
 import { createChatSaveLanes, createYtChatSaveBatches, mergeChatSaveResults, splitPastChatItems } from '../../src/lib/youtube/ytChatSaveBatch.js';
+import { createSerialJobs, reportLateJobFailure } from '../../src/lib/youtube/ytSerialJobs.js';
 import { createYtUnwrittenChatRows } from '../../src/lib/youtube/ytUnwrittenChatRows.js';
 import { BACKFILL_READER, backfillStateOf, pickBackfillVideo } from '../../src/lib/youtube/ytBackfillPick.js';
 import { mergeYtStreamSummary, prepareYtCommentsForIdb } from '../../src/lib/youtube/ytStreamStorePolicy.js';
@@ -42,7 +44,7 @@ import {
   videoArchiveRowsFromRecordRows,
   videoArchiveFromCardWrap,
 } from '../../src/lib/videoWatch/videoCommentArchive.js';
-import { queueVideoCommentArchive, readVideoCommentArchive } from './ytVideoCommentArchive.js';
+import { queueVideoCommentArchive, readVideoCommentArchive, countVideoCommentArchive } from './ytVideoCommentArchive.js';
 import {
   estimateYoutubeSupportSpendJpy,
   estimateStreamerTakeHomeJpy,
@@ -442,6 +444,11 @@ function retryUnwrittenYtChatRows(videoId) {
   void chatSaveLanes.live(async () => {
     const rows = ytUnwrittenChatRows.take(videoId);
     if (!rows.length) return;
+    // 横の欄で記録を OFF にしたあとは書き直さない(保存の仕事と同じ判定)。覚え直しておき、ON に戻ったら書く。
+    if (!(await ytRecordingOn())) {
+      ytUnwrittenChatRows.keep(videoId, rows, () => retryUnwrittenYtChatRows(videoId));
+      return;
+    }
     try {
       const res = await appendYtStreamCommentsIdb(videoId, rows, { rejectOwnedElsewhere: true });
       noteYtRecordWriteOk();
@@ -817,25 +824,6 @@ function scheduleYtChatSummaryFlush(patch) {
   }, wait);
 }
 
-/** 仕事を1つずつ順に走らせる列を作る。 @returns {(fn: () => any) => Promise<any>} */
-function createSerialJobs() {
-  let chain = Promise.resolve();
-  return (fn) => {
-    // 1つの仕事が返ってこなくても(保存の待ちが固まる等)、後ろの仕事を止めない。20秒で次へ進む。
-    const guarded = () =>
-      Promise.race([
-        Promise.resolve().then(fn),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('job_timeout')), 20000)),
-      ]);
-    const next = /** @type {Promise<any>} */ (chain.then(guarded, guarded));
-    chain = next.then(
-      () => undefined,
-      () => undefined,
-    );
-    return next;
-  };
-}
-
 /**
  * サイドパネルを閉じていても VOICEVOX 再生を継続するための Offscreen Document を起動・維持する。
  * @returns {Promise<boolean>}
@@ -1025,8 +1013,13 @@ async function relayToVideoCommentTab(videoKey, text) {
     try {
       const res = await chrome.tabs.sendMessage(/** @type {number} */ (t.id), { type: 'NL_POST_VIDEO_COMMENT', videoKey, text }, { frameId: 0 });
       if (res && res.reason !== 'not-video') return res;
-    } catch {
-      // そのタブに会場の入口がまだ無い(読み込み中)
+      // 返事が無いのは、届いて送ったあとかもしれない。Instagram では別のタブへ送り直さない
+      if (!res && videoKey.startsWith('igpost:')) return { ok: false, reason: 'video-send-unconfirmed' };
+    } catch (err) {
+      // そのタブに会場の入口がまだ無い(読み込み中)ときだけ、次のタブを試す
+      if (videoKey.startsWith('igpost:') && !postMessageNeverArrived(err instanceof Error ? err.message : String(err))) {
+        return { ok: false, reason: 'video-send-unconfirmed' };
+      }
     }
   }
   return null;
@@ -1487,6 +1480,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     readVideoCommentArchive(key)
       .then((rows) => sendResponse({ ok: true, rows }))
       .catch(() => sendResponse({ ok: false, rows: [] }));
+    return true;
+  }
+
+  if (message.type === 'YT_COUNT_VIDEO_COMMENT_ARCHIVE') {
+    if (!sender || sender.id !== chrome.runtime.id) return false;
+    countVideoCommentArchive(String(message.key || ''))
+      .then((count) => sendResponse({ ok: true, count }))
+      .catch(() => sendResponse({ ok: false }));
     return true;
   }
 
@@ -2315,7 +2316,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     Promise.all(saves)
       .then((parts) => sendResponse(mergeChatSaveResults(parts)))
       .catch((err) => {
-        if (err?.message === 'job_timeout') noteYtRecordWriteFailed(err); // 書き込みが返ってこない。横の欄の「保存に失敗しました」に出す
+        void reportLateJobFailure(err, noteYtRecordWriteFailed); // 時間切れでも中の書き込みは続く。書けなかったときだけ横の欄へ出す
         sendResponse({ ok: false, error: String(err) });
       });
     return true;

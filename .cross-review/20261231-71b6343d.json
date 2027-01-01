@@ -1,0 +1,40 @@
+{
+  "reviewedSha": "71b6343d9a0f08c5d8cedaed5af5a41f681d4442",
+  "base": "b94a15bc2d4a0ba8c985467b95dccd0949603574",
+  "at": "2026-12-31T02:22:13+00:00",
+  "fixedBy": "claude",
+  "what": "Instagram の投稿のレポートを、読む人が知りたい順の章にする",
+  "why": "従来の配信向けのグラフと表では、投稿した人・依頼した店・一般の人が知りたいことが分からないため",
+  "focus": "名前や本文の HTML エスケープ、href と src に入る URL、名前を隠す共有版(maskShare)に名前・コメント・本文が漏れないか、推測の数を出していないか、ほかのサービスのレポートが変わっていないか",
+  "files": [
+    ".pending-changelog/ig-post-report-chapters.md",
+    "src/extension/marketing-export-entry.js",
+    "src/lib/influenceFaceAudit.js",
+    "src/lib/instagram/igPostReport.js",
+    "src/lib/instagram/igPostReport.test.js",
+    "src/lib/instagram/igPostReportInput.js",
+    "src/lib/instagram/igPostReportInput.test.js",
+    "src/lib/marketingChartsHtml.js",
+    "src/lib/platform/marketingPageKind.test.js",
+    "src/lib/platform/marketingVideoChapter.test.js",
+    "src/lib/youtube/exportStoredComments.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 127h09m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}

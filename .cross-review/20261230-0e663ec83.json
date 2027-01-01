@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "0e663ec83882019d34778b1edcf5d310db97dfae",
+  "base": "7cd918e1ebb841e680dfbb3a9a1a29bc21617beb",
+  "at": "2026-12-30T13:26:54Z",
+  "fixedBy": "claude",
+  "what": "上へ動かす入力の向きを見て、最下部への固定を先に外す",
+  "why": "上へ回した直後に描き直しが来ると、最下部へ押し戻していたため",
+  "files": [
+    "src/extension/popup/nlMainScrollGuard.js",
+    "src/extension/popup/nlMainViewportScroll.test.js",
+    "tests/e2e/popup-scroll-preserve.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

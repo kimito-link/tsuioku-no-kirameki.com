@@ -115,6 +115,7 @@ import { createPhoneRealtime } from './live-view-realtime.js';
 // iPhone アプリ(mobile/)の中だけ: ギフトの通知・振動・共有・画面を閉じても続く読み上げ(アプリの外では何もしない)。
 import { createPhoneNative, mountPhoneNativeUi } from './live-view-native.js';
 import { mountAppUpdateNotice } from './app-update-notice.js';
+import { mountPhoneBackLink } from './live-view-dock.js';
 import { createNativeSpeechVoice } from './live-view-native-voice.js';
 import { createDemoDeviceVoice } from './live-view-demo-voice.js';
 // PC が無くても試せるデモ(/live-view?v=demo)。作り物の配信を端末の中だけで流す(サーバーに取りに行かない)。
@@ -610,6 +611,11 @@ function paintSupportTimelineMirror(snap) {
   if (!items.length) {
     // データ無し=popup の空文言 paint を上書きしない(死に画面回避・:465 と同流儀)。全部出さない設定になったときだけ空の文へ戻す
     if (snap?.allHidden && _lastSupportTimelineSig !== 'hidden') { body.innerHTML = buildSupportTimelineBodyHtml([], { now: Date.now() }); _lastSupportTimelineSig = 'hidden'; delete body.dataset.nlFromMirror; }
+    // 全部出さないときは、前に出ていたギフトの合計も残さない。
+    if (snap?.allHidden) {
+      const meta = document.getElementById('supportTimelineGiftMeta');
+      if (meta) meta.hidden = true;
+    }
     return;
   }
   const sig = `${String(snap?.liveId || '')}|${Number(snap?.capturedAt) || 0}|${items.length}|${String(items[0]?.key || '')}`;
@@ -1236,6 +1242,7 @@ function bootstrap() {
     if (!pickSpokenTickerRow(restoreCommentTimelineRows(_lastTimelineSnap), _spokenNo)) refresh(token).catch(() => {});
   });
   // 「Failed to fetch」のような英語は出さない。取り直しは下の周期が続け、届けば幕が消える。
+  mountPhoneBackLink(); // 取り込みの前に置く。取れないリンクを開いたときも戻れる
   bootWithSnapshot(token).catch(() => {
     if (_bootStarted) return; // 重なった取り直しが先に届いて、もう映っている
     showError('通信できませんでした。電波のよい所で少し待つと、自動で取り直します。');

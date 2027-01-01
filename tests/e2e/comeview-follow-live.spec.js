@@ -47,3 +47,46 @@ test('コメビュ: 流れが速くても、一番新しいコメントが見え
   const gap = await page.locator('#cvList').evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
   expect(gap, '一番下からの離れ(px)').toBeLessThan(40);
 });
+
+test('コメビュ: 一時停止中は、タブに戻っても新着を出さず、再開したら全部出す', async ({ context }) => {
+  const key = 'tw.testchan.41234567890';
+  const { page, send } = await openComeview(context, 'https://www.twitch.tv/testchan');
+  const rows = page.locator('#cvList .nl-tl-row');
+  const backToTab = () => page.evaluate(() => {
+    const now = Date.now;
+    Date.now = () => now() + 61_000; // 前の読み直しから 60 秒を過ぎた
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await send(key, Array.from({ length: 20 }, (_, i) => row(`before${i}`)));
+  await expect(rows).toHaveCount(20, { timeout: 15_000 });
+  await page.locator('#cvBtnPause').click();
+  await send(key, Array.from({ length: 5 }, (_, i) => row(`paused${i}`)));
+  await backToTab();
+  await page.waitForTimeout(4000);
+  await expect(rows).toHaveCount(20);
+  await page.locator('#cvBtnPause').click();
+  await expect(rows).toHaveCount(25, { timeout: 15_000 });
+});
+
+test('コメビュ: 読み直しの途中で一時停止しても、新着を出さず、再開したら全部出す', async ({ context }) => {
+  const key = 'tw.testchan.41234567890';
+  const { page, send } = await openComeview(context, 'https://www.twitch.tv/testchan');
+  const rows = page.locator('#cvList .nl-tl-row');
+  await send(key, Array.from({ length: 20 }, (_, i) => row(`before${i}`)));
+  await expect(rows).toHaveCount(20, { timeout: 15_000 });
+  const pause = page.locator('#cvBtnPause');
+  await pause.click();
+  await send(key, Array.from({ length: 5 }, (_, i) => row(`paused${i}`)));
+  await page.waitForTimeout(3000); // 保存が終わるまで
+  await page.evaluate(() => {
+    const now = Date.now;
+    Date.now = () => now() + 61_000;
+    const button = /** @type {HTMLElement} */ (document.getElementById('cvBtnPause'));
+    button.click(); // 再開=読み直しが始まる
+    button.click(); // 終わる前に止め直す
+  });
+  await page.waitForTimeout(4000);
+  await expect(rows).toHaveCount(20);
+  await pause.click();
+  await expect(rows).toHaveCount(25, { timeout: 20_000 });
+});

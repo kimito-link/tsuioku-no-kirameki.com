@@ -7,8 +7,41 @@ import { STORAGE_MIRROR_WAIT_MS } from '../lib/storageMirror.js';
 
 /** 同意がまだか。 @param {(key: string) => Promise<Record<string, unknown>>} [get] */
 export async function isRecordingConsentPending(get = (key) => chrome.storage.local.get(key)) {
-  const bag = await get(KEY_RECORDING_CONSENT);
-  return bag?.[KEY_RECORDING_CONSENT] === 'pending';
+  let bag;
+  try {
+    bag = await get(KEY_RECORDING_CONSENT);
+  } catch {
+    return true; // 読めなかったときは同意待ちとして扱い、書かない
+  }
+  if (!bag || typeof bag !== 'object') return true;
+  return !isRecordingConsentSettled(bag[KEY_RECORDING_CONSENT]);
+}
+
+/** 同意待ちから、通信してよい状態になった変更か。 @param {Record<string, any>} changes */
+export function recordingConsentBecameSettled(changes) {
+  const c = changes?.[KEY_RECORDING_CONSENT];
+  return !!c && !isRecordingConsentSettled(c.oldValue) && isRecordingConsentSettled(c.newValue);
+}
+
+/** @param {() => void} fn */
+export function onRecordingConsentSettled(fn) {
+  try {
+    chrome?.storage?.onChanged?.addListener((/** @type {any} */ changes, /** @type {string} */ area) => {
+      if (area === 'local' && recordingConsentBecameSettled(changes)) fn();
+    });
+  } catch {
+    /* 拡張の外で開いた画面など */
+  }
+}
+
+/**
+ * 同意が済んでいる(または案内の対象でない)値か。
+ *   'agreed'・'notice'・未設定(開発版や、同意の案内より前から使っている人)だけを済んだ側にする。
+ *   'pending' と、知らない値(壊れた値・新しい版が入れた値)は済んでいない側にする。
+ * @param {unknown} value
+ */
+export function isRecordingConsentSettled(value) {
+  return value === undefined || value === 'agreed' || value === 'notice';
 }
 
 /** 本体に同梱した他サービス版か(ニコ生の横の欄とは記録のスイッチの置き場が違う) */
@@ -19,7 +52,7 @@ const YT_MERGED = typeof NL_YT_MERGED !== 'undefined' && NL_YT_MERGED === true;
  * 動画・録画のコメントを記録してよいか。
  *   同意がまだなら記録しない。横の欄の記録のスイッチが OFF なら記録しない(ライブの保存と同じ判定)。
  *   ニコニコ動画はニコ生の横の欄のスイッチ(nls_recording_enabled)、ほかのサービスは他サービス版の横の欄のスイッチを見る。
- *   スイッチを読めなかったときは ON に倒す(readYtRecordingEnabled と同じ)。
+ *   スイッチを読めなかった・読み出しが失敗したときは記録しない側に倒す(返ってこないときと同じ)。
  * @param {string} platform 動画のサービス('niconico' など)
  * @param {(keys: string[]) => Promise<Record<string, unknown>>} [get]
  */
@@ -36,9 +69,11 @@ export async function isVideoRecordingAllowed(platform, get = (keys) => chrome.s
     ]).finally(() => clearTimeout(timer)));
     // 返ってこないときは控えない(OFF かどうか分からないまま書かない)
     if (bag === TIMED_OUT) return false;
-    if (bag[KEY_RECORDING_CONSENT] === 'pending') return false;
+    if (!bag || typeof bag !== 'object') return false;
+    if (!isRecordingConsentSettled(bag[KEY_RECORDING_CONSENT])) return false;
     return isRecordingEnabled(bag?.[switchKey]);
   } catch {
-    return true;
+    // 読めなかったときは控えない(同意の前か・OFF かどうか分からないまま書かない)。返ってこないときと同じ側に倒す
+    return false;
   }
 }

@@ -176,7 +176,8 @@ describe('PICK UP の見た目は1つ', () => {
     expect(bar).toContain('pickupEls.root.style.removeProperty(\'width\')');
     const drag = readFileSync(new URL('../extension/venuePickupDrag.js', import.meta.url), 'utf8');
     expect(drag).toContain('new ResizeObserver');
-    expect(drag).toContain("window.addEventListener('resize', relayoutSoon)");
+    expect(drag).toContain("window.addEventListener('resize', placeSoon)");
+    expect(drag).toContain("window.visualViewport?.addEventListener('resize', placeSoon)");
     expect(drag).toContain('visualViewport');
     expect(bar).not.toContain('applyVenuePickupBox');
     expect(bar).not.toContain('venuePickupColumnPlacement');
@@ -488,5 +489,64 @@ describe('PICK UP のふちと矢印キー(2026-12-27 りんく「ふちのと�
     expect([step('ArrowUp'), step('ArrowRight')]).toEqual([1.25, 1.25]);
     expect([step('ArrowDown'), step('ArrowLeft')]).toEqual([0.8, 0.8]);
     expect([step('a'), step('ArrowUp', { ctrlKey: true }), step('ArrowRight', { altKey: true })]).toEqual([0, 0, 0]);
+  });
+});
+
+describe('PICK UP の窓に合わせた大きさ(venuePickupWindowScale)', () => {
+  it('基準の 1280x720 以下では 1、大きい窓では幅と高さの比の小さいほう', async () => {
+    const { venuePickupWindowScale, VENUE_PICKUP_SCALE_MAX } = await import('./venuePickupBanner.js');
+    expect(venuePickupWindowScale(1280, 720)).toBe(1);
+    expect(venuePickupWindowScale(800, 600)).toBe(1);
+    expect(venuePickupWindowScale(320, 480)).toBe(1);
+    expect(venuePickupWindowScale(1920, 1080)).toBe(1.5);
+    expect(venuePickupWindowScale(2560, 1440)).toBe(2);
+    expect(venuePickupWindowScale(3840, 2160)).toBe(3);
+    // 横長で低い窓・縦長の窓は、短いほうに合わせる
+    expect(venuePickupWindowScale(3840, 720)).toBe(1);
+    expect(venuePickupWindowScale(1280, 2160)).toBe(1);
+    expect(venuePickupWindowScale(1080, 1920)).toBe(1);
+    expect(venuePickupWindowScale(20000, 20000)).toBe(15.63);
+    expect(venuePickupWindowScale(40000, 40000)).toBe(VENUE_PICKUP_SCALE_MAX);
+    expect(venuePickupWindowScale(0, 0)).toBe(1);
+  });
+});
+
+describe('PICK UP の映像内の幅と狭い窓の余白', () => {
+  it('いつもの幅は映像の内側で止め、映像が分からなければ変えない', async () => {
+    const b = /** @type {any} */ (await import('./venuePickupBanner.js'));
+    const scaled = b.venuePickupScaledWidth(860, 1.5, 1920);
+    expect(b.venuePickupWithinVideo(scaled, { width: 1000, height: 562 })).toBe(976);
+    expect(b.venuePickupWithinVideo(scaled, null)).toBe(1290);
+    expect(b.venuePickupWithinVideo(1290, { width: 300, height: 562 })).toBe(1290);
+    expect(b.venuePickupWithinVideo(800, { width: 1000, height: 562 })).toBe(800);
+  });
+  it('不足1pxでは余白だけを詰め、帯を広げない', async () => {
+    const b = /** @type {any} */ (await import('./venuePickupBanner.js'));
+    const p = b.planVenuePickupTight({ lack: 1, padLeft: 22, padRight: 36, width: 313, viewportWidth: 345 });
+    expect(p.width).toBe(313);
+    expect(p.extra).toBe(0);
+    expect((22 - p.pad) + (36 - p.pad)).toBeGreaterThanOrEqual(1);
+  });
+  it('余白を下限まで詰めても足りないときだけ、足りない分だけ広げる', async () => {
+    const b = /** @type {any} */ (await import('./venuePickupBanner.js'));
+    const p = b.planVenuePickupTight({ lack: 50, padLeft: 22, padRight: 36, width: 258, viewportWidth: 290 });
+    expect(p.pad).toBe(8);
+    expect(p.extra).toBe(8);
+    expect(p.width).toBe(266);
+    expect(p.width).toBeLessThanOrEqual(282);
+  });
+  it('大きい窓でも自分で小さくした倍率を覚える', async () => {
+    const b = await import('./venuePickupBanner.js');
+    expect(b.normalizeVenuePickupChoice(0.5)).toBe(0.5);
+    expect(b.venuePickupWindowScale(1905, 1080)).toBeLessThan(b.venuePickupWindowScale(1920, 1080));
+  });
+});
+
+describe('venuePickupWideFromShown', () => {
+  it('見えている幅から窓の倍率を割り戻して、保存する幅の倍率にする', async () => {
+    const b = /** @type {any} */ (await import('./venuePickupBanner.js'));
+    // 4K の窓倍率 3。表示幅 476 を 1.25 倍しても、保存値は 476*1.25/476/3
+    expect(b.venuePickupWideFromShown(476, 476, 3, 1.25)).toBeCloseTo(1.25 / 3, 4);
+    expect(b.venuePickupWideFromShown(476, 476, 1, 1.25)).toBeCloseTo(1.25, 4);
   });
 });

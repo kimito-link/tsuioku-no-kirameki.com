@@ -46,7 +46,10 @@ test('ふわっちの過去の配信で、続きのコメントと配信者名�
   const row = (n) => ({ id: 6470278078 - n, user: user(100 + n, `来た人${n}`), comment_type: 'BY_PUBLIC', message: `こんばんは ${n}`, posted_at: 1791536456000 - n * 60_000 });
   const live = { id: 77835643, live_status: 'FINISHED', title: '夜の雑談', user: user(9, '配信する人'), comment_count: 30 };
   const asked = [];
-  await context.route(/^https:\/\/(?!127)/, (r) => {
+  // 続きは最初の20席を確かめてから返す(先に届くと30席になり、遅い機械で落ちた)
+  let releaseMore;
+  const more = new Promise((resolve) => { releaseMore = resolve; });
+  await context.route(/^https:\/\/(?!127)/, async (r) => {
     const u = new URL(r.request().url());
     if (r.request().resourceType() === 'document') return r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><meta charset="utf-8"><title>夜の雑談 - ふわっち</title><main>過去の配信</main>' });
     if (u.hostname !== 'api.whowatch.tv' || u.pathname !== '/lives/77835643') return r.abort();
@@ -54,6 +57,7 @@ test('ふわっちの過去の配信で、続きのコメントと配信者名�
     asked.push(since);
     const from = since === '0' ? 0 : since === '1791535000000' ? 20 : 30;
     const comments = Array.from({ length: from === 0 ? 20 : from === 20 ? 10 : 0 }, (_, i) => row(from + i));
+    if (from === 20) await more;
     return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { live, comments, archive_play_count: 110, next_comment_updated_at: from === 0 ? 1791535000000 : 1791534000000 } });
   });
   const sw = context.serviceWorkers().find((w) => w.url().startsWith('chrome-extension://')) || (await context.waitForEvent('serviceworker'));
@@ -63,6 +67,7 @@ test('ふわっちの過去の配信で、続きのコメントと配信者名�
   await page.locator('.nlsb-toggle').click();
   const seats = page.locator('.nlsb-vgrid-unit');
   await expect(seats).toHaveCount(20, { timeout: 15_000 });
+  releaseMore();
   for (let i = 0; i < 4 && (await seats.count()) < 30; i += 1) {
     await page.locator('.nlsb-seats').hover();
     await page.mouse.wheel(0, 4000);

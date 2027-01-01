@@ -47,6 +47,18 @@ export function reportFollowerNoun(platformId) {
 }
 
 /**
+ * 控えの鍵1つの人数と、読んだ時刻。人数が無ければ null。
+ * @param {unknown} cache
+ * @param {string} key
+ * @param {number} now
+ * @returns {{ count: number, at: number | null } | null}
+ */
+export function reportInfluenceEntry(cache, key, now) {
+  const count = readInfluenceCount(cache, key, now);
+  return typeof count === 'number' ? { count, at: Number(/** @type {any} */ (cache)[key].at) || null } : null;
+}
+
+/**
  * 同じ人の欄(人のまとめ・コメント行)を順に見て、控えにある人数を返す。無ければ null。
  * レポートのサービスの鍵だけを見る(ほかのサービスの、同じ名前の別の人の人数を出さない)。
  * @param {Iterable<unknown>} rows

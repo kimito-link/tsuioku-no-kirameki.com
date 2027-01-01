@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "2b80fdfe5b6e4e0643475f049f23ca62662b69ad",
+  "base": "e34fad3cf855bf1bc0dd636569d34278d555fbb7",
+  "at": "2026-12-30T10:03:00Z",
+  "fixedBy": "grok",
+  "what": "fix(consent): スイッチで同意済みになった直後の OFF を戻さず、読み出し失敗は読み直す",
+  "why": "追憶の申請前点検(TNKC-155) 同意・契約・権限",
+  "files": [
+    "src/lib/recordingConsent.js",
+    "src/lib/recordingConsentSwitchRace.test.js",
+    "src/lib/recordingConsentLateOff.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "muse",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "中",
+          "file": "src/lib/recordingConsent.js",
+          "line": 118,
+          "reason": "同意の知らせの処理がスイッチを読み直している間に OFF へ戻すと、depth > 0 のため直列化をすり抜け、最終的に [false, true] になる。スイッチ ON の知らせの読み出し中に OFF した場合も同意済み・両方 ON になる",
+          "handled": "直した: 印で場合分けする形をやめ、知らせを届いた順に1つずつ処理する列にした。その場で処理するのは自分の書き込みの中から同期で返る知らせだけ。同意の処理は書く直前に最新のスイッチを読み直し、その間に届いた OFF も利用者の最後の操作として見る。recordingConsentLastAction.test.js で確認(直す前は [false, true] と [true, true])"
+        },
+        {
+          "severity": "中",
+          "file": "src/lib/recordingConsent.js",
+          "line": 73,
+          "reason": "両スイッチが先に ON で同意済みになると、同意の知らせにスイッチの変化が含まれず待ちの印が残り、あとで片方だけ OFF にすると両方 [false, false] になる",
+          "handled": "直した: 待ちの印を無くした。スイッチで同意したときは同意だけを書き、もう一方のスイッチは同意の知らせの処理で、最新のスイッチのどれかがまだ ON のときだけ両方 ON にする。あとからの片方の OFF はもう一方に伝わらない。追加テストで [false, true] のままを確認(直す前は [false, false])"
+        },
+        {
+          "severity": "低",
+          "file": "src/lib/recordingConsent.js",
+          "line": 75,
+          "reason": "同意済みの知らせが届く前に OFF へ戻し、その知らせの処理での読み直しが2回とも失敗すると、[false, true] のままになる",
+          "handled": "直した: 読み直しに失敗しても、同意の知らせより後に届いた OFF と、届いた時点で数えた利用者の OFF を見て、スイッチで同意した場合は両方 OFF に戻す。追加テストで [false, false] を確認(直す前は [false, true])"
+        }
+      ]
+    }
+  ],
+  "note": "Muse の再レビュー(2026-12-30 19:03 JST、box の muse/m1900/out)の結果をそのまま記録し、各指摘を実コードで確かめた結果を handled に書いた"
+}

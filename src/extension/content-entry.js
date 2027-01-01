@@ -418,6 +418,7 @@ import {
   resolveKokenGiftHistoryTarget
 } from '../lib/kokenGiftHistoryApi.js';
 import { fetchKokenGiftHistoryAllViaExtension } from '../lib/kokenGiftHistoryFetchClient.js';
+import { refetchGiftRankingWhenConsentSettled, setGiftRankingStorageIfConsented } from './consentGiftRankingWrite.js';
 import { shouldRunExternalFetchWhileHidden } from '../lib/hiddenTabExternalFetchGate.js';
 import {
   pickAuditionContextFromEntryItems,
@@ -590,6 +591,8 @@ import { migrateFloatingInlinePanelToDockOnce } from '../lib/migrateInlinePanelF
 import { migrateBelowInlinePanelToDockOnce } from '../lib/migrateInlinePanelBelowToDock.js';
 import { migrateSuggestInitialInlinePanelPlacementOnce } from '../lib/migrateSuggestInitialInlinePanelPlacement.js';
 import { createPersistCoalescer } from '../lib/persistThrottle.js';
+import { createNicoReloadBuffer } from '../lib/nicoReloadBuffer.js';
+import { isRecordingConsentPending, recordingConsentBecameSettled } from './recordingConsentGate.js';
 import { computeLivePersistIntervalMs } from '../lib/livePersistInterval.js';
 // v0.1.1417: 裏タブの setTimeout クランプ(1/分)でコメントが数十秒遅れるのを止める。
 import { resolveNdgrPendingThreshold } from '../lib/ndgrHiddenFlushThreshold.js';
@@ -809,6 +812,8 @@ const SNAPSHOT_LINK_RELS = new Set([
 ]);
 
 let recording = false;
+let recordingSwitch = false;
+let recordingConsent = false;
 /** deep harvest の遅延＋ローディング UI（storage、既定オン） */
 let deepHarvestQuietUi = true;
 /** @type {string|null} */
@@ -2588,8 +2593,7 @@ window.addEventListener('message', (e) => {
   if (items.length > 0) {
     const r = aggregateGiftHistoryThrows(items, Date.now());
     if (r.storageTouched) {
-      chrome.storage.local
-        .set({ [`nls_gift_history_throws_${lid}`]: r.next })
+      void setGiftRankingStorageIfConsented({ [`nls_gift_history_throws_${lid}`]: r.next })
         .catch((err) => {
           if (!isContextInvalidatedError(err)) {
             /* best-effort */
@@ -10400,7 +10404,9 @@ try {
 async function readRecordingFlag() {
   if (!hasExtensionContext()) return false;
   const r = await chrome.storage.local.get(KEY_RECORDING);
-  return isRecordingEnabled(r[KEY_RECORDING]);
+  recordingSwitch = isRecordingEnabled(r[KEY_RECORDING]);
+  recordingConsent = !(await isRecordingConsentPending());
+  return recordingSwitch && recordingConsent;
 }
 
 /**
@@ -10699,6 +10705,11 @@ let tailMainCount = 0;
 let tailRowsBuffer = [];
 /** 保存待ちの行 → 拾った配信(書く瞬間の liveId ではなく、拾った配信の記録へ書く・persistRowLiveIdRoute.js)。 */
 const persistRowLiveIdTags = createPersistRowLiveIdTags();
+const reloadBuffer = createNicoReloadBuffer({
+  enabled: () => recording && locationAllowsCommentRecording(),
+  liveId: () => liveId, lidOf: persistRowLiveIdTags.lidOf,
+  ndgr: () => ndgrChatRowsPending, storage: () => window.sessionStorage
+});
 /** 直近に畳み込んだ時刻 */
 let lastTailCompactAt = Date.now();
 /** persistCommentRowsImpl が compaction 後に書き込んだメイン件数を受け渡す（同期更新） */
@@ -11850,7 +11861,7 @@ const persistCoalescer = createPersistCoalescer(
     persistCommentRowsChain = guarded.catch((err) =>
       reportSilentErrorToStorage('persist', err)
     );
-    await guarded;
+    await reloadBuffer.settle(batch, guarded);
   },
   () => {
     let hidden = false;
@@ -11875,6 +11886,7 @@ const persistCoalescer = createPersistCoalescer(
 // pagehide で未保存バッファをベストエフォート flush し、離脱時の取りこぼしを抑える。
 // 非同期書込の完了保証はないため、他の永続化経路と併用する。
 window.addEventListener('pagehide', () => {
+  reloadBuffer.save();
   try {
     void persistCoalescer.flush();
   } catch {
@@ -12049,6 +12061,12 @@ function persistCommentRows(rows, opts = {}) {
     locationAllows: locationAllowsCommentRecording(),
     hasExtensionContext: hasExtensionContext()
   });
+  const invalidated = gate.failures.length === 1 && gate.failures[0] === 'hasExtensionContext';
+  if (gate.pass || invalidated) {
+    persistRowLiveIdTags.tag(filtered, liveId); // 再投入の行は最初に拾った配信のまま(上書きしない)
+    reloadBuffer.track(filtered);
+    if (invalidated) reloadBuffer.save();
+  }
   if (!gate.pass) {
     if (gate.failures.length && filtered.length) {
       lastPersistGateFailures = gate.failures;
@@ -12065,7 +12083,6 @@ function persistCommentRows(rows, opts = {}) {
     _commentIngestSourceCounters.unknown += incBy;
   }
   stampArrivalCapture(filtered, sourceKey);
-  persistRowLiveIdTags.tag(filtered, liveId); // 再投入の行は最初に拾った配信のまま(上書きしない)
   persistCoalescer.enqueue(/** @type {ParsedCommentRow[]} */ (filtered));
   try { noteAnonIdsForNumbering(liveId || '', filtered); } catch { /* 匿名の番号を登場順に振る台帳へ(anonNumberClient.js)。記録に影響させない */ }
   // v0.1.752 会場リアルタイム化: 会場(同一 content script)へ新着を in-memory で即流す。
@@ -14532,8 +14549,11 @@ async function start() {
       }
     }
 
-    if (changes[KEY_RECORDING]) {
-      recording = isRecordingEnabled(changes[KEY_RECORDING].newValue);
+    const consented = recordingConsentBecameSettled(changes);
+    if (changes[KEY_RECORDING] || consented) {
+      if (changes[KEY_RECORDING]) recordingSwitch = isRecordingEnabled(changes[KEY_RECORDING].newValue);
+      if (consented) recordingConsent = true;
+      recording = recordingSwitch && recordingConsent;
       if (recording) {
         pendingRoots.add(document.body);
         reconnectMutationObserver();
@@ -14541,6 +14561,8 @@ async function start() {
         scheduleDeepHarvest(DEEP_HARVEST_REASONS.recordingOn);
         tryAttachScrollHookSoon();
       } else {
+        reloadBuffer.clear();
+        clearNdgrChatRowsPending();
         ndgrLastReceivedAt = 0;
         cancelPendingDeepHarvest();
         resetOfficialCommentSamplingState();
@@ -14554,6 +14576,7 @@ async function start() {
     pendingRoots.add(document.body);
     scheduleFlush();
     scheduleDeepHarvest(DEEP_HARVEST_REASONS.startup);
+    void flushNdgrChatRowsBatch(reloadBuffer.take()); // #2529 入れ替え前に保存を待っていた行を戻す
     tryAttachScrollHookSoon();
     for (const ms of BOOTSTRAP_DELAYS_MS) {
       setTimeout(() => {
@@ -15066,7 +15089,7 @@ function maybeFetchKokenContribRankingMirrorOnce() {
         });
         if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
         try {
-          await chrome.storage.local.set({
+          await setGiftRankingStorageIfConsented({
             [kokenContribStorageKey(lid)]: {
               rows: mirror.rows,
               capturedAt: mirror.capturedAt,
@@ -15185,7 +15208,7 @@ function maybeFetchNicoadContribRankingMirrorOnce() {
         });
         if (expired() || !mirror || !contribRankingMirrorChanged(stored, mirror)) return;
         try {
-          await chrome.storage.local.set({
+          await setGiftRankingStorageIfConsented({
             [nicoadContribStorageKey(lid)]: {
               rows: mirror.rows,
               capturedAt: mirror.capturedAt,
@@ -15440,7 +15463,7 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
         if (subApp) persist[subKey] = subApp;
         if (throws?.length) persist[throwsKey] = throws;
         if (Object.keys(persist).length === 0) return;
-        await chrome.storage.local.set(persist);
+        await setGiftRankingStorageIfConsented(persist);
       } catch (err) {
         if (!isContextInvalidatedError(err)) {
           /* best-effort */
@@ -15451,6 +15474,21 @@ function maybeFetchKokenGiftHistoryMirrorOnce() {
     /* no-op: 次 tick で自己回復 */
   }
 }
+
+// 同意が済んだら、取り直しの待ちを戻してすぐ取り直す。
+refetchGiftRankingWhenConsentSettled({
+  reset() {
+    _kokenContribApiLastAttemptAt = 0;
+    _nicoadContribApiLastAttemptAt = 0;
+    _kokenGiftHistoryApiLastAttemptAt = 0;
+  },
+  refetch() {
+    if (isAutopatrolTab()) return;
+    maybeFetchKokenContribRankingMirrorOnce();
+    maybeFetchNicoadContribRankingMirrorOnce();
+    maybeFetchKokenGiftHistoryMirrorOnce();
+  }
+});
 
 /** 配信者プロフィール取得（nvapi + プロフィール HTML）の再入抑止。プロフィールは滅多に変わらない。 */
 const BROADCASTER_PROFILE_API_MIN_GAP_MS = 5 * 60 * 1000;
@@ -18277,7 +18315,7 @@ async function persistGiftSubAppHistoryFromIframeRelay(liveId, items, totalCount
     const bag = await chrome.storage.local.get(key);
     const merged = mergeGiftSubAppHistoryPayload(bag?.[key], domPayload);
     if (!merged) return;
-    await chrome.storage.local.set({ [key]: merged });
+    if (!(await setGiftRankingStorageIfConsented({ [key]: merged }))) return;
     _giftSubAppHistoryCache.history = merged.history;
     _giftSubAppHistoryCache.totalCounts = merged.totalCounts;
     _giftSubAppHistoryCache.lastObservedAt = merged.capturedAt;
@@ -18351,7 +18389,7 @@ async function persistGiftSubAppHistoryNow() {
     observedFrames: cache.observedFrames
   };
   try {
-    await chrome.storage.local.set({
+    await setGiftRankingStorageIfConsented({
       [giftSubAppHistoryStorageKey(lid)]: payload
     });
   } catch (err) {

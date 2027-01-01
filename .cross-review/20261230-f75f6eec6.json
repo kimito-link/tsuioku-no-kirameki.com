@@ -1,0 +1,22 @@
+{
+  "reviewedSha": "f75f6eec6c5863767ca32cdc85df655fa2f98ebe",
+  "base": "17391e38e564ff8e40753a7d53f19f2e9353c462",
+  "at": "2026-12-30T16:23:35Z",
+  "fixedBy": "claude",
+  "what": "動画の会場の読み取りを 15 秒待っても返らないとき、次の見回りで読み直す",
+  "why": "返事の来ない読み取りが 1 回あると、処理中の印が残って以降の更新が止まっていた",
+  "files": [
+    "src/extension/venueVideoGrid.js",
+    "src/extension/venueVideoGrid.stuckRead.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

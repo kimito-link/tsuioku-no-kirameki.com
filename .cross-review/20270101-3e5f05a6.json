@@ -1,0 +1,33 @@
+{
+  "reviewedSha": "3e5f05a6ff58d9934ed470744f2168cf8de956ea",
+  "base": "9f92a6dc9f2b10e73c2a1f3a6687af793aa51d62",
+  "at": "2027-01-01T09:42:02+00:00",
+  "fixedBy": "claude",
+  "what": "大きくした PICK UP を動かしたあと、映像が見つからないページではダブルクリックしても戻らなかったのを直した。確認の道具は自動位置へ戻ったかを印と位置の変化で見る",
+  "why": "実ページのふわっち・ミクチャでドラッグの確認が×だった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/pickup-reset.md",
+    "scripts/venue-check.mjs",
+    "src/extension/venuePickupDrag.js",
+    "src/extension/venuePickupDrag.reset.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 95h49m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
