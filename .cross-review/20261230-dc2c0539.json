@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "dc2c0539aa23f4a135c43623fd04cd620cadd260",
+  "base": "7cd918e1ebb841e680dfbb3a9a1a29bc21617beb",
+  "at": "2026-12-30T12:23:00.000Z",
+  "fixedBy": "claude",
+  "what": "指定語の正規表現の文字クラスで \\s を末尾へ移す",
+  "why": "ビルド後に UNC パスと誤認され、0.1.2719 の版上げが止まったため",
+  "focus": "一致する文字列が変わらないか、足した CI の段が正しい PR を止めないか",
+  "files": [
+    "src/lib/commentIntentTally.js",
+    ".github/workflows/ci.yml"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "gpt-6.3-astra",
+      "status": "ran",
+      "verdict": "要修正",
+      "findings": [
+        {
+          "severity": "中",
+          "file": ".github/workflows/ci.yml",
+          "reason": "ビルド後の dist に絶対パス検査をかけると、定数を並べ替えただけの正しい PR でも既存の誤検出のハッシュが変わり赤になる。PR は dist を変えられないので直せない",
+          "handled": "直した: CI の段を取りやめ、master と同じに戻した。代わりに commentIntentTally.js をビルドと同じ設定で変換して検査する単体試験を足した"
+        }
+      ]
+    }
+  ],
+  "note": "正規表現の並べ替えは「問題なし。一致する文字列は完全に同じ」との判定。足した試験（scripts/absolute-path-policy.test.js）はこのレビューの後に書いたもので、レビュー対象に入っていない。"
+}

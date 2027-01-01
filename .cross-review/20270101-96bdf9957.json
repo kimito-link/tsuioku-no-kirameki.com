@@ -1,0 +1,31 @@
+{
+  "reviewedSha": "96bdf9957f44d5b7e9cfb41ca96679930d8b350d",
+  "base": "49b2296d358dabb4534a7c45f72fc83956c7e78d",
+  "at": "2026-12-31T15:14:58Z",
+  "fixedBy": "claude",
+  "what": "スマホの応援画面の棚に開始画面へ戻るリンクを付けた",
+  "why": "アプリでは戻る手段がなく閉じ込められた(#1847)",
+  "files": [
+    "app/live-view-dock.js",
+    "app/live-view.js",
+    "src/extension/phoneBackLink.test.js",
+    "tests/e2e/phone-back-link.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2つのログインとも無料枠切れ(1つ目は HTTP 402、2つ目は free Grok Build usage limit)。どちらも判定の前に止まった"
+    }
+  ]
+}

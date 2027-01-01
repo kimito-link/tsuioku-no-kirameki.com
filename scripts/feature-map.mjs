@@ -469,6 +469,8 @@ function extractDomAttrAccess(text, globalConstAttr) {
    *   (消し手を書き手に数えると、書き手不在の断線を隠してしまう)。
    */
   harvest(/\.setAttribute(?:\?\.)?\(\s*(?:['"](data-[a-z0-9-]+)['"]|([A-Za-z_$][\w$]*))/g, producers);
+  // toggleAttribute も属性を付ける書き手（例: videoPanelCompose.applyVideoComposeMark）
+  harvest(/\.toggleAttribute(?:\?\.)?\(\s*(?:['"](data-[a-z0-9-]+)['"]|([A-Za-z_$][\w$]*))/g, producers);
   // 読み手: getAttribute / hasAttribute
   harvest(/\.(?:getAttribute|hasAttribute)(?:\?\.)?\(\s*(?:['"](data-[a-z0-9-]+)['"]|([A-Za-z_$][\w$]*))/g, consumers);
   /*
@@ -581,6 +583,8 @@ function extractStorageAccess(text) {
   const patterns = [
     { re: /chrome\s*\??\.\s*storage\s*\??\.\s*local\s*\??\.\s*get\s*(?:\?\.\s*)?\(/g, role: 'consumer' },
     { re: /chrome\s*\??\.\s*storage\s*\??\.\s*local\s*\??\.\s*(?:set|remove)\s*(?:\?\.\s*)?\(/g, role: 'producer' },
+    // 同意待ちなら書かない共通の書き手(consentGiftRankingWrite.js)。引数をそのまま chrome.storage.local.set へ渡す。
+    { re: /\bsetGiftRankingStorageIfConsented\s*\(/g, role: 'producer' },
     { re: /\bsetStorageLocalSilent\s*\(/g, role: 'producer' },
     // content-entry.js のギフト用 read-modify-write(src/lib/giftStorageRmw.js)。第1引数のキーへ set する。
     { re: /\bboundedGiftStorageRmw\s*\(/g, role: 'producer' },

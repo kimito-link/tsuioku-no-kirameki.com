@@ -191,19 +191,25 @@ export async function verifyLicenseToken(token, opts) {
   const keys = opts.publicKeys || LICENSE_PUBLIC_KEYS;
   const x = keys[parsed.payload.kid];
   if (!x) return { status: 'unknown_key', payload: parsed.payload };
+  // 署名の形(base64url で 64 バイト)は、この環境で Ed25519 が使えるかに関係なく確かめられる。崩れていれば偽物か壊れ
+  let sig;
+  try {
+    if (!/^[A-Za-z0-9_-]+$/.test(parsed.sig)) return { status: 'bad_signature', payload: null };
+    sig = base64urlToBytes(parsed.sig);
+  } catch {
+    return { status: 'bad_signature', payload: null };
+  }
+  if (sig.length !== 64) return { status: 'bad_signature', payload: null };
   const subtle = opts.subtle === undefined ? globalThis.crypto?.subtle : opts.subtle;
   if (!subtle) return { status: 'unverifiable', payload: parsed.payload };
   let ok = false;
   try {
     const key = await subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', x }, { name: 'Ed25519' }, false, ['verify']);
-    ok = await subtle.verify(
-      { name: 'Ed25519' },
-      key,
-      base64urlToBytes(parsed.sig),
-      new TextEncoder().encode(parsed.body)
-    );
-  } catch {
-    return { status: 'unverifiable', payload: parsed.payload };
+    ok = await subtle.verify({ name: 'Ed25519' }, key, sig, new TextEncoder().encode(parsed.body));
+  } catch (e) {
+    // unverifiable(使える側に倒す)は、この環境で Ed25519 が使えないときだけ
+    if (e && /** @type {any} */ (e).name === 'NotSupportedError') return { status: 'unverifiable', payload: parsed.payload };
+    return { status: 'bad_signature', payload: null };
   }
   if (!ok) return { status: 'bad_signature', payload: null };
   const { exp } = parsed.payload;

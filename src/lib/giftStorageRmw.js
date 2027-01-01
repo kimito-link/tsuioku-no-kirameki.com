@@ -1,4 +1,4 @@
-import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout } from './storageOpTimeout.js';
+import { STORAGE_OP_TIMED_OUT, runStorageOpWithTimeout, startStorageOpWithTimeout } from './storageOpTimeout.js';
 import { appendGiftEventsArchive, giftEventsArchiveKeyForEventsKey } from './giftEventsArchive.js';
 import { appendGiftUsersArchive, giftUsersArchiveKeyForUsersKey } from './giftUsersArchive.js';
 import { isContextInvalidatedError } from './reportSilentError.js';
@@ -8,6 +8,8 @@ const ARCHIVES = [
   { keyFor: giftEventsArchiveKeyForEventsKey, append: appendGiftEventsArchive },
   { keyFor: giftUsersArchiveKeyForUsersKey, append: appendGiftUsersArchive }
 ];
+
+/** 1件分の更新。no は届いた順。 @typedef {{ no: number, merge: (existing: any[]) => any }} GiftStep */
 
 /** 読み込みが timeout したときに読み直すまでの待ち(ms)。長さ = 読み直す回数。 */
 export const GIFT_READ_RETRY_DELAYS_MS = Object.freeze([1000, 3000]);
@@ -65,8 +67,9 @@ export function createGiftStorageRmw(deps) {
   const unwrittenDelays = Array.isArray(deps.unwrittenRetryDelaysMs) && deps.unwrittenRetryDelaysMs.length
     ? deps.unwrittenRetryDelaysMs
     : GIFT_UNWRITTEN_RETRY_DELAYS_MS;
-  /** @type {Map<string, { steps: Array<(existing: any[]) => any>, onError?: (err: unknown) => void, attempt: number, timer: any }>} キーごとの書けなかった更新 */
+  /** @type {Map<string, { steps: GiftStep[], onError?: (err: unknown) => void, attempt: number, timer: any }>} キーごとの書けなかった更新 */
   const unwritten = new Map();
+  let stepNo = 0;
 
   /** @param {string} storageKey @returns {Promise<Record<string, unknown>>} */
   const readWithRetry = async (storageKey) => {
@@ -103,13 +106,16 @@ export function createGiftStorageRmw(deps) {
   };
 
   /**
-   * 書けなかった更新を覚え、次のギフトを待たずに書き直す予約をする(同じキーの更新は1本の列なので、覚えている分は runOnce の始めに必ず取り出し済み)。
-   * @param {string} storageKey @param {Array<(existing: any[]) => any>} steps @param {((err: unknown) => void)|undefined} onError
+   * 書けなかった更新を覚え、次のギフトを待たずに書き直す予約をする。時間切れの後で断られた分は、もう覚えている更新があるところへ来るので、届いた順に並べて一緒に書き直す。
+   * @param {string} storageKey @param {GiftStep[]} steps @param {((err: unknown) => void)|undefined} onError
    * @param {number} attempt @param {unknown} err
    */
   const keepUnwritten = (storageKey, steps, onError, attempt, err) => {
     if (!steps.length) return;
-    const entry = { steps, onError, attempt, timer: /** @type {any} */ (null) };
+    const held = unwritten.get(storageKey);
+    if (held?.timer) clearTimeout(held.timer);
+    const all = held ? held.steps.concat(steps).sort((a, b) => a.no - b.no) : steps;
+    const entry = { steps: all, onError, attempt, timer: /** @type {any} */ (null) };
     unwritten.set(storageKey, entry);
     // 拡張が入れ替わった古いタブでは何度やっても書けない(覚えておくだけで書き直しは予約しない)
     if (isContextInvalidatedError(err)) return;
@@ -122,7 +128,7 @@ export function createGiftStorageRmw(deps) {
 
   /**
    * 覚えていた更新と今回の更新を、読んだ配列へ順に足す。あふれた分は順につなぐ。
-   * @param {any[]} existing @param {Array<(existing: any[]) => any>} steps @param {(err: unknown) => void} report
+   * @param {any[]} existing @param {GiftStep[]} steps @param {(err: unknown) => void} report
    * @returns {{ next: any[], storageTouched: boolean, overflow?: any[] }}
    */
   const applySteps = (existing, steps, report) => {
@@ -132,7 +138,7 @@ export function createGiftStorageRmw(deps) {
     let overflow = [];
     for (const step of steps) {
       try {
-        const r = step(next);
+        const r = step.merge(next);
         next = r.next;
         if (r.storageTouched) storageTouched = true;
         if (Array.isArray(r.overflow) && r.overflow.length) overflow = overflow.concat(r.overflow);
@@ -148,7 +154,7 @@ export function createGiftStorageRmw(deps) {
     const held = unwritten.get(storageKey);
     unwritten.delete(storageKey);
     if (held?.timer) clearTimeout(held.timer);
-    const steps = (held ? held.steps : []).concat(mergeFn ? [mergeFn] : []);
+    const steps = (held ? held.steps : []).concat(mergeFn ? [{ no: (stepNo += 1), merge: mergeFn }] : []);
     const report = typeof onError === 'function' ? onError : held?.onError;
     if (!steps.length) return;
     try {
@@ -159,7 +165,18 @@ export function createGiftStorageRmw(deps) {
       });
       if (!storageTouched) return;
       const items = await withArchive(storageKey, next, overflow);
-      await runStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
+      const { race, op } = startStorageOpWithTimeout(() => deps.set(items), deps.timeoutMs);
+      try {
+        await race;
+      } catch (err) {
+        if (err !== STORAGE_OP_TIMED_OUT) throw err;
+        // 時間切れでも、たいてい後で書かれるので書き直さない(二重になる)。後で断られたら何も書かれていないので、覚えて書き直す
+        op.catch((lateErr) => {
+          if (lateErr === STORAGE_OP_TIMED_OUT) return;
+          keepUnwritten(storageKey, steps, report, 0, lateErr);
+          if (typeof report === 'function') report(lateErr);
+        });
+      }
     } catch (err) {
       if (err === STORAGE_OP_TIMED_OUT) return;
       // 読めなかった・断られた=何も書いていない。消さずに覚えておき、次に書けたときに書く。

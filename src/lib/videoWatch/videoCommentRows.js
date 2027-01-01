@@ -160,6 +160,7 @@ export function videoCommentRowsForStore(comments, opts = {}) {
       name: String(c.name || handle || '').trim().slice(0, 80),
       channelId: channelId || (handle ? handle : ''),
       ...(handle ? { handle } : {}),
+      ...(String(c.login || '').trim() && String(c.login).trim().length <= 40 ? { login: String(c.login).trim() } : {}),
       iconUrl: /^https:\/\//i.test(String(c.avatarUrl || '')) ? String(c.avatarUrl) : '',
       recordedAt: at,
       postedAtMs: at,

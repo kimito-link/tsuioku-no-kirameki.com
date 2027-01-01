@@ -66,7 +66,8 @@ export function venueDiagSig(counts, seatsDiag) {
   return [
     n(c.total), n(c.withUid), n(c.withAvatar), n(c.resolvedAvatar),
     n(d.seatsShown), n(d.participantCount), n(d.otherCount),
-    d.broadcasterInSeats ? 1 : 0, d.broadcasterKnown ? 1 : 0
+    d.broadcasterInSeats ? 1 : 0, d.broadcasterKnown ? 1 : 0,
+    n(d.bubbleTexts), n(d.bubbleCut)
   ].join('|');
 }
 
@@ -144,6 +145,7 @@ export function buildVenueDiagHtml(input) {
     `<p class="nl-venue-diag__lead">${lead}</p>` +
     `<p class="nl-venue-diag__face">${faceLine}</p>` +
     broadcasterLine +
+    (n(d.bubbleTexts) ? `<p class="nl-venue-diag__face">いま出ている吹き出し <strong>${n(d.bubbleTexts)}</strong> 件のうち、切れて読めないもの <strong>${n(d.bubbleCut)}</strong> 件</p>` : '') +
     `<p class="nl-venue-diag__foot">最終更新: ${escapeHtml(updated)}</p>` +
     `</div>`
   );

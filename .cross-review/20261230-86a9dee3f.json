@@ -1,0 +1,23 @@
+{
+  "reviewedSha": "86a9dee3f1086067e40ec733c4ffd90360aa70fd",
+  "base": "b34005358c3f820ccad53dffb69e624e6cd73446",
+  "at": "2026-12-30T14:20:58Z",
+  "fixedBy": "claude",
+  "what": "時間切れになったコメントの保存を最大40秒見届け、書けなかったときだけ失敗と知らせる",
+  "why": "時間切れのあとも書き込みは続くのに、20秒の時点で失敗と出していた",
+  "files": [
+    "extension-youtube/src/background-entry.js",
+    "src/lib/youtube/ytSerialJobs.js",
+    "src/lib/youtube/ytSerialJobs.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "差分だけを渡したレビュー。"
+}

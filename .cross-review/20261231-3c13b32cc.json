@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "3c13b32cc7e8410bcbd6e28885439000730d5bb7",
+  "base": "27bd4c0a2c6d5d368e1b5356fbdb6ae5e6a90012",
+  "at": "2026-12-31T05:05:29Z",
+  "fixedBy": "claude",
+  "what": "同意の値が保存にあるかを同意の持ち主に聞く形へ移す(動きは同じ)",
+  "why": "断線の検査が、読むだけの場所と読み違えるため",
+  "files": [
+    "extension/background.js",
+    "scripts/forbidden-wording-allowlist.json",
+    "scripts/privacy-share-hosts.test.js",
+    "src/extension/popup/eventLiveBoardPopup.js",
+    "src/extension/recording-consent-sw-entry.js",
+    "src/extension/recordingConsentGate.js",
+    "src/extension/recordingConsentNetwork.test.js",
+    "src/extension/storeUpdateReady.js",
+    "src/extension/venueEventBoard.js",
+    "src/lib/recordingConsent.js",
+    "tsuioku-no-kirameki/index.html",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "1回目は dist が古いことだけを理由に差し戻し。dist は PR に入れずマージ後に bot が作る決まりを伝え、2回目に承認"
+}

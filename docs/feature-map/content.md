@@ -23,6 +23,7 @@ graph LR
   n_content --> n_src_extension_anonNumberClientBoot_js["extension/anonNumberClientBoot.js"]:::shared
   n_content --> n_src_extension_charaDockCarry_js["extension/charaDockCarry.js"]:::shared
   n_content --> n_src_extension_comeviewLivePushHost_js["extension/comeviewLivePushHost.js"]
+  n_content --> n_src_extension_consentGiftRankingWrite_js["extension/consentGiftRankingWrite.js"]:::shared
   n_content --> n_src_extension_emotionColorOverrideBind_js["extension/emotionColorOverrideBind.js"]:::shared
   n_content --> n_src_extension_influenceCacheClient_js["extension/influenceCacheClient.js"]:::shared
   n_content --> n_src_extension_influenceFaceAuditHook_js["extension/influenceFaceAuditHook.js"]:::shared
@@ -52,8 +53,7 @@ graph LR
   n_content --> n_src_extension_venueEventBoard_js["extension/venueEventBoard.js"]:::shared
   n_content --> n_src_extension_venueFirstHint_js["extension/venueFirstHint.js"]:::shared
   n_content --> n_src_extension_venueInfluenceMark_js["extension/venueInfluenceMark.js"]:::shared
-  n_content --> n_src_extension_venueKeyScroll_js["extension/venueKeyScroll.js"]:::shared
   classDef shared fill:#eee,stroke:#999,color:#666;
 ```
 
-> ほか 657 ファイル省略（全件は storage-bus.md / metafile 参照）。
+> ほか 662 ファイル省略（全件は storage-bus.md / metafile 参照）。

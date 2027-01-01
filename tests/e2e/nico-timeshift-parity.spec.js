@@ -63,6 +63,34 @@ test('終了済み番組の本文・番号参照・応援をパネルと会場�
     await expect(venue.locator('.nls-ts-surface')).toContainText('ありがとう！', { timeout: 45000 });
     await expect(venue.locator('.nls-ts-surface')).toContainText('応援メガホン');
     await venue.screenshot({ path: '.artifacts/timeshift-venue.png' });
+    // 開いた人の折りたたみは、ほかの人が書いて並びが変わっても同じ人のまま(PC の幅とスマホの幅)
+    const line = (userId, no) => ({ liveId: ID, commentNo: String(no), userId, nickname: `人${userId}`, text: `${userId}の${no}行目`, vpos: no * 100 });
+    const four = (userId, from) => [0, 1, 2, 3].map((i) => line(userId, from + i));
+    // 記録と同じく、足した行は1行ずつ次の番号のチャンクに入れる(会場はまだ読んでいない番号だけを読む)
+    const save = (rows) => sw.evaluate(([id, all, first]) => {
+      const parts = [all.slice(0, first), ...all.slice(first).map((row) => [row])];
+      return chrome.storage.local.set({ [`nls_cchunk_migrated_${id}`]: true, ...Object.fromEntries(parts.map((part, seq) => [`nls_cchunk_${id}_${seq}`, part])),
+        [`nls_cchunk_index_${id}`]: { v: 1, liveId: id, seqs: parts.map((_, seq) => seq), total: all.length, maxPerChunk: 500 } });
+    }, [ID, rows, 8]);
+    let rows = [...four('222222', 11), ...four('111111', 15)];
+    await save(rows);
+    for (const [page, width, no] of [[popup, 1280, 31], [popup, 390, 32], [venue, 1280, 33], [venue, 390, 34]]) {
+      await page.bringToFront();
+      await page.setViewportSize({ width, height: 850 });
+      await page.reload();
+      const people = page.locator('.nls-ts-person');
+      const outer = page.locator('.nls-ts-surface > details > summary');
+      await expect(people.filter({ hasText: '人111111' })).toHaveCount(1, { timeout: 45000 });
+      if (page === venue) await outer.click();
+      await people.filter({ hasText: '人111111' }).locator('summary').click();
+      rows = [...rows, line('222222', no)];
+      await save(rows);
+      await expect(people.filter({ hasText: '人222222' })).toContainText(`222222の${no}行目`, { timeout: 45000 });
+      await expect(people.filter({ hasText: '人111111' }).locator('details')).toHaveAttribute('open', '');
+      await expect(people.filter({ hasText: '人222222' }).locator('details')).not.toHaveAttribute('open', '');
+      rows = [...rows, line('111111', no + 100)]; // 次の幅でも、開く人が先頭から始める
+      await save(rows);
+    }
     for (const id of ['lv777777777', 'lv666666666']) {
       await watch.goto(`https://live.nicovideo.jp/watch/${id}`);
       await popup.goto(`${base}/popup.html?inline=1&dock=sidepanel&lv=${id}`);

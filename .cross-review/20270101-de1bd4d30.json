@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "de1bd4d30055411376b7ffca8b1efe9d24763974",
+  "base": "49b2296d358dabb4534a7c45f72fc83956c7e78d",
+  "at": "2026-12-31T15:19:06Z",
+  "fixedBy": "claude と opencode の無料モデル",
+  "what": "お知らせを断った人に本体の設定への案内を出す",
+  "why": "ボタンを押しても何も起きず理由が分からなかった(#1697)",
+  "files": [
+    "app/live-view-native.js",
+    "app/notice-core.mjs",
+    "src/extension/phoneNative.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "2つのログインとも無料枠切れ(1つ目は HTTP 402、2つ目は free Grok Build usage limit)。どちらも判定の前に止まった"
+    }
+  ]
+}

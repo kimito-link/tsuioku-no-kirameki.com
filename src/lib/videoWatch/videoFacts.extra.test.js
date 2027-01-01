@@ -166,6 +166,13 @@ describe('videoPublishedText', () => {
     expect(videoPublishedText('2026-11-13T00:00:00-05:00')).toBe('2026/11/13');
   });
 
+  it('UTC(Z)の日時は日本時間の日付にする。日本の朝9時より前でも1日前にならない', () => {
+    expect(videoPublishedText('2026-11-12T14:59:59.000Z')).toBe('2026/11/12');
+    expect(videoPublishedText('2026-11-12T15:00:00.000Z')).toBe('2026/11/13');
+    expect(videoPublishedText('2026-11-12T23:59:59Z')).toBe('2026/11/13');
+    expect(videoPublishedText('2026-12-31T15:00:00Z')).toBe('2027/01/01');
+  });
+
   it('別の形は空文字', () => {
     expect(videoPublishedText('2026/11/13')).toBe('');
     expect(videoPublishedText('2026-1-3')).toBe('');

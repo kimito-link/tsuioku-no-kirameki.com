@@ -38,6 +38,8 @@ export const VIDEO_GRID_EMPTY_HINT_UNREAD = 'この動画のコメントは、�
  *   「まだ読めません」だと、待てば読めるように聞こえるので、本当の理由を言う(2026-12-04 実測: 824111653・843382496)。
  */
 export const VIDEO_GRID_EMPTY_HINT_MEMBERS = 'メンバーシップ限定の録画なので、入会していないとコメントは読めません。';
+/** 合言葉つきのツイキャスの録画 */
+export const VIDEO_GRID_EMPTY_HINT_PASSCODE = '合言葉つきの録画なので、合言葉を入れるまでコメントは読めません。';
 /** v0.1.2329: ニコニコ動画(ページを開いた時点で読める分は読み込み済み) */
 export const VIDEO_GRID_EMPTY_HINT_NICO = 'この動画には、まだコメントがありません。';
 /** Instagram の投稿(コメントの数が 0 と分かっているとき) */
@@ -60,7 +62,7 @@ export function videoGridEmptyHint(input) {
   const src = input && typeof input === 'object' ? input : {};
   const preset = String(src.emptyHint || '').trim();
   if (preset === VIDEO_GRID_EMPTY_HINT_LEGACY_SCROLL && src.isShorts !== true) return VIDEO_GRID_EMPTY_HINT;
-  if ([VIDEO_GRID_EMPTY_HINT_SHORTS, VIDEO_GRID_EMPTY_HINT, VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_POST].includes(preset)) return preset;
+  if ([VIDEO_GRID_EMPTY_HINT_SHORTS, VIDEO_GRID_EMPTY_HINT, VIDEO_GRID_EMPTY_HINT_MEMBERS, VIDEO_GRID_EMPTY_HINT_PASSCODE, VIDEO_GRID_EMPTY_HINT_POST].includes(preset)) return preset;
   if (src.isShorts === true) return VIDEO_GRID_EMPTY_HINT_SHORTS;
   const platform = String(src.platform || '').trim().toLowerCase();
   if (platform === 'niconico') return VIDEO_GRID_EMPTY_HINT_NICO;

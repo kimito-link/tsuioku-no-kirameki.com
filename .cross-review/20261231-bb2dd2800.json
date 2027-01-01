@@ -1,0 +1,32 @@
+{
+  "reviewedSha": "bb2dd2800e3bd5a9b9cf2880e18be397ae5a2bcd",
+  "base": "3fe73200df4cbf6902dc36cc0f6d843425fc70ef",
+  "at": "2026-12-30T15:50:37Z",
+  "fixedBy": "claude",
+  "what": "試験用の Web Locks の部品を Node 20 でも動くようにする",
+  "why": "GitHub の検査は Node 20 で、navigator が無く 675 件が落ちた",
+  "files": [
+    "tests/setup/recordingLocks.js"
+  ],
+  "reviewers": [
+    {
+      "name": "nemotron",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "status": "ran",
+      "verdict": "差し戻し",
+      "findings": [
+        {
+          "note": "removeTestLocks が、自分で作った navigator を残したままにする",
+          "file": "tests/setup/recordingLocks.js", "severity": "medium",
+          "handled": "直した: 作ったときだけ印を付け、後片付けで消す"
+        },
+        {
+          "note": "navigator を消すと、他の試験が足したプロパティを巻き込む",
+          "file": "tests/setup/recordingLocks.js", "severity": "low",
+          "handled": "見送り: 消すのは自分で作った navigator だけで、vitest は試験ファイルごとに環境を分けている"
+        }
+      ]
+    }
+  ],
+  "note": "この1ファイルの差分だけを渡したレビュー。2回目の判定も差し戻しで、指摘は上の2件目。"
+}

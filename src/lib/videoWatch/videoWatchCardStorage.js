@@ -65,7 +65,13 @@ export function compactVideoWatchCardForStorage(card) {
  * @returns {any} 描画用の behavior（無ければ card.behavior）
  */
 export function hydrateVideoWatchCardBehavior(card, archiveRows) {
-  const list = unifyYtCommentPersonIds(Array.isArray(archiveRows) ? archiveRows : []);
+  const list = unifyYtCommentPersonIds(Array.isArray(archiveRows) ? archiveRows : [])
+    .map((r) => {
+      // 2026-12-30: 前に保存した TikTok の行で、数字だけのユーザー名（login がその数字）の channelId を tt:@<数字> にそろえる。作者側と同じにして、uid がその数字の別人のコメントと混ざらないようにする
+      const ch = String(r?.channelId || '').trim();
+      const lg = String(r?.login || '').trim().replace(/^@/, '');
+      return /^tt:\d+$/.test(ch) && lg && ch.slice(3) === lg ? { ...r, channelId: `tt:@${lg}` } : r;
+    });
   if (!card || !list.length) return card && card.behavior ? card.behavior : null;
   const authors = ytAuthorsFromCommentRows(list.map((r) => ({
     ...r,

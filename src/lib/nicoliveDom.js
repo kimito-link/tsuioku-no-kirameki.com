@@ -802,6 +802,16 @@ export function resolveUserIdOnElement(el) {
   return userId;
 }
 
+/** 追憶がページに置いた会場。html に付く nlsb-venue-open は会場ではない。 */
+function isInsideOwnVenue(el) {
+  return Boolean(el?.closest?.('#nlsb-venue-root'));
+}
+
+/** 対象の中だけを探す。コメントを1件読むたびに文書全体を探さない。 */
+function containsOwnVenue(el) {
+  return Boolean(el.querySelector?.('#nlsb-venue-root'));
+}
+
 /**
  * 1 つの table-row が「収穫可能な本物のコメント行か」を判定する純関数（受理門の正本）。
  *
@@ -829,6 +839,7 @@ export function resolveUserIdOnElement(el) {
  */
 export function isHarvestableNicoCommentRow(row, opts = {}) {
   if (!row || row.nodeType !== 1) return false;
+  if (isInsideOwnVenue(row)) return false;
   const requireNumber = opts.requireNumber !== false;
   const guardSections = Boolean(opts.guardRecommendedSections);
   if (guardSections) {
@@ -880,6 +891,9 @@ export function parseNicoLiveTableRow(el) {
   if (isInsideRecommendedLiveSection(row)) return null;
   if (isInsideRecommendedUserSection(row)) return null;
 
+  // 受理門は isHarvestableNicoCommentRow に正本化。来場通知もここで会場を除く。
+  if (!isHarvestableNicoCommentRow(row, { requireNumber: true })) return null;
+
   // 来場の公式通知は番号セルが無いことがある。本文が来場の文のときだけ、番号なしでも残す。
   const arrivalType = String(row.getAttribute?.('data-comment-type') || '');
   if (arrivalType === 'generalSystemMessage') {
@@ -899,8 +913,6 @@ export function parseNicoLiveTableRow(el) {
     }
   }
 
-  // 受理門（構造）は isHarvestableNicoCommentRow に正本化（第 1 コミット＝従来と同値）。
-  if (!isHarvestableNicoCommentRow(row, { requireNumber: true })) return null;
 
   const numEl = row.querySelector('.comment-number');
   const textEl = row.querySelector('.comment-text');
@@ -959,6 +971,7 @@ function isNumberFromCommentBody(el, parsed) {
  */
 export function parseCommentElement(el) {
   if (!el || el.nodeType !== 1) return null;
+  if (isInsideOwnVenue(el)) return null;
   if (isInsideRecommendedLiveSection(el)) return null;
   if (isInsideRecommendedUserSection(el)) return null;
   const fromGrid = parseNicoLiveTableRow(el);
@@ -994,11 +1007,11 @@ export function parseCommentElement(el) {
     .filter(Boolean);
   for (const line of lines) {
     const p = parseCommentLineText(line);
-    if (p) return isCommentPostArea(el) || isNumberFromCommentBody(el, p) ? null : withAv(p);
+    if (p) return containsOwnVenue(el) || isCommentPostArea(el) || isNumberFromCommentBody(el, p) ? null : withAv(p);
   }
   const oneLine = raw.replace(/\s+/g, ' ').trim();
   const p = parseCommentLineText(oneLine);
-  if (p && !isCommentPostArea(el) && !isNumberFromCommentBody(el, p)) return withAv(p);
+  if (p && !containsOwnVenue(el) && !isCommentPostArea(el) && !isNumberFromCommentBody(el, p)) return withAv(p);
   return null;
 }
 

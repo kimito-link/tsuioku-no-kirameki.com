@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi } from 'vitest';
-import { wireVenueVoicePerson } from './venueVoicePerson.js';
+import { venueVoicePersonHtml, wireVenueVoicePerson } from './venueVoicePerson.js';
 
 vi.mock('../lib/voicevoxClient.js', () => ({ listVoicevoxStyles: async () => [] }));
 
@@ -45,5 +45,39 @@ describe('会場の発言パネル「この人の読み上げ」(2026-12-05 聞�
     w.setWho('2', 'B');
     panel.innerHTML = w.html();
     expect(panel.querySelector('.is-on')?.textContent).toBe('ふつう');
+  });
+});
+
+describe('保存できなかったとき、他の人の設定を消さない', () => {
+  const KEY = 'nls_voice_person_modes_v1';
+  const two = { 'u:1': { mode: 'mute', name: 'たろう', at: 1 }, 'u:2': { mode: 'first', name: 'はなこ', at: 2 } };
+
+  it.each(['読み取り', '書き込み'])('%sに失敗したら保存済みの2人を残し、押した人を保存済みに見せない', async (step) => {
+    const store = { [KEY]: structuredClone(two) };
+    let fail = true;
+    vi.stubGlobal('chrome', { runtime: { id: 'x' }, storage: { local: {
+      get: async () => { if (fail && step === '読み取り') throw Error('storage'); return structuredClone(store); },
+      set: async (/** @type {any} */ items) => { if (fail && step === '書き込み') throw Error('storage'); Object.assign(store, items); }
+    } } });
+    const panel = document.createElement('div');
+    document.body.appendChild(panel);
+    const player = { personModes: new Map() };
+    panel.innerHTML = venueVoicePersonHtml(panel, '3', 'じろう', () => player);
+    const press = async () => {
+      /** @type {HTMLElement} */ (panel.querySelector('[data-voice-person-mode="mute"]')).click();
+      await flush(); await flush();
+    };
+    await press();
+    expect(store[KEY]).toEqual(two);
+    expect(player.personModes.size).toBe(0);
+    expect(panel.querySelector('.is-on')?.textContent).toBe('ふつう');
+    expect(panel.textContent).toContain('保存できませんでした');
+
+    fail = false;
+    await press();
+    expect(Object.keys(store[KEY])).toEqual(expect.arrayContaining(['u:1', 'u:2', 'u:3']));
+    expect(panel.querySelector('.is-on')?.textContent).toBe('読まない');
+    expect(panel.textContent).not.toContain('保存できませんでした');
+    vi.unstubAllGlobals();
   });
 });

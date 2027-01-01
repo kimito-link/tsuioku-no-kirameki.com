@@ -155,3 +155,20 @@ describe('renderTopSupportRankStripInto — 影響力の人数', () => {
     expect(seen).toEqual(['a:AAA', '12345']);
   });
 });
+
+describe('イベントランキングの配信者の顔の印', () => {
+  it('配信者の行の顔の箱には、札を付けない印を付ける', () => {
+    resetBroadcasterAvatarMemoryForTests();
+    const el = document.createElement('div');
+    renderTopSupportRankStripInto(el, [{ userKey: '12345678', nickname: 'x', count: 100, avatarUrl: 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/123/12345678.jpg', rankHint: 1, isBroadcaster: true }], { noteText: 'n', unitSuffix: '💎', ariaLabel: 'イベントランキング', defaultThumbSrc: 'yukkuri.png', anonymousFallbackThumbSrc: 'blank.png' });
+    const wrap = el.querySelector('.nl-top-support-rank__thumb-wrap');
+    expect(wrap?.getAttribute('data-nl-influence-skip')).toBe('broadcaster');
+  });
+  it('配信者ではない行には、その印を付けず札の部品を通す', () => {
+    const el = document.createElement('div');
+    renderTopSupportRankStripInto(el, [{ userKey: '12345678', nickname: 'x', count: 3, avatarUrl: 'https://secure-dcdn.cdn.nimg.jp/nicoaccount/usericon/123/12345678.jpg' }], { noteText: 'n', unitSuffix: '件', ariaLabel: '応援', defaultThumbSrc: 'yukkuri.png', anonymousFallbackThumbSrc: 'blank.png' });
+    const wrap = el.querySelector('.nl-top-support-rank__thumb-wrap');
+    expect(wrap?.hasAttribute('data-nl-influence-skip')).toBe(false);
+    expect(wrap?.hasAttribute('data-nl-face')).toBe(true);
+  });
+});

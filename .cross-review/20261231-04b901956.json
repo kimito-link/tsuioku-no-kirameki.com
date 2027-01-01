@@ -1,0 +1,21 @@
+{
+  "reviewedSha": "04b90195656b1f0b1ac59cb90fd953c4765cc371",
+  "base": "ea28c186edf02e20b21b3def05e629b832821d88",
+  "at": "2026-12-30T20:15:39Z",
+  "fixedBy": "claude",
+  "what": "レポートに人の ID が残らない試験で、長い数字の一部を数えない",
+  "why": "時刻の中の6桁が ID と偶然一致して、関係の無い PR が赤になる",
+  "files": [
+    "tests/e2e/marketing-report-truth.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "codex",
+      "model": "codex-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "別 AI の判定は承認"
+}

@@ -90,7 +90,7 @@ import {
   resolveVenueSpeechPaintSkip, shouldAnimateVenueCrowd, shouldSyncVenueSeatCommit,
   unusedSeatNeedsCleanup,
 } from '../lib/venuePaintSchedule.js';
-import { paintVenueBubbleText } from '../lib/venueBubbleText.js';
+import { countCutBubbleTexts, paintVenueBubbleText, VENUE_BUBBLE_TEXT_CSS } from '../lib/venueBubbleText.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
 import { REMEMBERED_EMOTE_KEYS, rememberedEmoteChanges, rememberedEmoteDict } from '../lib/platform/streamEmotes.js';
 
@@ -235,6 +235,7 @@ import {
   isLaneMirrorUsableForVenue,
   decideVenueMirrorAdoption,
   appendLateLaneItems,
+  laneMirrorMissesSeats,
   venueRowsFromLaneMirror,
   venueSeatIndexByUid
 } from '../lib/venueLaneMirrorSupply.js'; import { isLaneMirrorStopped } from '../lib/laneMirrorWriteGate.js';
@@ -732,6 +733,10 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     visibility: visible;
     pointer-events: none; /* v0.1.1648: 透明な所は素通し(押せる箱は個別に auto) */
     transition-delay: 0s;
+  }
+  /* タイムシフト詳細を広い画面で開いた間、右パネル分だけ余白を空けて席・案内・ヘッダーと重ねない */
+  .nlsb-stage.nls-ts-detail-open {
+    padding-right: calc(min(380px, 45vw) + 20px);
   }
   /*
    * 後方ビネット(ライブ演出会議 確定①・プロの「空席を闇に沈める」術のWeb再現)。
@@ -2105,12 +2110,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
       transform: translateY(-100%);
     }
   }
-  .nlsb-bubble-text {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
   .nlsb-empty-message {
     display: none;
     color: rgb(255 255 255 / 80%);
@@ -2247,7 +2246,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     padding: 0;
   }
 
-  ${VENUE_VIDEO_GRID_CSS} ${VENUE_OFFICIAL_BOARD_CSS} ${VENUE_EVENT_BOARD_CSS}
+  ${VENUE_VIDEO_GRID_CSS} ${VENUE_BUBBLE_TEXT_CSS} ${VENUE_OFFICIAL_BOARD_CSS} ${VENUE_EVENT_BOARD_CSS}
 `;
 
 // colorFromKey(名前/IDから色生成)は person-tile-unify 第3コミットで不要になり削除。
@@ -3296,7 +3295,7 @@ export function mountVenueBarButton(options = {}) {
     pickupVoice.noteWanted(voicePlayer.readingWanted && !quiet);
   });
   let aggregateTimer = 0;
-  let aggregateInFlight = false;
+  let aggregateInFlight = false; let aggregatingLiveId = '';
   /** 走っている集計の終わり(配信を移った直後の取り直しが、前の配信の集計に弾かれないよう待つ) */
   /** @type {Promise<void> | null} */
   let aggregateInFlightDone = null;
@@ -4241,7 +4240,8 @@ export function mountVenueBarButton(options = {}) {
   const renderDiagPanel = () => {
     const participants = (lastRosterInput.allSeats || []).map((s) => s && s.participant).filter(Boolean);
     const counts = computeVenueParticipantAvatarCounts(participants);
-    const seatsDiag = _lastVenueSeatsDiagObs || {};
+    const bubbleCount = countCutBubbleTexts(stage);
+    const seatsDiag = { ..._lastVenueSeatsDiagObs, bubbleTexts: bubbleCount.total, bubbleCut: bubbleCount.cut };
     const sig = venueDiagSig(counts, seatsDiag);
     // 無変化(件数が同じ)なら本文は触らない=明滅しない。閉じてる間の再計算も避ける。
     if (sig === _lastVenueDiagSig && diagPanel.querySelector('.nl-venue-diag')) return;
@@ -5659,8 +5659,10 @@ export function mountVenueBarButton(options = {}) {
     //   P層=鏡の5段そのまま(集合も順序も①と同一・広告/ギフト段も鏡から出る=未配線の欠落が直る)。
     //   鏡なしなら従来どおり(fallback)。v0.1.1138(2026-07-14 会場独自受け皿の撤去): 会場独自の
     //   受け皿は持たない=①のcap外・匿名は会場のどこにも表示しない(①に載った瞬間、次の鏡で現れる)。
-    const lanePaintSnap = laneMirrorPaintSnap; // 2026-12-06: 横の欄が生きている鏡なら席からの段(fallback)を作らない(使わないのに 1倍で45秒 約0.27秒)
-    const fallbackLaneBuckets = lanePaintSnap && !isLaneMirrorStopped(lanePaintSnap, Date.now()) ? null : bucketVenueLaneSeats(visibleSeats, {
+    const lanePaintSnap = laneMirrorPaintSnap;
+    // 鏡が生きていても、鏡に無い人を席から落とさない。全員いれば席からの段は作らない(遅い PC で毎回作り直さない)。
+    const mirrorMissesSeats = Boolean(lanePaintSnap) && laneMirrorMissesSeats(lanePaintSnap, visibleSeats);
+    const fallbackLaneBuckets = lanePaintSnap && !mirrorMissesSeats && !isLaneMirrorStopped(lanePaintSnap, Date.now()) ? null : bucketVenueLaneSeats(visibleSeats, {
       maxTotal: visibleSeats.length,
       // v0.1.1117 白円根治(P3): ①と同じ資産で displaySrc を導出(委譲先は venueLaneBuckets)。
       pickCtx: venueLanePickCtx, liveId: String(activeLiveId || liveIdFromPathname() || '') // v0.1.2299: 鏡なしの段も並びを固定(venueLaneBuckets)
@@ -6129,6 +6131,7 @@ export function mountVenueBarButton(options = {}) {
       liveId: String(activeLiveId || liveIdFromPathname() || ''),
       seatsShown: videoGrid.isOn() ? videoGrid.seatCount() : visibleSeats.length,
       participantCount: videoGrid.isOn() ? (typeof videoGrid.headCount === 'function' ? videoGrid.headCount() : videoGrid.seatCount()) : seating.participantCount,
+      paintedSeatCount: videoGrid.isOn() ? videoGrid.seatCount() : visibleLaneItems.reduce((n, it) => n + (Number(it?._venueSeatIndex) >= 0 ? 1 : 0), 0),
       contentKind: videoGrid.isOn() ? 'video' : 'live',
       videoSentiments: videoGrid.isOn() ? videoGrid.sentimentCounts() : null,
       otherCount: totalAnonymous,
@@ -6425,15 +6428,17 @@ export function mountVenueBarButton(options = {}) {
    *   しばらく前の配信のまま出ていた(2026-11-12 TikTok の PC 実測: 移って2〜30秒以上)。ここで前の配信の材料を捨て、
    *   新しい配信で開いた直後と同じ取り直し(鏡の catch-up・席の集計・在席の hydrate)をやり直す。
    * @param {string} liveId
+   * @param {boolean} [restart] 取り直しもやり直すか(開き始めは、このあと自分で取り直すので false)
    */
-  const switchVenueLive = (liveId) => {
+  const switchVenueLive = (liveId, restart = true) => {
     resetVenueForLive(liveId);
     panelSummarySnap = null;
     statCardsSelfSnap = null; statSelfPoller.poke(); // 前の配信の「15秒に1回」を引き継がず、すぐ数字を取る
     laneMirrorSnap = null;
+    if (speechLiveId !== liveId) pickupRing = []; // 新しい方のコメントが先に届いていたら、それは残す
     _laneReceiptFromPopup = null;
     cheerPrevCount = null;
-    if (open) {
+    if (restart && open) {
       stopAggregation();
       startAggregation();
     }
@@ -6448,7 +6453,7 @@ export function mountVenueBarButton(options = {}) {
   const aggregateParticipants = async () => {
     // 前の配信の集計がまだ走っている間に配信を移ったら、終わるのを待ってから新しい配信で集計する
     //   (待たずに抜けると、開いたとき1回きりの取り直しが空振りして席の catch-up が抜ける)。
-    if (aggregateInFlight && aggregateInFlightDone && activeLiveId !== liveIdFromPathname()) {
+    if (aggregateInFlight && aggregateInFlightDone && aggregatingLiveId !== liveIdFromPathname()) {
       try { await aggregateInFlightDone; } catch { /* no-op */ }
     }
     if (!open || aggregateInFlight) return;
@@ -6457,7 +6462,9 @@ export function mountVenueBarButton(options = {}) {
     if (!hasVenueExtensionContext()) { markContextInvalidated(); return; }
     const liveId = liveIdFromPathname();
     if (!liveId) return;
-    aggregateInFlight = true;
+    // ページの中で別の配信・投稿へ移ったことに、見回り(pollSpeech)より先に集計が気づくことがある。席だけ替えると鏡と数字が前のまま残る(2026-12-31 Instagram)
+    if (activeLiveId && activeLiveId !== liveId) { switchVenueLive(liveId); return; }
+    aggregateInFlight = true; aggregatingLiveId = liveId;
     /** @type {() => void} */
     let _aggregateDone = () => {};
     aggregateInFlightDone = new Promise((resolve) => { _aggregateDone = resolve; });
@@ -6672,12 +6679,14 @@ export function mountVenueBarButton(options = {}) {
     //   伝え直す必要がある(再入で印だけ落ちるのを防ぐ)。
     startVenueLiveOpenHeartbeat();
     if (aggregateTimer || rosterPruneTimer) return;
+    const openedLiveId = liveIdFromPathname();
+    if (activeLiveId && openedLiveId && activeLiveId !== openedLiveId) switchVenueLive(openedLiveId, false); // 閉じているあいだに移った
     // v0.1.1111 会場=①レーン鏡映: 開いた瞬間の catch-up を1回だけ(以降は onChanged の newValue 直採用)。
     //   読めなくても会場は止めない(fallback=従来経路で描く)。鏡が取れたら rAF 再供給で即同化。
     void (async () => {
       try {
         if (!hasVenueExtensionContext()) return;
-        const _catchUpLiveId = String(activeLiveId || liveIdFromPathname() || '').trim().toLowerCase();
+        const _pageLiveId = () => String(liveIdFromPathname() || activeLiveId || '').trim().toLowerCase(); const _catchUpLiveId = _pageLiveId();
         const _panelKey = _catchUpLiveId ? panelSummaryStorageKey(_catchUpLiveId) : '';
         // ★v0.1.1300: この配信専用の鏡(v2)と受領証も一緒に読む。
         const _mirrorKey = laneMirrorKeyFor(_catchUpLiveId);
@@ -6686,6 +6695,7 @@ export function mountVenueBarButton(options = {}) {
         if (_panelKey) _keys.push(_panelKey);
         if (_mirrorKey) _keys.push(_mirrorKey, _receiptKey);
         const bag = await runStorageOpWithTimeout(() => chrome.storage.local.get(_keys), 3000);
+        if (_pageLiveId() !== _catchUpLiveId) return; // 読んでいるあいだに別の配信・投稿へ移った
         // ★受け入れ点1/2(開時 catch-up): 関所を必ず通す(laneMirrorContract.js の契約)。
         //   ★v0.1.1300: 配信ごとキー(v2)を【優先】する。無ければ旧グローバルキー。
         //     旧キーは他配信の①が最後に書くと上書きされ、liveId 照合で弾かれて

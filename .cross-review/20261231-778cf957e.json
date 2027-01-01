@@ -1,0 +1,45 @@
+{
+  "reviewedSha": "778cf957e1f89f2086292aec8505a02cc7e1e8ae",
+  "base": "27bd4c0a2c6d5d368e1b5356fbdb6ae5e6a90012",
+  "at": "2026-12-31T04:45:27Z",
+  "fixedBy": "claude",
+  "what": "同意待ちの書き込みが時間切れでも「はじめに」のページを開き、同意後の通信を止めたままにしない",
+  "why": "PC が重いと書き込みが5秒で時間切れになり、ページを開く処理に届かなかった",
+  "files": [
+    ".dist-fingerprint.json",
+    "app/dist/live-view.js",
+    "extension/background.js",
+    "extension/dist/content.js",
+    "extension/dist/popup.js",
+    "extension/dist/recording-consent-sw.js",
+    "extension/dist/self-update-sw.js",
+    "extension/dist/status.js",
+    "extension/dist/venue.js",
+    "extension/dist/welcome.js",
+    "extension/dist/yt-background.js",
+    "extension/dist/yt-sidepanel.js",
+    "extension/dist/yt-venue-inline.js",
+    "extension/dist/yt-venue.js",
+    "scripts/forbidden-wording-allowlist.json",
+    "scripts/privacy-share-hosts.test.js",
+    "src/extension/popup/eventLiveBoardPopup.js",
+    "src/extension/recording-consent-sw-entry.js",
+    "src/extension/recordingConsentGate.js",
+    "src/extension/recordingConsentNetwork.test.js",
+    "src/extension/storeUpdateReady.js",
+    "src/extension/venueEventBoard.js",
+    "src/lib/recordingConsent.js",
+    "tsuioku-no-kirameki/index.html",
+    "tsuioku-no-kirameki/privacy.html"
+  ],
+  "reviewers": [
+    {
+      "name": "grok",
+      "model": "grok-cli (既定のモデル)",
+      "status": "ran",
+      "verdict": "承認",
+      "findings": []
+    }
+  ],
+  "note": "1回目は差し戻し（書き直すと先に入った同意を上書きしうる）。書き直しをやめて2回目に承認"
+}

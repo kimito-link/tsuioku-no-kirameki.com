@@ -1,0 +1,39 @@
+{
+  "reviewedSha": "511396cba9b8c192b0efb45a762b844aec5efa1a",
+  "base": "bec7afd419d7bec93304c10fe28a6ffb293af368",
+  "at": "2027-01-01T04:17:23+00:00",
+  "fixedBy": "claude",
+  "what": "会場の吹き出し本文の見せ方を共通部品 VENUE_BUBBLE_TEXT_CSS にまとめ、切れて読めない本文を数える countCutBubbleTexts を診断と通し確認に使う",
+  "why": "コメントが全文読めない指摘。切り方が各画面に散らばると再発する",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20270101-3891093f.json",
+    ".cross-review/20270101-75e14689a.json",
+    ".pending-changelog/venue-full-comment.md",
+    "scripts/venue-check.mjs",
+    "src/extension/venueBar.js",
+    "src/extension/venueBubbleFullText.test.js",
+    "src/extension/venueVideoGrid.js",
+    "src/lib/commentEmotionHeatmap.js",
+    "src/lib/venueAvatarDiagLine.js",
+    "src/lib/venueBubbleText.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 101h13m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "Codex の枠切れ (あと 1h59m)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "起動できなかった: 鍵らしいファイルの判定ができない (node が無い?) ので渡さない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
