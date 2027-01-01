@@ -112,6 +112,12 @@ function readVenue(page) {
         const cls = (e) => (e && typeof e.className === 'string' ? e.className.trim().split(/\s+/)[0] : '');
         return was ? `${cls(i)}<${cls(i.parentElement)}<${cls(i.parentElement?.parentElement)} ${String(i.getAttribute('src') || i.src).slice(0, 60)}` : '';
       }).filter(Boolean),
+      // 本文が切れて読めない吹き出し(送れない箱で中身がはみ出している)。2027-01-01「全部のプラットフォームでみないと」
+      texts: q('.nlsb-bubble-text, .nlsb-vgrid-text, .nlsb-vgrid-reply-text').filter((e) => e.clientWidth > 0).map((e) => {
+        const st = getComputedStyle(e);
+        const cut = (e.scrollWidth > e.clientWidth + 1 && st.overflowX !== 'auto') || (e.scrollHeight > e.clientHeight + 1 && st.overflowY !== 'auto');
+        return { text: txt(e).slice(0, 60), len: txt(e).length, cut };
+      }),
       bubbles: q('.nlsb-bubble').map((b) => ({ text: txt(b.querySelector('.nlsb-bubble-text')).slice(0, 40), emotion: b.dataset.emotion || '' })),
       pickup: pickup ? { empty: pickup.hasAttribute('data-empty'), body: txt(pickup.querySelector('.nlsb-pickup__body')).slice(0, 60), visible: pickup.getBoundingClientRect().width > 0 } : null,
       strip: strip ? { source: strip.getAttribute('data-source'), stale: strip.getAttribute('data-stale'), stats } : null,
@@ -155,7 +161,7 @@ function orderSwaps(prev, next) {
   return moved;
 }
 
-const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '影響力の順位', '数の一致', 'ページの数字', 'ページとの重なり', '並びの空き', '拡張のエラー'];
+const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '全文が読める', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '影響力の順位', '数の一致', 'ページの数字', 'ページとの重なり', '並びの空き', '拡張のエラー'];
 
 /**
  * 顔の計器を読む。会場は視聴ページの拡張の世界(content script)にいるので、裏方から同じ世界で呼ぶ。POP は拡張のページの枠。
@@ -349,6 +355,8 @@ async function runTarget(ctx, t, index) {
     }
 
     const bubbleTexts = new Set();
+    const seenTexts = new Set();
+    const cutTexts = new Map();
     let toned = 0;
     let tagged = 0;
     let untagged = 0;
@@ -370,6 +378,7 @@ async function runTarget(ctx, t, index) {
       const v = await readVenue(page).catch(() => null);
       if (!v) continue;
       raw.samples.push({ at: s + 3, seats: v.seatNames.length, bubbles: v.bubbles.length, pickup: v.pickup, toned: v.seatToned });
+      for (const t of v.texts || []) { seenTexts.add(t.text); if (t.cut) cutTexts.set(t.text, t.len); }
       for (const b of v.bubbles) {
         if (b.text) bubbleTexts.add(b.text);
         if (b.emotion && b.emotion !== 'plain') toned++;
@@ -387,6 +396,7 @@ async function runTarget(ctx, t, index) {
 
     set('席', maxSeats > 0 ? '○' : (t.quietOk ? '—' : '×'), `${maxSeats} 席`);
     set('席の顔', brokenAll.size === 0 ? '○' : '×', brokenAll.size ? `壊れ画像 ${brokenAll.size}: ${[...brokenAll][0]}` : '');
+    set('全文が読める', seenTexts.size ? (cutTexts.size ? '×' : '○') : '—', seenTexts.size ? `${seenTexts.size} 件中 切れ ${cutTexts.size} 件${cutTexts.size ? `(長さ ${[...cutTexts.values()].slice(0, 4).join('・')})` : ''}` : 'コメントが来なかった');
     set('吹き出し', bubbleTexts.size > 0 ? '○' : '—', bubbleTexts.size ? `${bubbleTexts.size} 件` : 'コメントが来なかった');
     // 色が付いた(plain 以外)か、少なくとも判定が付いた(plain=色の無い普通の発言)なら仕組みは動いている。
     //   判定そのものが付かない吹き出しだけなら ×

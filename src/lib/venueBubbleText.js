@@ -26,3 +26,25 @@ export function paintVenueBubbleText(el, text, segments) {
     el.append(em);
   }
 }
+
+/**
+ * 吹き出し本文の見せ方。ライブ・動画・録画と返信の全部がここだけを使う(切り方を各画面に書かない)。
+ * - ライブの吹き出しは流れるので、画面を覆わないよう6行まで
+ * - 動画・録画の席は切らない。長い文は高さを抑えて吹き出しの中を送る(顔が画面の外へ出ないように)
+ */
+export const VENUE_BUBBLE_TEXT_CSS = `
+  .nlsb-bubble-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .nlsb-vgrid .nlsb-vgrid-text {
+    max-height: 9em;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+  }
+  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; overflow-wrap: anywhere; }
+`;
