@@ -22,6 +22,14 @@
 /** @type {readonly ChangelogEntry[]} */
 export const EXTENSION_CHANGELOG = Object.freeze([
   Object.freeze({
+    version: '0.1.2743',
+    date: '2027-01-01',
+    summary: 'PICK UPがダブルクリックで元の場所へ戻ります',
+    items: Object.freeze([
+      '映像の位置が分からないページでPICK UPを大きくしていても、ダブルクリックで上の真ん中へ戻ります。',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2742',
     date: '2027-01-01',
     summary: 'ニコ生で拡張の更新直前に届いたコメントも残ります',
@@ -206,15 +214,6 @@ export const EXTENSION_CHANGELOG = Object.freeze([
       '同意ボタンと記録のスイッチの ON / OFF は、別々の窓で操作しても押した順に1つずつ保存するので、ON にしてすぐ OFF に戻しても記録は再開しません',
       'すでに同意している人の記録の設定は変わりません',
       'ニコ生の会場を開いた後に公式のギフトと広告の順位が届いたとき、段に人が出ないままになるのを直しました。タイムシフトでも同じです。',
-    ]),
-  }),
-  Object.freeze({
-    version: '0.1.2723',
-    date: '2026-12-31',
-    summary: 'レポートの章ごとに配信者の扱いがずれないようにしました',
-    items: Object.freeze([
-      'メディアキットとコメント記録の章でも、マーケの集計と同じ配信者を本人として外すようにしました',
-      'ニコニコ生放送で会場を開いたとき、会場に表示された名前やIDがコメントとして保存される問題を直しました',
     ]),
   })
 ]);
