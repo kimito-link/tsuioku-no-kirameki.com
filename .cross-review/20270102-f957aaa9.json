@@ -1,0 +1,30 @@
+{
+  "reviewedSha": "f957aaa920769cb97ec2cc4105e68c43f3fb0103",
+  "base": "57bf3d7a46f1f271e8712e04347a3d72e19dff8b",
+  "at": "2027-01-01T15:55:47+00:00",
+  "fixedBy": "claude",
+  "what": "更新の案内の一言を1行足す",
+  "why": "0.1.2744 の一言が無かった",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    "tsuioku-no-kirameki/update-notes.json"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 89h35m)"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "採取物 (本物の画面の控え) があるリポで、写しの外を読ませない囲いが無い役なので頼まない"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
