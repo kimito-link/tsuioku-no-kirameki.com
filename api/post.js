@@ -105,6 +105,36 @@ async function refundCount(key) {
 }
 
 /** 「もう預かった」印を外す(預からなかった=同じ番号で送り直せるように)。 */
+/** 同じ番号の1本目が、まだ預かり終えていない印 */
+const PHONE_POST_DUP_PENDING = 'pending';
+/** 処理中の印。後ろに置いた時刻より古いと、1本目が途中で止まった印として扱う。 */
+const PHONE_POST_DUP_PENDING_PREFIX = 'pending:';
+/** 送り直しが1本目を待つ間隔。保存先を連打しない。 */
+const PHONE_POST_DUP_WAIT_STEP_MS = 80;
+/** 送り直しが1本目を待つ上限。 */
+const PHONE_POST_DUP_WAIT_MS = 4_000;
+/** この時間を過ぎた処理中の印は、1本目が途中で止まったものとして預かれる。関数の実行時間より長くする。 */
+const PHONE_POST_DUP_STALE_MS = 60_000;
+/** 処理中の印の寿命。放置されても、このあとには消える。 */
+const PHONE_POST_DUP_PENDING_TTL_SEC = 120;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function pendingStartedAt(prev) {
+  if (typeof prev !== 'string' || !prev.startsWith(PHONE_POST_DUP_PENDING_PREFIX)) return null;
+  const n = Number(prev.slice(PHONE_POST_DUP_PENDING_PREFIX.length));
+  return Number.isFinite(n) ? n : null;
+}
+
+function isQueuedMark(prev) {
+  return typeof prev === 'string' && prev.startsWith('queued:');
+}
+
+function queuedMarkAt(prev, fallback) {
+  const n = Number(String(prev).slice('queued:'.length));
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
 async function releaseDup(dupKey) {
   try {
     await upstash(['DEL', dupKey]);
@@ -219,12 +249,51 @@ async function handlePosterPost(req, res) {
   // 同じ番号の送り直し(通信が切れて答えが届かなかった等)は、二度預けない・二度数えない。前と同じ答えを返す。
   //   SET NX なので、同時に2本届いても預かるのは1本だけ。
   const dupKey = phonePostKeys.dup(token, body.id);
-  const claimed = await upstash(['SET', dupKey, String(nowMs), 'NX', 'EX', String(PHONE_POST_STATE_TTL_SEC)]);
-  if (claimed !== 'OK') {
-    const prevAt = Number(await upstash(['GET', dupKey])) || nowMs;
-    logPost('post_duplicate');
-    res.status(200).json({ ok: true, at: prevAt });
-    return;
+  // 預かり終わるまでは「処理中」の印にする。処理中に同じ番号の送り直しが来たら、結果が出るまで待って同じ答えを返す。
+  //   前は処理中でも 200 を返していたので、1本目があとで 429 や失敗になると、送り直しは成功の扱いのまま投稿されなかった。
+  const pendingValue = () => `${PHONE_POST_DUP_PENDING_PREFIX}${Date.now()}`;
+  let claimed = await upstash(['SET', dupKey, pendingValue(), 'NX', 'EX', String(PHONE_POST_DUP_PENDING_TTL_SEC)]);
+  const waitUntil = Date.now() + PHONE_POST_DUP_WAIT_MS;
+  while (claimed !== 'OK') {
+    const prev = await upstash(['GET', dupKey]);
+    if (prev === null || prev === undefined) {
+      // 1本目が断った・失敗して印を外した。この送り直しが預かる。
+      claimed = await upstash(['SET', dupKey, pendingValue(), 'NX', 'EX', String(PHONE_POST_DUP_PENDING_TTL_SEC)]);
+      continue;
+    }
+    if (isQueuedMark(prev)) {
+      logPost('post_duplicate');
+      res.status(200).json({ ok: true, at: queuedMarkAt(prev, nowMs) });
+      return;
+    }
+    const started = pendingStartedAt(prev);
+    const stillPending = prev === PHONE_POST_DUP_PENDING || started !== null;
+    if (!stillPending) {
+      logPost('post_duplicate');
+      res.status(200).json({ ok: true, at: Number(prev) || nowMs });
+      return;
+    }
+    if (started !== null && Date.now() - started >= PHONE_POST_DUP_STALE_MS) {
+      const state = await upstash(['HGET', phonePostKeys.states(token), body.id]);
+      if (typeof state === 'string' && state) {
+        // すでに預かっている。二重に入れない。
+        logPost('post_duplicate');
+        res.status(200).json({ ok: true, at: nowMs });
+        return;
+      }
+      // 状態が無い放置。印が同じときだけ外して、この送り直しが預かる。
+      const again = await upstash(['GET', dupKey]);
+      if (again === prev) await upstash(['DEL', dupKey]);
+      claimed = await upstash(['SET', dupKey, pendingValue(), 'NX', 'EX', String(PHONE_POST_DUP_PENDING_TTL_SEC)]);
+      continue;
+    }
+    if (Date.now() >= waitUntil) {
+      logPost('post_duplicate_pending');
+      res.setHeader('Retry-After', '1');
+      res.status(503).json({ ok: false, error: 'pending' });
+      return;
+    }
+    await sleep(PHONE_POST_DUP_WAIT_STEP_MS);
   }
   const rateKey = phonePostKeys.rate(token, nowMs);
   const dayKey = phonePostKeys.daily(token, nowMs);
@@ -265,6 +334,9 @@ async function handlePosterPost(req, res) {
   } catch {
     logPost('queued_partial');
   }
+  // 時刻の書き込みが失敗しても、預かった印を残して送り直しが二重に入れないようにする。
+  await upstash(['SET', dupKey, `queued:${nowMs}`, 'EX', String(PHONE_POST_STATE_TTL_SEC)]).catch(() => {});
+  await upstash(['SET', dupKey, String(nowMs), 'EX', String(PHONE_POST_STATE_TTL_SEC)]).catch(() => {});
   logPost('queued');
   res.status(200).json({ ok: true, at: nowMs });
 }
