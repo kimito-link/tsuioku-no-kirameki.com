@@ -1,0 +1,34 @@
+{
+  "reviewedSha": "49ae6256048fbe2f7a4d517908bfb02378f50399",
+  "base": "bec7afd419d7bec93304c10fe28a6ffb293af368",
+  "at": "2027-01-01T06:48:12+00:00",
+  "fixedBy": "codex",
+  "what": "ニコ生の記録中に拡張が入れ替わるとき、保存待ちのコメント行を sessionStorage に退避して読み込み直し後に戻す。同意待ちでは記録しない確認も足した",
+  "why": "Issue 2529 再読み込みでコメントが欠ける",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".pending-changelog/reload-keeps-comments.md",
+    "src/extension/content-entry.js",
+    "src/lib/nicoReloadBuffer.js",
+    "src/lib/nicoReloadBuffer.test.js",
+    "tests/e2e/reload-during-record.spec.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 98h43m)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "直した AI (codex) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
