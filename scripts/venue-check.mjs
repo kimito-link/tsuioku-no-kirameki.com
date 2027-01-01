@@ -427,7 +427,9 @@ async function runTarget(ctx, t, index) {
       // 「置いた場所の印が消え、離した場所から動いた」で見る(印だけ消えて動かないのは不具合)。
       const reset = !!back && !!moved && (await pk.getAttribute('data-moved').catch(() => '')) == null
         && (Math.abs(back.x - moved.x) > 3 || Math.abs(back.y - moved.y) > 3);
-      set('ドラッグ', dy >= 40 && reset ? '○' : '×', `動いた ${dy}px・戻った ${reset ? 'はい' : 'いいえ'}`);
+      // 会場の「動かす」の上は通さないので、下へは少ししか動かないページがある。横か縦のどちらかで動けばよい。
+      const dx = moved ? Math.round(moved.x - box.x) : 0;
+      set('ドラッグ', Math.max(Math.abs(dx), Math.abs(dy)) >= 40 && reset ? '○' : '×', `動いた 横${dx}px 縦${dy}px・戻った ${reset ? 'はい' : 'いいえ'}`);
     } else {
       set('ドラッグ', '—', 'PICK UP が出ていない');
     }
