@@ -1,0 +1,43 @@
+{
+  "reviewedSha": "a007ec550",
+  "base": "e34fad3cf",
+  "at": "2026-12-30T10:20:00+00:00",
+  "fixedBy": "grok",
+  "what": "閲覧URLの作り直しより前に照合した送信が、古いURLの中身を書き戻さないようにする",
+  "why": "照合のあと保存する前に作り直しが終わると、古いURLの中身が戻ることがあったため",
+  "files": [
+    "api/status.js",
+    "src/server/deviceApi.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "muse",
+      "model": "Muse (muse.ai)",
+      "status": "ran",
+      "findings": [
+        {
+          "severity": "低",
+          "file": "api/device.js",
+          "line": 66,
+          "reason": "確認事項: 作り直し側が、記録を更新してから古い中身を消す順か。承認・指摘なし。",
+          "handled": "見送り: コードで確かめた。api/device.js の rotate は、device の記録を新しい閲覧URLへ書き換えたあとで、古いURLの latest・etag・声を DEL する。記録の更新が先で、古い中身の削除が後。逆順ではない。"
+        },
+        {
+          "severity": "低",
+          "file": "api/status.js",
+          "line": 198,
+          "reason": "注意: 読み直しや削除が失敗すると握りつぶし、その回は古いURLが戻ったままになる。保存してから消すまでの間、古いURLは一瞬見える。",
+          "handled": "見送り: 承認の範囲内の注意。失敗時の再試行は今回入れない。一瞬見える点は、保存後に読み直して消す直しの性質として残る。"
+        },
+        {
+          "severity": "低",
+          "file": "src/server/deviceApi.test.js",
+          "line": 169,
+          "reason": "注意: 停止で記録が消えた経路と、新しいURLの中身が元のままであることは未検証。",
+          "handled": "見送り: 承認の範囲内の試験不足。今回は記録を足すだけで、試験は足していない。"
+        }
+      ]
+    }
+  ],
+  "note": "Muse は承認。作り直し側は記録を更新してから古い中身を消す順だった。"
+}

@@ -36,7 +36,8 @@ import {
   deviceKeys,
   quotaVerdict,
   MONTH_QUOTA_TTL_SECONDS,
-  stripDeviceBody
+  stripDeviceBody,
+  parseDeviceRecord
 } from '../src/lib/deviceAuth.js';
 import { authenticateDevice, incrWithExpiry, upstash } from '../src/server/deviceStore.js';
 import { MAX_VOICE_BODY_BYTES, isVoiceWanted, loadVoiceClips, markVoiceWanted, saveVoiceClip } from '../src/server/phoneVoiceApi.js';
@@ -187,6 +188,16 @@ async function handleDevicePost(req, res) {
   }
   // 書き込み先はサーバーが決める(body.v / x-view-token は見ない)。
   await saveSnapshot(auth.record.v, JSON.stringify(stripDeviceBody(body)));
+  // 照合のあと、保存する前に閲覧URLの作り直しや停止が終わっていると、古いURLの中身を書き戻してしまう。
+  // 保存したあとで鍵の記録を読み直し、書き込み先が変わっていたら、書き戻した古いURLの中身を消す。
+  try {
+    const current = parseDeviceRecord(await upstash(['GET', deviceKeys.device(auth.deviceId)]));
+    if (!current || current.v !== auth.record.v) {
+      await upstash(['DEL', deviceKeys.latest(auth.record.v), deviceKeys.etag(auth.record.v)]);
+    }
+  } catch {
+    /* 読み直せなければ今までどおり */
+  }
   try {
     await upstash(['EXPIRE', deviceKeys.device(auth.deviceId), String(DEVICE_TTL_SECONDS)]);
   } catch {
