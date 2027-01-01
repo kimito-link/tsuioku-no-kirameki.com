@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (579)
+- 📁 **.cross-review/** (583)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -510,6 +510,7 @@
   - `20261230-147b951c.json`
   - `20261230-1497484ad.json`
   - `20261230-15800ebf4.json`
+  - `20261230-18672a112-muse.json`
   - `20261230-1e42b02c3-muse.json`
   - `20261230-1e8990dd.json`
   - `20261230-2170-e2e.json`
@@ -561,6 +562,7 @@
   - `20261230-89815a480.json`
   - `20261230-8ae9b575a.json`
   - `20261230-8e9da4eb.json`
+  - `20261230-90ae35b7d-muse.json`
   - `20261230-922698aa.json`
   - `20261230-9d31d59f.json`
   - `20261230-9d41bf51.json`
@@ -593,6 +595,7 @@
   - `20261230-dc2c0539.json`
   - `20261230-e1be19434.json`
   - `20261230-e2b16f5e.json`
+  - `20261230-e3e2d8487-muse.json`
   - `20261230-e6aeb3936.json`
   - `20261230-e80141754.json`
   - `20261230-eb5a231d.json`
@@ -640,6 +643,7 @@
   - `20270101-3e5f05a6.json`
   - `20270101-49ae6256.json`
   - `20270101-511396cb.json`
+  - `20270101-561c78a0.json`
   - `20270101-75e14689a.json`
   - `20270101-96bdf9957.json`
   - `20270101-aaa30de86.json`
@@ -1972,7 +1976,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4162)
+- 📁 **src/** (4166)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -6174,11 +6178,15 @@
     - `yieldToBrowserPaint.js` — 【層】L0 判定層(依存ゼロ・chrome.* 非依存)
     - `yukkuriBroadcastSummary.js` — 放送終了後の HTML レポート / マーケ分析の頭にくる「ゆっくり解説風」要約セクション。
     - `yukkuriBroadcastSummary.test.js`
-  - 📁 **server/** (37)
+  - 📁 **server/** (41)
     - `apiGuard.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `apiGuard.test.js`
     - `billingApi.js` — global process, Buffer -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `billingApi.test.js`
+    - `billingCasLua.test.js`
+    - `billingClaimDeviceRace.test.js`
+    - `billingClaimDeviceRecovery.test.js`
+    - `billingLedgerCas.test.js`
     - `deviceApi.test.js`
     - `deviceStore.js` — global process -- サーバー(Vercel 関数)専用の部品。api/ と同じく env を読む
     - `eventRankingLimit.test.js`
