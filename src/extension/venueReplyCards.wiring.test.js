@@ -1,9 +1,10 @@
 // 2026-12-31: 会場の返信つきカードで「投稿者」の札が枠の外へ出て、名前が1文字分につぶれ、段の高さがばらばらだった。
 //   見え方は tests/e2e/venue-reply-cards.spec.js が実際に測る。ここは、効いている指定が消えたらすぐ赤くする。
 import { describe, expect, it } from 'vitest';
+import { VENUE_BUBBLE_TEXT_CSS } from '../lib/venueBubbleText.js';
 import { VENUE_VIDEO_GRID_CSS } from './venueVideoGrid.js';
 
-const css = VENUE_VIDEO_GRID_CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+const css = (VENUE_VIDEO_GRID_CSS + VENUE_BUBBLE_TEXT_CSS).replace(/\/\*[\s\S]*?\*\//g, '');
 /** セレクタの末尾が合う規則の中身をつなげて返す @param {string} selector */
 const rule = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .filter(([, s]) => s.trim().endsWith(selector)).map(([, , body]) => body).join(';');
