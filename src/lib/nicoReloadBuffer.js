@@ -56,7 +56,6 @@ export function createNicoReloadBuffer({ enabled, liveId, lidOf, ndgr, storage, 
         typeof row.text === 'string' && typeof row.commentNo === 'string' && isValidChatRow(row) &&
         (row.nickname == null || typeof row.nickname === 'string') &&
         (row.vpos == null || Number.isFinite(row.vpos)) &&
-        (row.capturedAt == null || Number.isFinite(row.capturedAt)) &&
         (row.ndgrMessageId == null || typeof row.ndgrMessageId === 'string')
       ));
     } catch { return []; }

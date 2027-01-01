@@ -14573,10 +14573,10 @@ async function start() {
 
   await waitForChStorageDecision(); // ch のタブ: 番組(lv…)が決まってから記録の始動に入る(最大 5 秒)
   if (recording && liveId) {
-    void flushNdgrChatRowsBatch(reloadBuffer.take());
     pendingRoots.add(document.body);
     scheduleFlush();
     scheduleDeepHarvest(DEEP_HARVEST_REASONS.startup);
+    void flushNdgrChatRowsBatch(reloadBuffer.take()); // #2529 入れ替え前に保存を待っていた行を戻す
     tryAttachScrollHookSoon();
     for (const ms of BOOTSTRAP_DELAYS_MS) {
       setTimeout(() => {
