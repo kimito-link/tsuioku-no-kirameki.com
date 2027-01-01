@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EMOTION_TONE_CSS } from '../lib/commentEmotionHeatmap.js';
-import { VENUE_BUBBLE_TEXT_CSS } from '../lib/venueBubbleText.js';
+import { countCutBubbleTexts, VENUE_BUBBLE_TEXT_CSS } from '../lib/venueBubbleText.js';
 
 const src = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 /** 本文の3種類(ライブ・動画/録画・返信)を指す CSS ブロックの中身 */
@@ -23,5 +23,15 @@ describe('会場の吹き出し本文は共通部品1つで決める', () => {
     for (const css of [src('./venueBar.js'), src('./venueVideoGrid.js'), EMOTION_TONE_CSS]) {
       expect(textRules(css)).not.toMatch(/line-clamp|nowrap|ellipsis|max-height/);
     }
+  });
+});
+
+describe('計器: 切れて読めない吹き出しを数える', () => {
+  const el = (text, { w = 100, sw = 100, h = 20, sh = 20, ox = 'hidden', oy = 'hidden' }) => ({ textContent: text, clientWidth: w, scrollWidth: sw, clientHeight: h, scrollHeight: sh, ox, oy });
+  it('はみ出して送れない本文だけを数え、送れる本文は数えない', () => {
+    const list = [el('短い', {}), el('横に切れた', { sw: 300 }), el('縦に切れた長い文', { sh: 90 }), el('送って読める', { sh: 90, oy: 'auto' })];
+    vi.stubGlobal('getComputedStyle', (e) => ({ overflowX: e.ox, overflowY: e.oy }));
+    expect(countCutBubbleTexts({ querySelectorAll: () => list })).toMatchObject({ total: 4, cut: 2, cutLengths: [5, 8] });
+    vi.unstubAllGlobals();
   });
 });
