@@ -423,7 +423,10 @@ async function runTarget(ctx, t, index) {
       await page.mouse.dblclick(moved ? moved.x + 30 : box.x + 30, moved ? moved.y + 10 : box.y + 10);
       await page.waitForTimeout(300);
       const back = await pk.boundingBox().catch(() => null);
-      const reset = back ? Math.abs(back.y - box.y) <= 3 : false;
+      // 戻り先は自動の位置。映像や順位の枠が後から出ると開いた時と高さが変わるので、開いた時の位置とは比べない。
+      // 「置いた場所の印が消え、離した場所から動いた」で見る(印だけ消えて動かないのは不具合)。
+      const reset = !!back && !!moved && (await pk.getAttribute('data-moved').catch(() => '')) == null
+        && (Math.abs(back.x - moved.x) > 3 || Math.abs(back.y - moved.y) > 3);
       set('ドラッグ', dy >= 40 && reset ? '○' : '×', `動いた ${dy}px・戻った ${reset ? 'はい' : 'いいえ'}`);
     } else {
       set('ドラッグ', '—', 'PICK UP が出ていない');
