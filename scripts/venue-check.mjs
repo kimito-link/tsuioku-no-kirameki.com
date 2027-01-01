@@ -53,6 +53,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { TARGETS } from './demo-check-targets.mjs';
+import { countCutBubbleTexts } from '../src/lib/venueBubbleText.js';
 import { browserWindow } from './lib/browser-window.mjs';
 import { agreeToRecordingForCheck, discoverTarget } from './lib/discover-target.mjs';
 import {
@@ -155,7 +156,7 @@ function orderSwaps(prev, next) {
   return moved;
 }
 
-const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '影響力の順位', '数の一致', 'ページの数字', 'ページとの重なり', '並びの空き', '拡張のエラー'];
+const CHECKS = ['会場が開く', '席', '席の顔', '吹き出し', '全文が読める', '気持ちの色', 'PICK UP', 'ドラッグ', '数字の帯', 'ギフト音', '席の並び', '発言パネル', '影響力の札(会場)', '影響力の札(POP)', '影響力の順位', '数の一致', 'ページの数字', 'ページとの重なり', '並びの空き', '拡張のエラー'];
 
 /**
  * 顔の計器を読む。会場は視聴ページの拡張の世界(content script)にいるので、裏方から同じ世界で呼ぶ。POP は拡張のページの枠。
@@ -349,6 +350,9 @@ async function runTarget(ctx, t, index) {
     }
 
     const bubbleTexts = new Set();
+    const seenTexts = new Set();
+    const cutTexts = [];
+    let cutMax = 0;
     let toned = 0;
     let tagged = 0;
     let untagged = 0;
@@ -370,6 +374,8 @@ async function runTarget(ctx, t, index) {
       const v = await readVenue(page).catch(() => null);
       if (!v) continue;
       raw.samples.push({ at: s + 3, seats: v.seatNames.length, bubbles: v.bubbles.length, pickup: v.pickup, toned: v.seatToned });
+      const bt = await page.evaluate(`(${countCutBubbleTexts.toString()})(document)`).catch(() => null);
+      if (bt) { bt.texts.forEach((t) => seenTexts.add(t)); cutMax = Math.max(cutMax, bt.cut); cutTexts.push(...bt.cutLengths); }
       for (const b of v.bubbles) {
         if (b.text) bubbleTexts.add(b.text);
         if (b.emotion && b.emotion !== 'plain') toned++;
@@ -387,6 +393,7 @@ async function runTarget(ctx, t, index) {
 
     set('席', maxSeats > 0 ? '○' : (t.quietOk ? '—' : '×'), `${maxSeats} 席`);
     set('席の顔', brokenAll.size === 0 ? '○' : '×', brokenAll.size ? `壊れ画像 ${brokenAll.size}: ${[...brokenAll][0]}` : '');
+    set('全文が読める', seenTexts.size ? (cutMax ? '×' : '○') : '—', seenTexts.size ? `${seenTexts.size} 件中 同時に切れた最大 ${cutMax} 件${cutMax ? `(長さ ${[...new Set(cutTexts)].slice(0, 4).join('・')})` : ''}` : 'コメントが来なかった');
     set('吹き出し', bubbleTexts.size > 0 ? '○' : '—', bubbleTexts.size ? `${bubbleTexts.size} 件` : 'コメントが来なかった');
     // 色が付いた(plain 以外)か、少なくとも判定が付いた(plain=色の無い普通の発言)なら仕組みは動いている。
     //   判定そのものが付かない吹き出しだけなら ×
@@ -495,7 +502,12 @@ function tableMd(results) {
 }
 
 const profile = mkdtempSync(join(tmpdir(), 'nl-venue-check-'));
+// headless の名乗り(HeadlessChrome)だと YouTube がチャットを出さない(「ブラウザが古い」)ので、普通の Chrome の名乗りにする
+const probe = await chromium.launch();
+const userAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${probe.version()} Safari/537.36`;
+await probe.close();
 const ctx = await chromium.launchPersistentContext(profile, {
+  userAgent,
   ...browserWindow(),
   viewport: { width: viewW, height: viewH },
   locale: 'ja-JP',

@@ -122,12 +122,6 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     background: rgb(255 255 255 / 85%);
     box-shadow: none;
   }
-  .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-text {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   .nlsb-vgrid .nlsb-vgrid-bubble.nl-emotion-compact .nlsb-vgrid-ico { display: none; }
   .nlsb-vgrid .nlsb-vgrid-bubble[data-emotion]:not(.nl-emotion-compact) {
     border-width: 2px;
@@ -145,12 +139,6 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
     border: 6px solid transparent;
     border-top-color: rgba(255, 255, 255, 0.97);
     content: "";
-  }
-  .nlsb-vgrid .nlsb-vgrid-text {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
   }
   .nlsb-vgrid .nlsb-vgrid-unit.nlsb-vgrid-jump .nl-story-userlane-cell {
     background: color-mix(in srgb, var(--nl-user-accent) 20%, transparent);
@@ -235,7 +223,6 @@ export const VENUE_VIDEO_GRID_CSS = `  /* v0.1.2270(TNKC-50): 動画のページ
   .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__face { width: 28px; height: 28px; font-size: 13px; }
   .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__name { max-width: 100%; }
   .nlsb-vgrid .nlsb-vgrid-reply .nl-reply-author__handle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .nlsb-vgrid .nlsb-vgrid-reply-text { display: block; }
   .nlsb-vgrid .nlsb-vgrid-replies-more { font-size: 10px; }
 ` + VIDEO_COMMENT_FEED_BAR_CSS + reactionHeatCss('.nlsb-vgrid') + VIDEO_REPLY_AUTHOR_CSS;
 

@@ -90,7 +90,7 @@ import {
   resolveVenueSpeechPaintSkip, shouldAnimateVenueCrowd, shouldSyncVenueSeatCommit,
   unusedSeatNeedsCleanup,
 } from '../lib/venuePaintSchedule.js';
-import { paintVenueBubbleText } from '../lib/venueBubbleText.js';
+import { countCutBubbleTexts, paintVenueBubbleText, VENUE_BUBBLE_TEXT_CSS } from '../lib/venueBubbleText.js';
 import { STREAM_PLATFORMS } from '../lib/platform/streamPlatform.js';
 import { REMEMBERED_EMOTE_KEYS, rememberedEmoteChanges, rememberedEmoteDict } from '../lib/platform/streamEmotes.js';
 
@@ -2110,12 +2110,6 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
       transform: translateY(-100%);
     }
   }
-  .nlsb-bubble-text {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
   .nlsb-empty-message {
     display: none;
     color: rgb(255 255 255 / 80%);
@@ -2252,7 +2246,7 @@ const VENUE_CSS = `${VENUE_SEAT_FACE_BOX_CSS}${VENUE_PERSON_PAGE_CSS}
     padding: 0;
   }
 
-  ${VENUE_VIDEO_GRID_CSS} ${VENUE_OFFICIAL_BOARD_CSS} ${VENUE_EVENT_BOARD_CSS}
+  ${VENUE_VIDEO_GRID_CSS} ${VENUE_BUBBLE_TEXT_CSS} ${VENUE_OFFICIAL_BOARD_CSS} ${VENUE_EVENT_BOARD_CSS}
 `;
 
 // colorFromKey(名前/IDから色生成)は person-tile-unify 第3コミットで不要になり削除。
@@ -4246,7 +4240,8 @@ export function mountVenueBarButton(options = {}) {
   const renderDiagPanel = () => {
     const participants = (lastRosterInput.allSeats || []).map((s) => s && s.participant).filter(Boolean);
     const counts = computeVenueParticipantAvatarCounts(participants);
-    const seatsDiag = _lastVenueSeatsDiagObs || {};
+    const bubbleCount = countCutBubbleTexts(stage);
+    const seatsDiag = { ..._lastVenueSeatsDiagObs, bubbleTexts: bubbleCount.total, bubbleCut: bubbleCount.cut };
     const sig = venueDiagSig(counts, seatsDiag);
     // 無変化(件数が同じ)なら本文は触らない=明滅しない。閉じてる間の再計算も避ける。
     if (sig === _lastVenueDiagSig && diagPanel.querySelector('.nl-venue-diag')) return;
