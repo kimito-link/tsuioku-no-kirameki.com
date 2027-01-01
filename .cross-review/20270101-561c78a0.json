@@ -1,0 +1,41 @@
+{
+  "reviewedSha": "561c78a05d9da49d3b683ac65f291722d91aa2a7",
+  "base": "2c941ccc50e76853c79d6c6f6606cc7090c5ebad",
+  "at": "2027-01-01T13:31:22+00:00",
+  "fixedBy": "codex",
+  "what": "同時に来た claim と license でコードと登録 PC を1つに確保し、台帳は比べて書く",
+  "why": "同時アクセスでコードや証明書が2つ出た",
+  "focus": "ログイン (認証・ログイン後の戻り先・セッションの切れ方)、支払い (金額・二重の請求・失敗したとき)、アプリの画面に Web 版用の作り (ブラウザだけの API・window/document 前提・Web 用の導線や文言) が残っていないか",
+  "files": [
+    ".cross-review/20261230-18672a112-muse.json",
+    ".cross-review/20261230-90ae35b7d-muse.json",
+    ".cross-review/20261230-e3e2d8487-muse.json",
+    ".pending-changelog/billing-claim-device-race-1230.md",
+    "package-lock.json",
+    "package.json",
+    "src/server/billingApi.js",
+    "src/server/billingApi.test.js",
+    "src/server/billingCasLua.test.js",
+    "src/server/billingClaimDeviceRace.test.js",
+    "src/server/billingClaimDeviceRecovery.test.js",
+    "src/server/billingLedgerCas.test.js"
+  ],
+  "reviewers": [
+    {
+      "name": "neon",
+      "status": "unavailable",
+      "reason": "Antigravity の枠切れ (あと 91h59m)"
+    },
+    {
+      "name": "grok",
+      "status": "unavailable",
+      "reason": "写しの外を読ませない囲いが書ききれないので頼まない"
+    },
+    {
+      "name": "codex",
+      "status": "unavailable",
+      "reason": "直した AI (codex) と同じ系統なので頼まない"
+    }
+  ],
+  "note": "各指摘をコードで確かめ、handled に「直した: …」か「見送り: <理由>」を書いて commit する (docs/ai-rules/24_CROSS_AI_REVIEW.md)"
+}
