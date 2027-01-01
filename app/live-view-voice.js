@@ -173,10 +173,11 @@ export function createPhoneVoice(a) {
     const clip = takeNext();
     if (!clip) return;
     playing = true;
+    const myEpoch = epoch;
     const done = () => { sounding = null; playing = false; playNext(); };
     try {
       ctx.decodeAudioData(base64ToBuffer(clip.ogg), (/** @type {AudioBuffer} */ buf) => {
-        if (!on) { done(); return; }
+        if (!on || myEpoch !== epoch) { done(); return; }
         try {
           const src = ctx.createBufferSource();
           src.buffer = buf;
@@ -194,6 +195,12 @@ export function createPhoneVoice(a) {
   function resync() {
     clearHold();
     epoch += 1;
+    // 配信が替わった・やり直すときは、いま鳴っている前の声も止める。
+    if (sounding) {
+      try { sounding.stop(); } catch { /* もう終わっている */ }
+      sounding = null;
+    }
+    playing = false;
     lastNo = null;
     stale = new Set();
     blind = false;
