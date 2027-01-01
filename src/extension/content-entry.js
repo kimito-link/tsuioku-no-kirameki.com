@@ -40,7 +40,6 @@ import {
   KEY_POPUP_FRAME,
   KEY_POPUP_FRAME_CUSTOM,
   KEY_RECORDING,
-  KEY_RECORDING_CONSENT,
   KEY_VENUE_BUTTON_VISIBLE,
   KEY_DEEP_HARVEST_QUIET_UI,
   KEY_SELF_POSTED_RECENTS,
@@ -593,7 +592,7 @@ import { migrateBelowInlinePanelToDockOnce } from '../lib/migrateInlinePanelBelo
 import { migrateSuggestInitialInlinePanelPlacementOnce } from '../lib/migrateSuggestInitialInlinePanelPlacement.js';
 import { createPersistCoalescer } from '../lib/persistThrottle.js';
 import { createNicoReloadBuffer } from '../lib/nicoReloadBuffer.js';
-import { isRecordingConsentSettled } from './recordingConsentGate.js';
+import { isRecordingConsentPending, recordingConsentBecameSettled } from './recordingConsentGate.js';
 import { computeLivePersistIntervalMs } from '../lib/livePersistInterval.js';
 // v0.1.1417: 裏タブの setTimeout クランプ(1/分)でコメントが数十秒遅れるのを止める。
 import { resolveNdgrPendingThreshold } from '../lib/ndgrHiddenFlushThreshold.js';
@@ -10404,9 +10403,9 @@ try {
 
 async function readRecordingFlag() {
   if (!hasExtensionContext()) return false;
-  const r = await chrome.storage.local.get([KEY_RECORDING, KEY_RECORDING_CONSENT]);
+  const r = await chrome.storage.local.get(KEY_RECORDING);
   recordingSwitch = isRecordingEnabled(r[KEY_RECORDING]);
-  recordingConsent = isRecordingConsentSettled(r[KEY_RECORDING_CONSENT]);
+  recordingConsent = !(await isRecordingConsentPending());
   return recordingSwitch && recordingConsent;
 }
 
@@ -14550,9 +14549,10 @@ async function start() {
       }
     }
 
-    if (changes[KEY_RECORDING] || changes[KEY_RECORDING_CONSENT]) {
+    const consented = recordingConsentBecameSettled(changes);
+    if (changes[KEY_RECORDING] || consented) {
       if (changes[KEY_RECORDING]) recordingSwitch = isRecordingEnabled(changes[KEY_RECORDING].newValue);
-      if (changes[KEY_RECORDING_CONSENT]) recordingConsent = isRecordingConsentSettled(changes[KEY_RECORDING_CONSENT].newValue);
+      if (consented) recordingConsent = true;
       recording = recordingSwitch && recordingConsent;
       if (recording) {
         pendingRoots.add(document.body);
