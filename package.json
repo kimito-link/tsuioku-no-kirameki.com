@@ -115,7 +115,7 @@
     "fake-indexeddb": "^6.2.5",
     "fengari": "^0.1.5",
     "globals": "^15.15.0",
-    "happy-dom": "^20.14.5",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "qrcode-generator": "2.0.4",
     "serve": "^14.2.4",
