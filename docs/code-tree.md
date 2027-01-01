@@ -27,7 +27,7 @@
 
 > 値が次の段へ届かない「断線」(broadcaster バグ型)は `npm run feature-map -- --check` が機械検知。
 
-## ⚠️ 役割コメントが無いソース 24 / 1934 件
+## ⚠️ 役割コメントが無いソース 24 / 1935 件
 - `docs/handoff/bench/bench-interval.mjs`
 - `docs/handoff/bench/bench-lane.mjs`
 - `extension-youtube/cloak-failsafe.js`
@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (575)
+- 📁 **.cross-review/** (577)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -634,7 +634,9 @@
   - `20261231-ecf578033.json`
   - `20261231-edb1361d3.json`
   - `20270101-1b79acd50.json`
+  - `20270101-24159f41.json`
   - `20270101-3891093f.json`
+  - `20270101-49ae6256.json`
   - `20270101-511396cb.json`
   - `20270101-75e14689a.json`
   - `20270101-96bdf9957.json`
@@ -1968,7 +1970,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4158)
+- 📁 **src/** (4161)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2589,7 +2591,7 @@
         - `logo_funlink_white_RGB_link_black.png`
         - `logo_funlink_white_RGB_maru_black.png`
     - `hero-connect-hub.svg`
-  - 📁 **lib/** (3549)
+  - 📁 **lib/** (3552)
     - 📁 **__snapshots__/** (4)
       - `marketing-abema-baseline.html`
       - `marketing-niconico.html`
@@ -4778,6 +4780,9 @@
     - `nicoCommentPanelAssetLauncher.test.js`
     - `nicoEngineBoot.js` — 【層】L0 判定層(純粋関数・I/O禁止)
     - `nicoEngineBoot.test.js`
+    - `nicoReloadBuffer.js` — #2529 拡張の入れ替え後も、ページの sessionStorage には同期で書ける。
+    - `nicoReloadBuffer.test.js`
+    - `nicoReloadBuffer.wiring.test.js`
     - `nicoUidGuessPlatform2250.test.js`
     - `nicoUserFollowingApi.js` — nvapi /v1/users/{uid}/following/users の URL 構築とレスポンス正規化。
     - `nicoUserFollowingApi.test.js`
@@ -6219,7 +6224,7 @@
     - `yozora-small-yell.mp3`
   - `build-globals.d.ts` — ビルド時に esbuild の `define` で注入される定数の型宣言。
   - `speech-recognition-globals.d.ts` — Web Speech API（Chrome は webkit 接頭辞のことがある）
-- 📁 **tests/** (304)
+- 📁 **tests/** (305)
   - 📁 **contract/** (13)
     - `appDemoVoice.test.js`
     - `appPhoneNarrowLayout.test.js`
@@ -6234,7 +6239,7 @@
     - `streamerFollowerCountWiring.test.js`
     - `testGitIsolation.test.js`
     - `wiringTestSource.test.js`
-  - 📁 **e2e/** (280)
+  - 📁 **e2e/** (281)
     - 📁 **fixtures/** (4)
       - 📁 **platforms/** (1)
         - `synthetic-shell.html`
@@ -6413,6 +6418,7 @@
     - `recording-storage-stall.spec.js`
     - `recordingDiag.js` — 配信サービスの記録の e2e で「記録が来ない」まま時間切れになったとき、原因の手がかりを失敗の文に足す計器(2026-12-05)。
     - `refresh-storage-hang-resilient.spec.js`
+    - `reload-during-record.spec.js`
     - `reopened-program-count.spec.js`
     - `report-all-comments-csv.spec.js`
     - `report-emoji-char-count.spec.js`

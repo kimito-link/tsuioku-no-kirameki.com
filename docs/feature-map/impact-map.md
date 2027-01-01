@@ -1454,6 +1454,7 @@
 | `src/lib/niconico/nicoVideoMarketingSource.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconico/nicoVideoVenueHtml.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/niconico/nicoVideoWatchCard.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/nicoReloadBuffer.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/nicoUserFollowingApi.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/nlMainScrollReveal.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/noActiveWatchDecision.js` | 1 | ポップアップ(応援レーン) |
@@ -1504,6 +1505,8 @@
 | `src/lib/phoneVoiceSender.js` | 1 | 状態速報ページ |
 | `src/lib/pickBroadcasterNameForReputation.js` | 1 | 状態速報ページ |
 | `src/lib/pickCommentsForExport.js` | 1 | ポップアップ(応援レーン) |
+| `src/lib/platform/chatItemsResend.js` | 1 | 記録エンジン(watchページ常駐) |
+| `src/lib/platform/chatPendingSnapshot.js` | 1 | 記録エンジン(watchページ常駐) |
 | `src/lib/platform/marketingPlatformChapters.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/platform/marketingVideoChapter.js` | 1 | ポップアップ(応援レーン) |
 | `src/lib/platform/postOwnerReplies.js` | 1 | ポップアップ(応援レーン) |
