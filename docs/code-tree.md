@@ -65,7 +65,7 @@
 - 📁 **.codex-osint/** (2)
   - `cc_pre_request_20220927.warc.gz`
   - `test-write.txt`
-- 📁 **.cross-review/** (577)
+- 📁 **.cross-review/** (578)
   - `2026-12-24-35b2eb88.json`
   - `2026-12-24-daf3c54b.json`
   - `2026-12-24-ef084cb1.json`
@@ -636,6 +636,7 @@
   - `20270101-1b79acd50.json`
   - `20270101-24159f41.json`
   - `20270101-3891093f.json`
+  - `20270101-3e5f05a6.json`
   - `20270101-49ae6256.json`
   - `20270101-511396cb.json`
   - `20270101-75e14689a.json`
@@ -1970,7 +1971,7 @@
   - `gift-coin-hq.wav`
   - `gift-register-hq.wav`
   - `gift-register.mp3`
-- 📁 **src/** (4161)
+- 📁 **src/** (4162)
   - 📁 **data/** (7)
     - 📁 **acquirers/** (2)
       - `laneFromStorage.js` — 応援レーン acquirer: chrome.storage.local(nls_comments) → laneStore の橋渡し。
@@ -2007,7 +2008,7 @@
       - `avatarResolver.test.js`
       - `identity.js` — ニコ生ユーザー ID の「匿名性」判定と関連アイデンティティ・ユーティリティ。
       - `nickname.js` — 表示名（ニックネーム）の「強弱」判定。
-  - 📁 **extension/** (398)
+  - 📁 **extension/** (399)
     - 📁 **popup/** (59)
       - 📁 **init/** (5)
         - `devMonitorExport.js` — devMonitorExport — 開発モニタの「エクスポート/ダウンロード/較正データ消去」一式。
@@ -2330,6 +2331,7 @@
     - `venueOfficialBoard.test.js`
     - `venuePersonPanelReadable.test.js`
     - `venuePickupDrag.js` — v0.1.1899 PICK UP の吹き出しをドラッグで動かし、位置を覚える(りんく「ドラッグでうごかせるようにしておきたい」)。
+    - `venuePickupDrag.reset.test.js`
     - `venuePickupLayer.js` — 会場と PICK UP のどちらを前に出すか(りんく 2026-12-28「会場モードとピックアップを前面にする・背面にするみたいなのあってもいい」)。全サービス共通。
     - `venuePickupLayer.test.js`
     - `venuePickupVoice.js` — 会場の PICK UP を、声が鳴り始めたコメントへ切り替える配線。

@@ -24,6 +24,15 @@
 /** @type {ChangelogEntry[]} */
 const ARCHIVE_ENTRIES = [
   Object.freeze({
+    version: '0.1.2723',
+    date: '2026-12-31',
+    summary: 'レポートの章ごとに配信者の扱いがずれないようにしました',
+    items: Object.freeze([
+      'メディアキットとコメント記録の章でも、マーケの集計と同じ配信者を本人として外すようにしました',
+      'ニコニコ生放送で会場を開いたとき、会場に表示された名前やIDがコメントとして保存される問題を直しました',
+    ]),
+  }),
+  Object.freeze({
     version: '0.1.2722',
     date: '2026-12-31',
     summary: 'コメント一覧に別の配信や別の人の発言が混ざらない',
