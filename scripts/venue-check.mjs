@@ -502,7 +502,12 @@ function tableMd(results) {
 }
 
 const profile = mkdtempSync(join(tmpdir(), 'nl-venue-check-'));
+// headless の名乗り(HeadlessChrome)だと YouTube がチャットを出さない(「ブラウザが古い」)ので、普通の Chrome の名乗りにする
+const probe = await chromium.launch();
+const userAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${probe.version()} Safari/537.36`;
+await probe.close();
 const ctx = await chromium.launchPersistentContext(profile, {
+  userAgent,
   ...browserWindow(),
   viewport: { width: viewW, height: viewH },
   locale: 'ja-JP',
